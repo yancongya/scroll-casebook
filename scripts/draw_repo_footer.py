@@ -56,5 +56,5 @@ def draw_project_footer(y,d,T,rr,line,model):
             if bit=="1":
                 px=x+col*step;py=z+row*step
                 d.rectangle((px,py,px+step-1,py+step-1),fill="#0D162C")
-    T(902,z+width+11,"扫码查看仓库 · 私有需权限",15,"#F8EBB5",True,"mt")
+    T(902,z+width+11,"扫码查看公开仓库",15,"#F8EBB5",True,"mt")
     return y+254

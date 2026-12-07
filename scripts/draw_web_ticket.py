@@ -120,7 +120,7 @@ def page_from_sections(data,png,regions):
                 label,fields=WIDGETS[kind]
                 box+=f'<details class="actions" data-widget="{kind}"><summary>{label}</summary><div class="content">{fields}<output aria-live="polite"></output></div></details>'
             if kind=="footer":
-                box+=f'<a href="{escape(data["repository"]["url"],quote=True)}">打开 GitHub 项目仓库（私有需权限）</a>'
+                box+=f'<a href="{escape(data["repository"]["url"],quote=True)}">打开 GitHub 项目仓库</a>'
             snippets.append(box+f'</{tag}>')
     finally:image.close()
     payload=json.dumps(data,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
