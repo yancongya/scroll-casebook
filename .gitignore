@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.media-steward/
+.bilibili-skill/
+state/
+out/
+*.zip
+snapshot*.json
+*.model.json
+.env
+
+# Optional local runtime
+/bin/
+
+# Private local report artwork and portraits
+/assets/

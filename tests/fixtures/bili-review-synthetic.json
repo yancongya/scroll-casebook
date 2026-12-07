@@ -1,0 +1,442 @@
+{
+  "schema": "media-steward/snapshot-v1",
+  "source": "bilibili",
+  "as_of": "2026-12-04T18:00:00+08:00",
+  "coverage": "合成样本，不代表个人历史",
+  "items": [
+    {
+      "bvid": "fixture-0",
+      "title": "动画构图复盘",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-02T10:00:00+08:00"
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "旧币设计史",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-02T11:01:00+08:00"
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-02T12:02:00+08:00"
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "街景观察",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-02T13:03:00+08:00"
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-02T10:04:00+08:00"
+    },
+    {
+      "bvid": "fixture-0",
+      "title": "旧币设计史",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T22:00:00+08:00"
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T22:01:00+08:00"
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "街景观察",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T22:02:00+08:00"
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T22:03:00+08:00"
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "AE 遮罩过渡实验",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T22:04:00+08:00"
+    },
+    {
+      "bvid": "fixture-5",
+      "title": "动画构图复盘",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T22:05:00+08:00"
+    },
+    {
+      "bvid": "fixture-6",
+      "title": "旧币设计史",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T22:06:00+08:00"
+    },
+    {
+      "bvid": "fixture-7",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T22:07:00+08:00"
+    },
+    {
+      "bvid": "fixture-8",
+      "title": "街景观察",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T22:08:00+08:00"
+    },
+    {
+      "bvid": "fixture-0",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T22:09:00+08:00"
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "AE 遮罩过渡实验",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T22:10:00+08:00"
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "动画构图复盘",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T22:11:00+08:00"
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "旧币设计史",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T10:12:00+08:00"
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T11:13:00+08:00"
+    },
+    {
+      "bvid": "fixture-5",
+      "title": "街景观察",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T12:14:00+08:00"
+    },
+    {
+      "bvid": "fixture-6",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T13:15:00+08:00"
+    },
+    {
+      "bvid": "fixture-0",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-04T10:00:00+08:00"
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "街景观察",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-04T11:01:00+08:00"
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-04T12:02:00+08:00"
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "AE 遮罩过渡实验",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-04T13:03:00+08:00"
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "动画构图复盘",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-04T10:04:00+08:00"
+    },
+    {
+      "bvid": "fixture-5",
+      "title": "旧币设计史",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-04T11:05:00+08:00"
+    },
+    {
+      "bvid": "fixture-6",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-04T12:06:00+08:00"
+    },
+    {
+      "bvid": "fixture-7",
+      "title": "街景观察",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-04T13:07:00+08:00"
+    },
+    {
+      "bvid": "fixture-8",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-04T10:08:00+08:00"
+    }
+  ],
+  "meta": [
+    {
+      "bvid": "fixture-0",
+      "title": "动画构图复盘",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-02T10:00:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 0
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "旧币设计史",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-02T11:01:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-02T12:02:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "街景观察",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-02T13:03:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 135
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-02T10:04:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-0",
+      "title": "旧币设计史",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T22:00:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 0
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T22:01:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "街景观察",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T22:02:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T22:03:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 135
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "AE 遮罩过渡实验",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T22:04:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-5",
+      "title": "动画构图复盘",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T22:05:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-6",
+      "title": "旧币设计史",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T22:06:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 270
+    },
+    {
+      "bvid": "fixture-7",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T22:07:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-8",
+      "title": "街景观察",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T22:08:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-0",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T22:09:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 405
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "AE 遮罩过渡实验",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T22:10:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "动画构图复盘",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T22:11:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "旧币设计史",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-03T10:12:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 540
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-03T11:13:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-5",
+      "title": "街景观察",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-03T12:14:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-6",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-03T13:15:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 675
+    },
+    {
+      "bvid": "fixture-0",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-04T10:00:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 0
+    },
+    {
+      "bvid": "fixture-1",
+      "title": "街景观察",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-04T11:01:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-2",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-04T12:02:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-3",
+      "title": "AE 遮罩过渡实验",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-04T13:03:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 135
+    },
+    {
+      "bvid": "fixture-4",
+      "title": "动画构图复盘",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-04T10:04:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-5",
+      "title": "旧币设计史",
+      "author": "示例 UP 2",
+      "viewed_at": "2026-12-04T11:05:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-6",
+      "title": "Qwen Image 抠图练习",
+      "author": "示例 UP 3",
+      "viewed_at": "2026-12-04T12:06:00+08:00",
+      "site_tag": "科技",
+      "site_progress": 270
+    },
+    {
+      "bvid": "fixture-7",
+      "title": "街景观察",
+      "author": "示例 UP 4",
+      "viewed_at": "2026-12-04T13:07:00+08:00",
+      "site_tag": "动画",
+      "site_progress": -1
+    },
+    {
+      "bvid": "fixture-8",
+      "title": "Blender 三渲二练习",
+      "author": "示例 UP 1",
+      "viewed_at": "2026-12-04T10:08:00+08:00",
+      "site_tag": "日常",
+      "site_progress": -1
+    }
+  ],
+  "queue": 12,
+  "folder_counts": [
+    {
+      "title": "示例收藏夹",
+      "count": 3
+    }
+  ],
+  "sources": {
+    "view_history": {
+      "state": "sample"
+    }
+  }
+}

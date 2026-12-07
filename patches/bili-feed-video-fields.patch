@@ -1,0 +1,11 @@
+--- a/internal/model/normalize.go
++++ b/internal/model/normalize.go
+@@ -358,6 +358,8 @@
+ 	ts := ToInt64(descInfo["timestamp"], ToInt64(author["pub_ts"], 0))
+ 	return map[string]any{
+ 		"id":              identifier,
++		"dynamic_type":    String(item["type"]),
++		"video_bvid":      String(archive["bvid"]),
+ 		"author":          map[string]any{"name": String(author["name"])},
+ 		"published_at":    timestampISO(ts),
+ 		"published_label": String(author["pub_time"]),
