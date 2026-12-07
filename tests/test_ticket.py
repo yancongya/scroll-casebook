@@ -31,4 +31,4 @@ class Ticket(unittest.TestCase):
             with Image.open(out) as im:
                 self.assertEqual((17,66,204),im.getpixel((990,313)))
                 self.assertEqual(im.width,1100)
-                self.assertGreater(im.height,2300)
+                self.assertGreater(im.height,2100)

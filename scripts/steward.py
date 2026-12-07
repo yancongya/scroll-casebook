@@ -152,9 +152,9 @@ def write_json(obj,path):
  else:print(text)
 def read(name):
  return json.loads(name.read_text(encoding="utf-8"))
-def emit_report(inp,profile,period):
+def emit_report(inp,profile,period,on=None):
  if inp.get("schema")!=SNAP:raise Stop("unknown snapshot schema")
- report=build(inp,inp.get("meta",[]),profile,period)
+ report=build(inp,inp.get("meta",[]),profile,period,on)
  report["sources"]=inp.get("sources",{})
  report["draft_narrative"]=[{"label":label,"text":s} for label,s in lines(report)]
  return report
@@ -170,13 +170,30 @@ def main():
  sub.add_parser("login")
  s=sub.add_parser("snapshot");s.add_argument("--limit",type=int,default=24,choices=range(1,31),metavar="1..30");s.add_argument("--out",type=Path,required=True)
  x=sub.add_parser("video");x.add_argument("url");x.add_argument("--out",type=Path)
- r=sub.add_parser("report");r.add_argument("snapshot",type=Path);r.add_argument("--period",choices=list("日周月季年"),default="日");r.add_argument("--profile",type=Path);r.add_argument("--editorial",type=Path,help="Optional date-bound Agent copy for daily report");r.add_argument("--out",type=Path,required=True)
- g=sub.add_parser("render");g.add_argument("model",type=Path);g.add_argument("--out",type=Path,required=True);g.add_argument("--template",choices=("auto","pixel","ticket","scrapbook","classic"),default="auto");g.add_argument("--avatar",type=Path,help="Optional local PNG/JPEG avatar");g.add_argument("--cover-art",type=Path,help="Local PNG/JPEG cover art for the ticket PNG");g.add_argument("--display-name",help="Optional local avatar label")
+ r=sub.add_parser("report");r.add_argument("snapshot",type=Path);r.add_argument("--period",choices=list("日周月季年"),default="日");r.add_argument("--on",help="ISO date inside a past natural period; uses snapshot as_of for data cutoff");r.add_argument("--profile",type=Path);r.add_argument("--editorial",type=Path,help="Optional date-bound Agent copy for daily report");r.add_argument("--out",type=Path,required=True)
+ q=sub.add_parser("account-profile",help="Read signed-in profile into a private JSON file");q.add_argument("--out",type=Path,required=True)
+ b=sub.add_parser("bundle",help="Generate Markdown, JSON metadata, ticket PNG and interactive HTML in one run")
+ b.add_argument("snapshot",type=Path);b.add_argument("--period",choices=list("日周月季年"),default="日")
+ b.add_argument("--on");b.add_argument("--profile",type=Path);b.add_argument("--out-dir",type=Path,required=True)
+ b.add_argument("--cover-art",type=Path,help="Optional local PNG/JPEG cover for ticket layout")
+ b.add_argument("--avatar",type=Path,help="Optional local avatar; existing Dot avatar used only for real reports")
+ b.add_argument("--account-profile",type=Path,help="Optional private profile JSON from account-profile")
+ g=sub.add_parser("render");g.add_argument("model",type=Path);g.add_argument("--out",type=Path,required=True);g.add_argument("--template",choices=("auto","pixel","ticket","scrapbook","classic"),default="auto");g.add_argument("--avatar",type=Path,help="Optional local PNG/JPEG avatar");g.add_argument("--cover-art",type=Path,help="Local PNG/JPEG cover art for the ticket PNG");g.add_argument("--display-name",help="Optional local avatar label");g.add_argument("--account-profile",type=Path,help="Optional private account metadata")
  a=p.parse_args()
  try:
   os.umask(0o077)
+  if a.cmd=="bundle":
+   from bili_account_card import account
+   from export_report_bundle import write_bundle
+   m=emit_report(read(a.snapshot),load_profile(a.profile),a.period,a.on)
+   if a.account_profile:m["account_profile"]=account(read(a.account_profile))
+   assets=Path(__file__).resolve().parents[1]/"assets"
+   cover=assets/"bili-ticket-cover.png";avatar=assets/"bili-ticket-avatar.png"
+   write_bundle(m,a.out_dir,a.cover_art or (cover if cover.is_file() else None),
+       a.avatar or (avatar if avatar.is_file() and not m.get("synthetic") else None))
+   return
   if a.cmd=="report":
-   model=emit_report(read(a.snapshot),load_profile(a.profile),a.period)
+   model=emit_report(read(a.snapshot),load_profile(a.profile),a.period,a.on)
    if a.editorial:
     if a.period!="日":raise Stop("editorial copy applies only to the daily report")
     from bili_editorial import editorial_copy
@@ -184,6 +201,9 @@ def main():
    write_json(model,a.out);return
   if a.cmd=="render":
    model=read(a.model)
+   if a.account_profile:
+    from bili_account_card import account
+    model["account_profile"]=account(read(a.account_profile))
    if a.template=="auto":
     a.template="ticket" if a.out.suffix.lower()==".png" else "scrapbook"
    if a.template=="pixel":
@@ -201,10 +221,10 @@ def main():
      candidate=assets/file
      return candidate if candidate.is_file() else None
     label=a.display_name
-    if label is None and (saved:=local("bili-ticket-avatar-name.txt")):
+    if label is None and not model.get("synthetic") and (saved:=local("bili-ticket-avatar-name.txt")):
      with saved.open(encoding="utf-8") as fp: label=fp.read(40).strip()
     render_ticket(model,a.out,a.cover_art or local("bili-ticket-cover.png"),
-                  a.avatar or local("bili-ticket-avatar.png"),label)
+                  a.avatar or (local("bili-ticket-avatar.png") if not model.get("synthetic") else None),label)
    elif a.template in ("ticket","scrapbook") and "charts" in model:
     if a.cover_art or a.display_name:raise Stop("cover artwork and display-name are only supported by the ticket PNG template")
     from draw_scrapbook import render_scrapbook
@@ -227,6 +247,9 @@ def main():
    if a.login:b.login()
    write_json({"platform":"bilibili","installed":True,"login_verified":True if a.login else None},None)
   elif a.cmd=="login":b.login();write_json({"platform":"bilibili","login_verified":True},None)
+  elif a.cmd=="account-profile":
+   from bili_account_card import read_current
+   write_json(read_current(b.query,dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).isoformat(timespec="minutes"),Stop),a.out)
   elif a.cmd=="snapshot":write_json(b.snapshot(a.limit),a.out)
   elif a.cmd=="video":write_json(b.video(a.url),a.out)
  except (Stop,OSError,ValueError) as e:

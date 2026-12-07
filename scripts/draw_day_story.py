@@ -8,11 +8,14 @@ ICE="#E2ECFF"; PEA="#F7E4EE"; LILAC="#EBE5FC"; CREAM="#FEF0C8"; SEA="#DFF3EA"
 DARK="#2144B3"; WHITE="#FFFFFF"
 CHAPTER=[(ICE,BLUE),(PEA,PINK),(LILAC,PURPLE),(SEA,MINT)]
 
-def story_body(model,y,d,T,rr,line,wrap,fit,multi):
+def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
+    if region:region(730,"当日观看手账","dates")
     e=model["agent_evidence"]; daily=model["daily_focus"]; charts=model["charts"]
     checkin=model.get("daily_checkin") or {}; data=charts["timeline"]
     cutoff=datetime.fromisoformat(model["source_as_of"])
-    clock=cutoff.strftime("%H:%M"); count=e["count"]
+    closed=cutoff.date().isoformat()>model["start"]
+    display_hour=24 if closed else cutoff.hour+cutoff.minute/60
+    clock="24:00" if closed else cutoff.strftime("%H:%M"); count=e["count"]
     bounds="00:00–"+clock if daily["midnight_crossed"] else "截至 "+clock+" / 部分样本"
     hmax=max((v["count"] or 0 for v in data),default=0)
     top=e["category_leaders"]; found=[v["label"] for v in data if hmax and v["count"]==hmax]
@@ -143,7 +146,7 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi):
         a=112; span=875
         xx=lambda h:a+span*h/24
         by=y+153
-        rail_end=xx(cutoff.hour+cutoff.minute/60)
+        rail_end=xx(display_hour)
         line(a,by,987,by,"#D7D6E9",5)
         line(a,by,rail_end,by,"#A8AAD1",5)
         for h0 in (0,6,12,18,24):
@@ -152,7 +155,7 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi):
         for j,p0 in enumerate(picks):
             start=int(p0["range"][:2])
             shade,accent=CHAPTER[j]
-            stop=min(start+2,cutoff.hour+cutoff.minute/60)
+            stop=min(start+2,display_hour)
             if stop>start:line(xx(start),by,xx(stop),by,accent,7)
         d.ellipse((rail_end-4,by-4,rail_end+4,by+4),fill=NAVY)
         d.polygon([(987,by-6),(998,by),(987,by+6)],fill="#959CBB")
@@ -319,5 +322,5 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi):
     y+=h+38
     dots(60,y,1041,"#9FB5E6")
     T(60,y+22,"B 站数据手账  /  一次性日报  /  未投递邮件",17,MUTED)
-    T(1038,y+22,f"{cutoff:%m.%d} · {clock}",18,BLUE,True,"rt")
+    T(1038,y+22,f"{model['start'][5:].replace('-','.')} · {clock}",18,BLUE,True,"rt")
     return y+69

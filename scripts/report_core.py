@@ -6,6 +6,9 @@ from bili_narrative import DEFAULT_KEYWORDS, enrich, fallback
 from bili_timeline import chart_timeline
 from bili_daily_view import day_evidence
 from bili_checkin import assemble
+from bili_periods import compile_period
+from bili_period_extra import build_extra
+from bili_account_card import account
 
 VERSION="bili-report/v1"
 REGISTRY={}
@@ -67,8 +70,8 @@ def natural_window(mode, as_of):
         end=dt.date(day.year+(month+size-1)//12,(month+size-1)%12+1,1)
     return start,end
 
-def build(report, meta, profile, period):
-    start,end=natural_window(period,report["as_of"])
+def build(report, meta, profile, period, on=None):
+    start,end=natural_window(period,on or report["as_of"])
     limit=dt.datetime.fromisoformat(report["as_of"])
     uniq={}
     for row in report["items"]:
@@ -109,10 +112,11 @@ def build(report, meta, profile, period):
     bins=[sum(f(n) for n in lengths) for f in (lambda n:n<180,lambda n:180<=n<600,lambda n:600<=n<1200,lambda n:n>=1200)]
     structure={"buckets":bins,"median":round(statistics.median(lengths)),"durations":len(lengths)} if lengths else None
     span=report.get("coverage") or "未验证覆盖"
-    return {"schema":VERSION,"period":period,"start":str(start),"end_exclusive":str(end),
+    charts=chart_timeline(period,start,end,limit,times,report)
+    return {"schema":VERSION,"synthetic":report.get("synthetic") is True,"account_profile":account(report.get("account_profile")),"period":period,"start":str(start),"end_exclusive":str(end),
             "source_as_of":report["as_of"],"coverage":span,"days_with_records":sorted(dates),
             "dimensions":dims,"daily_focus":day_evidence(rows,times,report,m) if period=="日" else None,
-            "daily_checkin":assemble(report,rows,limit) if period=="日" else None,"watch_later_structure":structure,"charts":chart_timeline(period,start,end,limit,times,report),"agent_evidence":{
+            "daily_checkin":assemble(report,rows,limit) if period=="日" else None,"watch_later_structure":structure,"charts":charts,"period_extra":build_extra(period,start,end,limit,rows,times,m,report),"period_story":compile_period(period,rows,times,m,charts,report) if period!="日" else None,"agent_evidence":{
                 **enrich(rows,times,authors,tags,report,profile.get("keyword_patterns",DEFAULT_KEYWORDS),period),
                 "count":len(rows),"creator_count":len(authors),"tags":tags.most_common(8),
                 "top_tags_labelled":sum(tags.values()),"top_creators":authors.most_common(5),

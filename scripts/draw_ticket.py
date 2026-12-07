@@ -25,7 +25,7 @@ def artwork(path,max_size=10_000_000):
     if not blob.startswith((b"\x89PNG\r\n\x1a\n",b"\xff\xd8\xff")):raise ValueError("cover artwork must be local PNG or JPEG")
     return blob
 
-def compose(model, cover=None, avatar=None, name=None):
+def compose(model, cover=None, avatar=None, name=None, regions=None, live_base=False):
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     if model.get("schema")!=VERSION or "charts" not in model:
         raise ValueError("run report before rendering the restored ticket layout")
@@ -33,6 +33,8 @@ def compose(model, cover=None, avatar=None, name=None):
     start=dt.date.fromisoformat(model["start"]);end=dt.date.fromisoformat(model["end_exclusive"])-dt.timedelta(days=1)
     period={"日":"一日手账","周":"本周手账","月":(CN[start.month-1] if start.month<=10 else "十"+CN[start.month-11])+"月手账",
             "季":f"第{CN[(start.month-1)//3]}季手账","年":"年度数据手账"}[mode]
+    if story := model.get("period_story"):
+        period=story["title"]
     fonts={}
     def F(size,bold):
         key=(size,bold)
@@ -59,7 +61,17 @@ def compose(model, cover=None, avatar=None, name=None):
             cur+=c
         if cur:out.append(cur)
         return out or [""]
+    def region(y,title,kind):
+        if regions is not None and (not regions or y>regions[-1][0]):
+            regions.append((y,title,kind))
+    region(0,"封面与账号卡","hero")
     def paper(y,h,num,title,subtitle,c=BLUE):
+        kind=("dates" if any(word in title for word in ("热力","日历")) else
+              "tags" if any(word in title for word in ("兴趣指纹","分区构成")) else
+              "operations" if any(word in title for word in ("片单","待看")) else "panel")
+        if "季度热力卷轴" in title:kind="live-calendar"
+        if "分区检票台" in title:kind="live-lens"
+        region(max(730,y-22),title,kind)
         p=[(59,y+9),(1019,y),(1043,y+25),(1040,y+h-7),(73,y+h),(57,y+h-17)]
         d.polygon([(x+6,yy+8) for x,yy in p],fill=SHADOW)
         d.polygon(p,fill=PAPER,outline=EDGE,width=2)
@@ -78,26 +90,62 @@ def compose(model, cover=None, avatar=None, name=None):
     # Original 1100×720 hero artwork and text positions from the reference layout.
     d.rectangle((0,0,1099,719),fill="#0749E6")
     if cover:raster.paste(checked_fit(cover,(1100,720)),(0,0))
-    rr(62,55,244,47,"#FFF2E7",12); T(81,67,"BILIBILI / "+mode+"度手账",20,BLUE,True)
+    rr(62,55,304 if story else 244,47,"#FFF2E7",12)
+    T(81,67,"BILIBILI / "+("合成样稿" if (story and story["example"]) or model.get("synthetic") else mode+"度手账"),20,BLUE,True)
     T(55,126,"我的 B 站",83,WHITE,True,stroke=3)
     T(55,222,period,85,WHITE,True,stroke=3)
     stamp=f"{start:%Y · %m.%d}" if mode=="日" else f"{start.year} · {start:%m.%d}—{end:%m.%d}"
     rr(63,364,277,49,GOLD,12);T(82,376,stamp,22,NAVY,True)
     subtitles={"日":"按时段回看这一天。","周":"按天看节奏，按记录回看本周。","月":"按日看节奏，按档案看长尾。",
                "季":"按月份翻阅这一个季度。","年":"先看覆盖，再回顾一年。"}
+    if story:
+        subtitles.update({"周":"找到一周里最密的几段。","月":"哪些内容总会再遇见？","季":"把三个月摊开比，看看兴趣怎么走。","年":"把 12 个月装进一本手账。"})
     T(66,450,subtitles[mode],25,WHITE,True,stroke=2)
+    from bili_account_card import account, compact
+    who=account(model.get("account_profile"))
+    # Account card is always in the same place on every cycle's cover.
+    rr(69,510,600,166,"#1D4DB6",20);rr(62,503,600,166,"#FFF8EC",20)
+    d.ellipse((82,524,193,635),fill=WHITE,outline="#E58FB2",width=4)
     if avatar:
-        pic=checked_fit(avatar[1],(89,89),(.5,.5))
-        mask=Image.new("L",(89,89));ImageDraw.Draw(mask).ellipse((0,0,88,88),fill=255)
-        d.ellipse((70,534,176,640),fill=WHITE,outline="#F590B9",width=4);raster.paste(pic,(79,542),mask)
-        if name:
-            rr(192,562,167,43,"#FFF5E8");T(208,571,fit(name,20,135,True),20,BLUE,True)
+        pic=checked_fit(avatar[1],(96,96),(.5,.5))
+        mask=Image.new("L",(96,96));ImageDraw.Draw(mask).ellipse((0,0,95,95),fill=255)
+        raster.paste(pic,(90,532),mask)
+    else:
+        # Neutral placeholder, not a synthetic photo of the user.
+        rr(112,554,53,38,"#C5DAFF",9)
+        line(130,555,123,547,BLUE,3);line(147,555,155,547,BLUE,3)
+        line(125,571,131,571,BLUE,3);line(146,571,152,571,BLUE,3)
+    who_name=who["name"] or name or "昵称未取得"
+    T(209,515,fit(who_name,29,421,True),29,NAVY,True)
+    bio=who["bio"] or "简介未取得"
+    T(209,555,fit(bio,19,424),19,MUTED)
+    for i,(label,value) in enumerate((("发布视频",who["published_videos"]),("粉丝",who["followers"]))):
+        x=210+i*156
+        rr(x,597,143,49,"#E6EEFF" if i==0 else "#F7E1EB",10)
+        T(x+9,602,label,13,MUTED)
+        T(x+9,618,compact(value),19,BLUE if i==0 else PINK,True)
+    if who["as_of"]:
+        T(631,625,who["as_of"][:10],13,MUTED,False,"rt")
     d.polygon([(0,706),(260,717),(530,702),(800,719),(1099,707),(1099,729),(0,729)],fill=BG)
     y=742
-    if mode=="日" and model.get("daily_focus") is not None:
-        h=story_body(model,y,d,T,rr,line,wrap,fit,multi)
-        for pos in range(778,h-61,22):d.ellipse((30,pos,34,pos+4),fill="#A8BCEB")
+    def finish(h):
+        from draw_badge_album import draw_album
+        from draw_repo_footer import draw_project_footer
+        region(h,"观影成就册","achievements")
+        h=draw_album(h+12,d,T,rr,line,model)
+        region(h,"项目页脚与二维码","footer")
+        h=draw_project_footer(h,d,T,rr,line,model)
+        if h>raster.height:raise ValueError("ticket card stack exceeds canvas")
         return raster.crop((0,0,W,h))
+    if mode=="日" and model.get("daily_focus") is not None:
+        h=story_body(model,y,d,T,rr,line,wrap,fit,multi,region)
+        for pos in range(778,h-61,22):d.ellipse((30,pos,34,pos+4),fill="#A8BCEB")
+        return finish(h)
+    if story:
+        from draw_period_story import body
+        h=body(model,y,d,T,rr,line,wrap,fit,multi,paper,raster,live_base)
+        for pos in range(778,h-77,22):d.ellipse((30,pos,34,pos+4),fill="#A8BCEB")
+        return finish(h)
     # Open with all five verified dimensions, in their original narrow label / broad copy layout.
     sr=(f"历史记录范围 {dt.datetime.fromisoformat(sample['start']):%m.%d %H:%M} 至 {dt.datetime.fromisoformat(sample['end']):%m.%d %H:%M}"
         if sample["start"] else "未取得可核实的历史记录")
@@ -212,11 +260,11 @@ def compose(model, cover=None, avatar=None, name=None):
     T(1038,y+19,mode+"报 / "+("完整覆盖" if charts["full_window_verified"] else "样本部分覆盖"),17,BLUE,True,"rt")
     h=y+62
     for pos in range(778,h-92,22): d.ellipse((30,pos,34,pos+4),fill="#A8BCEB")
-    return raster.crop((0,0,W,h))
+    return finish(h)
 
-def render_ticket(model,out,cover=None,avatar=None,name=None):
+def render_ticket(model,out,cover=None,avatar=None,name=None,regions=None, live_base=False):
     if out.exists():raise ValueError("choose a new output filename")
     if out.suffix.lower()!=".png":raise ValueError("ticket supports PNG; choose --template scrapbook for SVG")
     out.parent.mkdir(parents=True,exist_ok=True)
-    img=compose(model,artwork(cover),avatar_bytes(avatar),name)
+    img=compose(model,artwork(cover),avatar_bytes(avatar),name,regions,live_base)
     with out.open("xb") as file:img.save(file,format="PNG",optimize=True,dpi=(144,144))

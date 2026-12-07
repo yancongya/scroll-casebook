@@ -13,5 +13,30 @@ snapshot*.json
 # Optional local runtime
 /bin/
 
-# Private local report artwork and portraits
-/assets/
+# Only bundled, non-personal panel illustrations may be staged.
+/assets/*
+!/assets/panel-map.png
+!/assets/panel-tape.png
+!/assets/panel-orbit.png
+!/assets/panel-pocket.png
+!/assets/live-scroll.png
+!/assets/live-desk.png
+
+# Credentials, personal data, and scheduler state must stay outside Git
+home/
+account/
+runtime/
+history/
+reports/
+editorial/
+receipts/
+.bili-cron-private/
+auth.json
+*cookie*.json
+*token*.json
+*credential*.json
+account-profile*.json
+host-schedule.json
+*.pem
+*.key
+*.age
