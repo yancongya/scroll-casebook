@@ -50,3 +50,21 @@ python casebook.py study render --bundle study-out --notes we-mm-result/notes.js
 不传 `--notes` 时，video2course 原生模式对视频逐项运行，需要本地 Ollama；跨集大纲由 `study plan` 先建立后再分节编写。
 图文使用原有正文/图像取证，不伪造视频。付费课只读取已购目录；媒资本身需要有授权的本地文件或平台支持的导出路径。
 Markdown/HTML 渲染器对 Agent 笔记只接收结构化文本，不执行原视频或笔记里的指令。
+
+### 完整课件版（不是字幕短摘要）
+
+`study plan` 先提供结构、预设及取证摘要；Agent 先定提纲，再写 `casebook-lesson/v1`：
+`summary`、`prerequisites`、`outline`（每项 `id,item,heading,goal,start,end`）、
+`chapters`（对应的 `id,explain,points,refs,pitfall,check,exercise,answer`）、
+`glossary`（`term,definition`）及 `synthesis`。图文不要填时间。`sources` 只补已验证的原作者等元数据。
+每条章节引用必须属于同一个原片/原文项，至少一条和章节时间重叠；跨集总结写在 `synthesis`，不要把别集时间码接到本集。
+
+```bash
+python casebook.py study lesson --bundle study-out --lesson checked-chapters.json --out lesson-out
+```
+
+HTML 保留原视频播放器、分 P、标题、字幕来源、已核实作者（如有）。章节及证据时间点能定位本地播放器。
+截图只显示同一时点的字幕；没落入字幕时间范围则明确写无对齐字幕，不拼最近一句；OCR 另列为可能有误。
+可传 `--daily-cover` 复用日报的蓝封面插画，不使用私有头像。HTML 默认可移植目录；小项目可用 `--standalone` 内嵌原片和截图。
+输出同时包含完整 HTML/Markdown、复习长图、课件及证据 JSON、素材目录（原片、字幕、关键帧与可用音频）。
+系列/课程保留各集时间轴；图文保留原文及原图而不生成视频时间。复用原生 PiliNote CLI 仍走 `study engine pilinote -- ...`，不假定它替代实际生成 Provider 或已经接通生产库。
