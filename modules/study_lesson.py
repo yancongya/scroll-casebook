@@ -200,19 +200,20 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                 raise ValueError("invalid media seek timestamp")
             return f'<button type="button" data-unit="{unit}" data-sec="{secs}">{esc(label)}</button>'
         md=[f"# {lesson['title']}","",f"{SCOPES[lesson['scope']]} · {PROFILES[lesson['preset']][0]}","","## Agent 研读总结",lesson["summary"],""]
-        header='<header class="studio-header"><span class="studio-brand">刷案簿</span><span>视频笔记</span></header>'
+        header='<header class="studio-header"><span class="studio-brand">刷案簿</span><span>'+('图文笔记' if lesson["scope"]=="article" else '视频笔记')+'</span></header>'
         author=next((x["creator"] for x in lesson["sources"] if x["creator"]),"")
         titlebar=(f'<div class="titlebar"><h1>{esc(lesson["title"])}</h1>'
-                  + (f'<p>原片：{esc(author)}</p>' if author else '')+'</div>')
+                  + (f'<p>{"原文" if lesson["scope"]=="article" else "原片"}：{esc(author)}</p>' if author else '')+'</div>')
         tabs='<div class="studio-tabs" role="tablist" aria-label="阅读视图">'+''.join(
-            f'<button role="tab" type="button" data-panel="{k}" aria-selected="{str(k=="study").lower()}">{label}</button>'
+            f'<button role="tab" id="tab-{k}" type="button" data-panel="{k}" aria-selected="{str(k=="study").lower()}">{label}</button>'
             for k,label in (("study","笔记"),("overview","概要"),("source","原片与字幕"),("reference","术语与讨论")))+'</div>'
         players=[]
-        page=['<section class="page-panel overview" data-pane="overview"><h2>这段视频讲了什么</h2><p>'+esc(lesson["summary"])+'</p>']
+        page=['<section class="page-panel overview" role="tabpanel" aria-labelledby="tab-overview" data-pane="overview">'
+              '<h2>'+('这篇图文讲了什么' if lesson["scope"]=="article" else '这段视频讲了什么')+'</h2><p>'+esc(lesson["summary"])+'</p>']
         if lesson["prerequisites"]:
             page.append('<p><b>先备知识：</b>'+esc("；".join(lesson["prerequisites"]))+'</p>')
             md+=["**先备知识：** "+"；".join(lesson["prerequisites"]),""]
-        page+=['</section><section id="original" class="page-panel" data-pane="source"><h2>原始素材</h2>'];md+=["## 原始素材",""]
+        page+=['</section><section id="original" class="page-panel" role="tabpanel" aria-labelledby="tab-source" data-pane="source"><h2>原始素材</h2>'];md+=["## 原始素材",""]
         for s in lesson["sources"]:
             i=s["item"]; original=asset(i,s["original"]); url=s["url"]
             meta=[v for v in (s["creator"],"P"+s["part"] if s["part"] and s["type"]=="video" else "",
@@ -249,7 +250,9 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                 players.append(f'<div class="player-wrap" id="wrap-{i}"'+(' hidden' if players else '')+'>'+
                     f'<p class="minor player-name">{esc(s["title"])} · P{esc(s["part"] or "1")}</p>'+
                     f'<video id="player-{i}" controls playsinline preload="metadata"'+(f' poster="{web(cover_key)}"' if cover_key else '')+f' src="{web(original)}"></video>'+
-                    f'<div class="tools"><button type="button" class="toggle-cc" data-cc="{i}" aria-pressed="true">字幕：开</button><output id="time-{i}">00:00</output></div></div>')
+                    f'<div class="tools"><button type="button" class="toggle-cc" data-cc="{i}" aria-pressed="true">字幕：开</button>'
+                    f'<button type="button" class="toggle-mini" data-mini aria-pressed="false">收起播放器</button>'
+                    f'<output id="time-{i}">00:00</output></div></div>')
                 page.append(f'<button type="button" data-unit="{i}" data-sec="0">在固定播放器打开</button>')
                 md.append(f"  - [本地视频]({original})")
                 for k in ("srt","vtt"):
@@ -282,7 +285,7 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                        (seek(c["item"],c["start"],stamp[3:]).replace("<button ",f'<button data-chapter="{c["id"]}" ',1) if c["start"] is not None else f"<small>{stamp}</small>")+'</li>')
             md.append(f"- {stamp} {c['heading']}：{c['goal']}")
         toc.append('</ol></details></nav>')
-        page.append('<section class="page-panel chapters" data-pane="study"><h2 class="visually-hidden">逐章笔记</h2>')
+        page.append('<section class="page-panel chapters" role="tabpanel" aria-labelledby="tab-study" data-pane="study"><h2 class="visually-hidden">逐章笔记</h2>')
         md+=["","## 逐章笔记",""]
         keys=PROFILES[lesson["preset"]]
         for number,c in enumerate(lesson["chapters"],1):
@@ -346,14 +349,14 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             page.append(f'<div class="chapter-pagination">{prev}{nxt}</div></article>');md.append("")
         page.append('</section>')
         if lesson["glossary"]:
-            page.append('<section class="page-panel terms" data-pane="reference"><h2>术语表</h2><dl>')
+            page.append('<section class="page-panel terms" role="tabpanel" aria-labelledby="tab-reference" data-pane="reference"><h2>术语表</h2><dl>')
             md+=["## 术语表",""]
             for g in lesson["glossary"]:
                 page.append(f'<dt>{esc(g["term"])}</dt><dd>{esc(g["definition"])}</dd>')
                 md.append(f"- **{g['term']}**：{g['definition']}")
             page.append('</dl></section>')
         if lesson["discussion"]:
-            page.append('<section class="page-panel alternate" data-pane="reference"><h2>从评论延伸：怎么选方案</h2><p class="minor">评论是备选思路，不是原片的验证结果。</p>')
+            page.append('<section class="page-panel alternate" role="tabpanel" aria-labelledby="tab-reference" data-pane="reference"><h2>从评论延伸：怎么选方案</h2><p class="minor">评论是备选思路，不是原片的验证结果。</p>')
             md+=["","## 从评论延伸：怎么选方案",""]
             for note in lesson["discussion"]:
                 cites="、".join(note["refs"])
@@ -361,7 +364,7 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                 md += [f"### {note['heading']}",note["body"],f"评论样本：{cites}",""]
             page.append("</section>")
         if lesson["synthesis"]:
-            page.append('<section class="page-panel" data-pane="reference"><h2>迁移与复盘</h2><p>'+esc(lesson["synthesis"])+'</p></section>')
+            page.append('<section class="page-panel" role="tabpanel" aria-labelledby="tab-reference" data-pane="reference"><h2>迁移与复盘</h2><p>'+esc(lesson["synthesis"])+'</p></section>')
             md+=["","## 迁移与复盘",lesson["synthesis"]]
         (out/"lesson.md").write_text("\n".join(md)+"\n",encoding="utf8")
         (out/"lesson.json").write_text(json.dumps(lesson,ensure_ascii=False,indent=2),encoding="utf8")
