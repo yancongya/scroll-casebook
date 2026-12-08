@@ -356,9 +356,9 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         (out/"evidence.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf8")
         view='<div class="workspace">'
         if players:
-            view+='<aside class="pinned" aria-label="固定视频播放器"><div class="player-deck"><div class="deck-kicker"><i></i> ORIGINAL FOOTAGE</div>'+''.join(players)+'</div>'+''.join(toc)+'</aside>'
-        view+='<div class="reading">'+titlebar+tabs+(''.join(toc) if not players else '')+''.join(page)+'</div></div>'
-        (out/"lesson.html").write_text(HTML_OPEN+header+view+HTML_END,encoding="utf8")
+            view+='<aside class="pinned" aria-label="固定视频播放器"><div class="player-deck"><div class="deck-kicker"><i></i> ORIGINAL FOOTAGE</div>'+''.join(players)+'</div></aside>'
+        view+=''.join(toc)+'<div class="reading">'+tabs+''.join(page)+'</div></div>'
+        (out/"lesson.html").write_text(HTML_OPEN+header+titlebar+view+HTML_END,encoding="utf8")
         render_poster(lesson,index,out)
         out.rename(dest)
 
