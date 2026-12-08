@@ -11,14 +11,19 @@ from .study import read_json, safe_text, SCHEMA, mark, ROOT
 from .study_render import art_path
 from .study_source import STATS
 from .study_blocks import normalize, render, md_rows, html_text, md_text
+from .study_presets import preset as preset_entry
 
 
-PROFILES = {
- "practical": ("操作步骤","容易踩的坑","动手练习"),
- "theory": ("概念与推导","成立的前提","检验理解"),
- "case": ("关键决策","适用与取舍","迁移练习"),
-}
 SCOPES={"single":"单视频","series":"系列 / 按分集","course":"课程 / 学习路径","article":"图文 / 按原段落"}
+
+
+def style_of(model,authored):
+    """The content style in force: an Agent decision may override an undecided bundle."""
+    name=authored.get("preset") or model["preset"]
+    entry=preset_entry(name)
+    if entry.get("decide") is True:
+        raise ValueError("choose a content preset before writing chapters")
+    return name,entry
 
 
 def text(x, n=1600, optional=False):
@@ -54,7 +59,8 @@ def normal(model, authored):
     if model.get("schema")!=SCHEMA or authored.get("schema")!="casebook-lesson/v1":
         raise ValueError("unknown evidence or lesson schema")
     scope,profile=model["kind"],model["preset"]
-    SCOPES[scope]; PROFILES[profile]
+    SCOPES[scope]
+    profile,style=style_of(model,authored)
     items=model["items"]
     index={e["id"]:(i,e) for i,item in enumerate(items,1) for e in item["evidence"]}
     outline=take(authored["outline"],80,1)
@@ -199,7 +205,8 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             if type(secs) not in (int,float) or not 0 <= secs < 1_000_000:
                 raise ValueError("invalid media seek timestamp")
             return f'<button type="button" data-unit="{unit}" data-sec="{secs}">{esc(label)}</button>'
-        md=[f"# {lesson['title']}","",f"{SCOPES[lesson['scope']]} · {PROFILES[lesson['preset']][0]}","","## Agent 研读总结",lesson["summary"],""]
+        keys=preset_entry(lesson["preset"])["sections"]
+        md=[f"# {lesson['title']}","",f"{SCOPES[lesson['scope']]} · {keys[0]}","","## Agent 研读总结",lesson["summary"],""]
         header='<header class="studio-header"><span class="studio-brand">刷案簿</span><span>'+('图文笔记' if lesson["scope"]=="article" else '视频笔记')+'</span></header>'
         author=next((x["creator"] for x in lesson["sources"] if x["creator"]),"")
         titlebar=(f'<div class="titlebar"><h1>{esc(lesson["title"])}</h1>'
@@ -287,7 +294,6 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         toc.append('</ol></details></nav>')
         page.append('<section class="page-panel chapters" role="tabpanel" aria-labelledby="tab-study" data-pane="study"><h2 class="visually-hidden">逐章笔记</h2>')
         md+=["","## 逐章笔记",""]
-        keys=PROFILES[lesson["preset"]]
         for number,c in enumerate(lesson["chapters"],1):
             n=c["item"]; stamp=timestamp(c["start"])
             start=seek(n,c["start"],stamp[3:]+" 回看") if c["start"] is not None else stamp

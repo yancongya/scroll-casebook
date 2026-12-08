@@ -1,16 +1,12 @@
 """Editorial pages driven by actual cited evidence, independently of the daily renderer."""
 from pathlib import Path
+from .study_presets import editorial_theme
 
 
 def editorial_image(model, dst, notes, hero, art_path, display_time):
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     by_id = {e["id"]:(i,e) for i,item in enumerate(model["items"],1) for e in item["evidence"]}
-    themes = {
-        "practical": ("WORKSHOP NOTES", "结果对照", "按图复做", "#403470", "#c2b3f6"),
-        "theory": ("CONCEPT ATLAS", "概念图解", "推导与验证", "#153e47", "#9de3ce"),
-        "case": ("CASE STUDY", "案例对照", "决策与结果", "#674026", "#f5cc9e"),
-    }
-    tag, focus, body, ink, accent = themes[model["preset"]]
+    tag, focus, body, ink, accent = editorial_theme(model["preset"])
     paper,white = "#f4f1ed","#fffefa"
     bold=Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")
     reg=bold.with_name("NotoSansCJK-Regular.ttc")

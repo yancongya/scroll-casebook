@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 from urllib.parse import urlsplit, parse_qsl
+from . import study_presets
 
 ROOT=Path(__file__).resolve().parents[1]
 SCHEMA="casebook-study/v1"
@@ -312,7 +313,7 @@ def cli(argv):
     b.add_argument("--title",default="研读笔记")
     for k in ("manifest","auth-home","out"):b.add_argument("--"+k,type=Path,required=(k=="out"))
     b.add_argument("--allow-download",action="store_true")
-    b.add_argument("--preset",choices=("practical","theory","case"),default="practical")
+    b.add_argument("--preset",choices=sorted(study_presets.presets()),default="practical")
     b.add_argument("--depth",choices=("quick","deep"),default="deep")
     b.add_argument("--media-plugin",choices=MEDIA,default="ffmpeg")
     b.add_argument("--ocr",choices=("none",*OCR),default="tesseract")
@@ -321,10 +322,11 @@ def cli(argv):
     b.add_argument("--whisper-model",default="base")
     b.add_argument("--whisper",default="whisper")
     b.add_argument("--ffmpeg",default="ffmpeg");b.add_argument("--ffprobe",default="ffprobe");b.add_argument("--tesseract",default="tesseract")
-    pipe=sub.add_parser("pipeline",help="checkpoint: outline, cited draft, verified export")
-    for k in ("bundle","out","sources","outline-file","draft-file"):
-        pipe.add_argument("--"+k,type=Path,required=k in ("bundle","out"))
+    pipe=sub.add_parser("pipeline",help="checkpoint: preset, outline, cited draft, verified export")
+    for k in ("bundle","out","sources","outline-file","draft-file","preset-file"):
+        pipe.add_argument("--"+k,type=Path,required=(k=="out"))
     pipe.add_argument("--agent-command");pipe.add_argument("--standalone",action="store_true")
+    pipe.add_argument("--status",action="store_true",help="report which stage still needs an Agent")
     source=sub.add_parser("source",help="retrieve original Bilibili metadata, discussion and cover")
     source.add_argument("--bundle",type=Path,required=True);source.add_argument("--out",type=Path,required=True)
     source.add_argument("--bili-bin",required=True);source.add_argument("--auth-home",type=Path)
@@ -335,14 +337,25 @@ def cli(argv):
     plan=sub.add_parser("plan",help="emit a compact scope/preset briefing for outline, writing and review")
     plan.add_argument("--bundle",type=Path,required=True)
     plan.add_argument("--out",type=Path,required=True)
+    plan.add_argument("--item",type=int,help="brief one item only, to keep a single Agent call small")
+    pre=sub.add_parser("preset",help="inspect the content preset registry")
+    pre.add_argument("action",choices=("list","show","validate","console"))
+    pre.add_argument("name",nargs="?")
+    pre.add_argument("--out",type=Path)
+    pre.add_argument("--serve",type=int,metavar="PORT",help="serve the registry live so a refresh shows edits")
     r=sub.add_parser("render",help="rerender with cited Agent notes, no reacquisition")
     r.add_argument("--bundle",type=Path,required=True);r.add_argument("--notes",type=Path,required=True)
     a=p.parse_args(argv)
     from .study_render import output
     try:
         if a.command=="pipeline":
-            from .study_pipeline import run
-            print(run(a.bundle,a.sources,a.out,a.agent_command,a.outline_file,a.draft_file,a.standalone))
+            from .study_pipeline import run,status
+            if a.status:
+                print(json.dumps(status(a.out),ensure_ascii=False,indent=2))
+                return 0
+            if not a.bundle:
+                raise ValueError("pipeline needs --bundle")
+            print(run(a.bundle,a.sources,a.out,a.agent_command,a.outline_file,a.draft_file,a.preset_file,a.standalone))
             return 0
         if a.command=="source":
             from .study_source import collect
@@ -354,8 +367,11 @@ def cli(argv):
             return 0
         if a.command=="plan":
             from .study_workflow import save_briefing
-            save_briefing(a.bundle,a.out)
+            save_briefing(a.bundle,a.out,a.item)
             return 0
+        if a.command=="preset":
+            from .study_preset_console import run as run_console
+            return run_console(a.action,a.name,a.out,a.serve)
         if a.command=="render":
             model=read_json(a.bundle/"evidence.json",32_000_000)
             if model.get("schema")!=SCHEMA:raise ValueError("unknown evidence format")
@@ -364,9 +380,7 @@ def cli(argv):
         kind,title,items=entries(a)
         if a.out.exists():raise ValueError("choose a new output directory")
         if not re.fullmatch(r"[A-Za-z_]+(?:\+[A-Za-z_]+)*",a.ocr_lang):raise ValueError("invalid OCR language")
-        spec=read_json(ROOT/"presets/study.json")[a.preset]
-        spec={**spec}
-        if a.depth=="quick":spec.update(sample=spec["sample"]*2,frames=max(5,spec["frames"]//2))
+        spec=study_presets.profile(a.preset,a.depth)
         a.out.parent.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".study-",dir=a.out.parent) as tmp:
             folder=Path(tmp)/"build";folder.mkdir(mode=0o700)
