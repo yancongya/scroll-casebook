@@ -4,7 +4,7 @@ HTML_OPEN="""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name=
 <title>刷案簿 · 视频笔记</title><style>
 :root{--paper:#fcfbf8;--ink:#282521;--muted:#68635c;--rule:#dfd9cf;--link:#39547c;--strong:#20201c;--body:#3e3a35;--icon:#736e66;--stage:#151514;--mark:#eee4c7;--amber:#ad875c;--amber-ink:#6e4d2d;--green:#7f8d6d;--focus:#5f799e;--deck-h:min(36vh,355px)}
 @media(prefers-color-scheme:dark){:root{--paper:#1a1917;--ink:#e6e2da;--muted:#a8a196;--rule:#35322d;--link:#9cb6e2;--strong:#f2efe8;--body:#d2cdc3;--icon:#9a9388;--stage:#0d0d0c;--mark:#4a4226;--amber:#c79a63;--amber-ink:#e0b680;--green:#9aab84;--focus:#8fa9d1}}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.78 system-ui,"Microsoft YaHei",sans-serif}main{max-width:900px;margin:auto;padding:26px 34px 80px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.78 system-ui,"Microsoft YaHei",sans-serif}main{max-width:900px;margin:auto;padding:26px 34px 80px}
 .workspace,.reading{display:block;min-width:0}.studio-header{display:flex;justify-content:space-between;align-items:center;padding:0 0 11px;border-bottom:1px solid var(--rule);color:var(--muted);font-size:.83rem}
 .studio-brand{font-weight:750;color:var(--ink)}.titlebar{padding:25px 0 18px}.titlebar h1{color:var(--strong);font-family:"Songti SC","Noto Serif CJK SC","SimSun",serif;font-size:clamp(25px,4vw,38px);font-weight:750;line-height:1.25;margin:0 0 7px}
 .titlebar p,.minor{color:var(--muted);font-size:.85rem;margin:0}
@@ -12,6 +12,8 @@ HTML_OPEN="""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name=
 /* Width follows the capped height so a 16:9 source shows no letterbox bars. */
 video{background:var(--stage);display:block;margin:0 auto;width:min(100%,calc(var(--deck-h)*16/9));max-height:var(--deck-h);aspect-ratio:16/9;object-fit:contain;border-radius:4px}
 body[data-player=mini] video{display:none}
+/* The caption and the tool row share the video's capped width so the block reads as one unit. */
+.player-name,.tools{width:min(100%,calc(var(--deck-h)*16/9));margin-left:auto;margin-right:auto}
 .tools{display:flex;align-items:center;gap:13px;font-size:.83rem;line-height:1.4;padding:4px 1px 6px}.tools output{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}button{font:inherit;color:var(--link);background:none;border:0;padding:2px 4px;cursor:pointer}button:disabled{color:var(--muted);cursor:default}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 a{color:var(--link);text-underline-offset:.18em}
@@ -41,7 +43,14 @@ img{max-width:100%;height:auto;display:block;border-radius:3px}figure{margin:13p
 .chapter-pagination{display:flex;justify-content:space-between;margin-top:18px;padding-top:8px;border-top:1px solid var(--rule)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[hidden]{display:none!important}
-@media(max-width:660px){:root{--deck-h:27vh}main{padding:13px 16px 53px}.titlebar{padding:17px 0 12px}.studio-tabs{gap:0 13px;margin-bottom:17px}.studio-tabs button{font-size:.83rem}.chapter-rail li{grid-template-columns:21px 1fr auto}}
+@media(max-width:660px){:root{--deck-h:27vh}main{padding:13px max(16px,env(safe-area-inset-right)) calc(53px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}.titlebar{padding:17px 0 12px}.studio-tabs{gap:0 13px;margin-bottom:17px}.studio-tabs button{font-size:.83rem}.chapter-rail li{grid-template-columns:21px 1fr auto}
+/* A wrapped arrow chain reads as a broken sequence on a phone, so stack it instead. */
+.kind-route ol,.kind-relation ol{flex-direction:column;gap:0}.kind-route li:not(:last-child):after,.kind-relation li:not(:last-child):after{content:" ↓";margin-left:0}}
+@supports(height:1svh){:root{--deck-h:min(36svh,355px)}@media(max-width:660px){:root{--deck-h:27svh}}}
+/* Fingers need a real target, not a text-sized one. */
+@media(pointer:coarse){.tools button,.studio-tabs button,.chapter-tools button,.chapter-rail button,figcaption button,.chapter-pagination a,.chapter-pagination button,[data-sec]{min-height:44px;min-width:44px;padding:9px 6px}
+.chapter-rail a{display:flex;align-items:center;min-height:44px}
+.chapter-rail summary,details>summary{min-height:44px;padding-top:9px;padding-bottom:9px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style><main>"""
 HTML_END="""</main><script>
@@ -103,6 +112,9 @@ document.addEventListener('keydown',ev=>{
 showPane(chapters.length?'study':'overview');
 if(chapters.length&&!showChapter(location.hash.slice(1),false))showChapter(chapters[0].id,false);
 for(const tab of tabs)if(!panels.some(p=>p.dataset.pane===tab.dataset.panel))tab.hidden=true;
+/* A phone should land on the chapter, not on a list it has to scroll past. */
+const railIndex=document.querySelector('.chapter-rail details');
+if(railIndex&&matchMedia('(max-width:660px),(max-height:520px)').matches)railIndex.open=false;
 const store={
  read(){try{return localStorage.getItem('casebook-player')||''}catch{return ''}},
  write(v){try{localStorage.setItem('casebook-player',v)}catch{}}
@@ -114,7 +126,9 @@ if(minis.length){
   for(const b of minis){b.setAttribute('aria-pressed',String(on));b.textContent=on?'展开播放器':'收起播放器';}
  };
  for(const b of minis)b.addEventListener('click',()=>{const on=document.body.dataset.player!=='mini';sync(on);store.write(on?'mini':'full');});
- sync(store.read()==='mini');
+ /* A short viewport cannot afford a pinned player; a saved choice still wins. */
+ const saved=store.read();
+ sync(saved?saved==='mini':matchMedia('(max-height:520px)').matches);
 }
 const tracks=new Map();
 for(const block of document.querySelectorAll('.subs')){
@@ -141,6 +155,8 @@ for(const v of document.querySelectorAll('video')){
 }
 for(const b of document.querySelectorAll('[data-sec]'))b.addEventListener('click',()=>{
  const v=document.getElementById('player-'+b.dataset.unit);if(!v)return;
+ /* Seeking a collapsed player would move a picture nobody can see. */
+ if(document.body.dataset.player==='mini'&&minis.length)minis[0].click();
  for(const w of document.querySelectorAll('.player-wrap')){w.hidden=w!==v.parentElement;if(w.hidden)w.querySelector('video').pause();}
  const sec=Number(b.dataset.sec);
  if(v.readyState>0)v.currentTime=sec;else{v.dataset.target=String(sec);v.load();}
