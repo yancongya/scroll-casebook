@@ -284,14 +284,23 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             page.append('</article>')
         md+=["","## 章节提纲",""]
         page.append('</section>')
-        toc=['<nav class="chapter-rail" aria-label="目录"><details open><summary>目录'
-             f'<small>{len(lesson["chapters"])} 节</small></summary><ol>']
+        toc=['<nav class="chapter-rail" aria-label="章节时间轴"><div class="rail-label">目录</div><ol>']
         for number,c in enumerate(lesson["chapters"],1):
             stamp=timestamp(c["start"])
-            toc.append(f'<li><span class="rail-n">{number:02}</span><a href="#{c["id"]}" data-chapter="{c["id"]}">{esc(c["heading"])}</a>'+
-                       (seek(c["item"],c["start"],stamp[3:]).replace("<button ",f'<button data-chapter="{c["id"]}" ',1) if c["start"] is not None else f"<small>{stamp}</small>")+'</li>')
+            if c["start"] is None:
+                clock=f"原文 {number:02}"
+                position=""
+            else:
+                clock=stamp if c["start"]>=3600 else stamp[3:]
+                if len(lesson["sources"])>1:
+                    part=lesson["sources"][c["item"]-1]["part"]
+                    clock=f"{'P'+part if part else '第'+str(c['item'])+'段'} · {clock}"
+                position=f' data-unit="{c["item"]}" data-sec="{c["start"]}"'
+            toc.append(f'<li><a href="#{c["id"]}" data-chapter="{c["id"]}"{position}>'
+                       f'<span class="rail-time">{esc(clock)}</span><span class="rail-point" aria-hidden="true"></span>'
+                       f'<span class="rail-heading">{esc(c["heading"])}</span></a></li>')
             md.append(f"- {stamp} {c['heading']}：{c['goal']}")
-        toc.append('</ol></details></nav>')
+        toc.append('</ol></nav>')
         page.append('<section class="page-panel chapters" role="tabpanel" aria-labelledby="tab-study" data-pane="study"><h2 class="visually-hidden">逐章笔记</h2>')
         md+=["","## 逐章笔记",""]
         for number,c in enumerate(lesson["chapters"],1):
@@ -375,10 +384,10 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         (out/"lesson.md").write_text("\n".join(md)+"\n",encoding="utf8")
         (out/"lesson.json").write_text(json.dumps(lesson,ensure_ascii=False,indent=2),encoding="utf8")
         (out/"evidence.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf8")
-        view='<div class="workspace">'
+        view='<div class="workspace"><div class="pinned">'
         if players:
-            view+='<aside class="pinned" aria-label="固定视频播放器"><div class="player-deck">'+''.join(players)+'</div></aside>'
-        view+=''.join(toc)+'<div class="reading">'+tabs+''.join(page)+'</div></div>'
+            view+='<div class="player-deck" role="region" aria-label="固定视频播放器">'+''.join(players)+'</div>'
+        view+=''.join(toc)+'</div><div class="reading">'+tabs+''.join(page)+'</div></div>'
         (out/"lesson.html").write_text(HTML_OPEN+header+titlebar+view+HTML_END,encoding="utf8")
         render_poster(lesson,index,out)
         from .study_longimage import render_long

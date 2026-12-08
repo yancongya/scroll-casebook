@@ -72,6 +72,10 @@ class LessonTests(unittest.TestCase):
             self.assertIn("该时点没有可对齐字幕",html)
             self.assertIn('data-unit="2" data-sec="2"',html)
             self.assertIn('data:video/mp4;base64,',html)
+            self.assertIn('aria-label="章节时间轴"',html)
+            self.assertIn('class="rail-time">P2 · 00:01',html)
+            self.assertIn('class="rail-point" aria-hidden="true"',html)
+            self.assertIn('class="rail-heading">',html)
             self.assertTrue((out/"lesson.png").is_file())
             with Image.open(out/"lesson-long.png") as long:
                 self.assertEqual(long.width,1080)
