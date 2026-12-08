@@ -45,6 +45,16 @@ class LessonTests(unittest.TestCase):
         m,a=make("article");a["outline"][0].update(start=0,end=1)
         with self.assertRaises(ValueError):normal(m,a)
 
+    def test_inline_illustration_must_be_cited(self):
+        model,authored=make()
+        row=authored["chapters"][0]
+        row["illustration"]="I01-F1"
+        row["illustration_caption"]="节点局部"
+        doc,_=normal(model,authored)
+        self.assertEqual(doc["chapters"][0]["illustration"],"I01-F1")
+        row["illustration"]="I01-S1"
+        with self.assertRaises(ValueError):normal(model,authored)
+
     def test_alignment_and_distinct_players(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); bundle=root/"bundle";bundle.mkdir()

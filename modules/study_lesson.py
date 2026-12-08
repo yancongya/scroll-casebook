@@ -73,6 +73,10 @@ def normal(model, authored):
         if any(not isinstance(k,str) or k not in index or index[k][0]!=unit for k in refs):
             raise ValueError("chapter evidence must belong to the same original item")
         linked=[index[k][1] for k in refs]
+        featured=w.get("illustration")
+        if featured is not None and (not isinstance(featured,str) or featured not in refs or
+                                      index[featured][1]["type"] not in ("figure","frame")):
+            raise ValueError("chapter illustration must be one of its cited frames")
         video=item["type"]=="video"
         start=o.get("start"); end=o.get("end")
         if video:
@@ -88,7 +92,7 @@ def normal(model, authored):
                           "blocks":normalize(profile,w["blocks"]) if "blocks" in w else [],
                           "pitfall":text(w.get("pitfall"),800,True),"check":text(w.get("check"),800,True),
                           "exercise":text(w.get("exercise"),800,True),"answer":text(w.get("answer"),800,True),
-                          "refs":refs})
+                          "illustration":featured,"illustration_caption":text(w.get("illustration_caption"),130,True),"refs":refs})
     if sorted({c["item"] for c in chapters})!=list(range(1,len(items)+1)):
         raise ValueError("each item needs a chapter; use a bundle with only covered items")
     glossary=[{"term":text(g["term"],100),"definition":text(g["definition"],500)}
@@ -196,15 +200,15 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                 raise ValueError("invalid media seek timestamp")
             return f'<button type="button" data-unit="{unit}" data-sec="{secs}">{esc(label)}</button>'
         md=[f"# {lesson['title']}","",f"{SCOPES[lesson['scope']]} · {PROFILES[lesson['preset']][0]}","","## Agent 研读总结",lesson["summary"],""]
-        header=(f'<header class="studio-header"><div class="studio-brand"><span class="studio-logo">S</span>'
-                f'<span>刷案簿 <small>STUDY STUDIO</small></span></div><div class="studio-meta">{SCOPES[lesson["scope"]]} / {len(lesson["chapters"]):02} 节</div></header>')
-        titlebar=(f'<div class="titlebar"><span class="studio-kicker">READING ROOM / 研读工作台</span>'
-                  f'<h1>{esc(lesson["title"])}</h1><p>{esc(PROFILES[lesson["preset"]][0])} · {len(lesson["sources"])} 个素材 · {len(lesson["chapters"])} 个章节</p></div>')
+        header='<header class="studio-header"><span class="studio-brand">刷案簿</span><span>视频笔记</span></header>'
+        author=next((x["creator"] for x in lesson["sources"] if x["creator"]),"")
+        titlebar=(f'<div class="titlebar"><h1>{esc(lesson["title"])}</h1>'
+                  + (f'<p>原片：{esc(author)}</p>' if author else '')+'</div>')
         tabs='<div class="studio-tabs" role="tablist" aria-label="阅读视图">'+''.join(
             f'<button role="tab" type="button" data-panel="{k}" aria-selected="{str(k=="study").lower()}">{label}</button>'
-            for k,label in (("study","逐章研读"),("overview","概要"),("source","原片与字幕"),("reference","术语与讨论")))+'</div>'
+            for k,label in (("study","笔记"),("overview","概要"),("source","原片与字幕"),("reference","术语与讨论")))+'</div>'
         players=[]
-        page=['<section class="page-panel overview" data-pane="overview"><h2>Agent 研读总结</h2><p>'+esc(lesson["summary"])+'</p>']
+        page=['<section class="page-panel overview" data-pane="overview"><h2>这段视频讲了什么</h2><p>'+esc(lesson["summary"])+'</p>']
         if lesson["prerequisites"]:
             page.append('<p><b>先备知识：</b>'+esc("；".join(lesson["prerequisites"]))+'</p>')
             md+=["**先备知识：** "+"；".join(lesson["prerequisites"]),""]
@@ -270,23 +274,31 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             page.append('</article>')
         md+=["","## 章节提纲",""]
         page.append('</section>')
-        toc=['<nav class="chapter-rail" aria-label="章节录"><div class="rail-title"><b>原片章节</b>'
-             f'<small>{len(lesson["chapters"]):02} CHAPTERS</small></div><ol>']
+        toc=['<nav class="chapter-rail" aria-label="目录"><details open><summary>目录'
+             f'<small>{len(lesson["chapters"])} 节</small></summary><ol>']
         for number,c in enumerate(lesson["chapters"],1):
             stamp=timestamp(c["start"])
             toc.append(f'<li><span class="rail-n">{number:02}</span><a href="#{c["id"]}" data-chapter="{c["id"]}">{esc(c["heading"])}</a>'+
-                       (seek(c["item"],c["start"],stamp[3:]+" ▶").replace("<button ",f'<button data-chapter="{c["id"]}" ',1) if c["start"] is not None else f"<small>{stamp}</small>")+'</li>')
+                       (seek(c["item"],c["start"],stamp[3:]).replace("<button ",f'<button data-chapter="{c["id"]}" ',1) if c["start"] is not None else f"<small>{stamp}</small>")+'</li>')
             md.append(f"- {stamp} {c['heading']}：{c['goal']}")
-        toc.append('</ol></nav>')
-        page.append('<section class="page-panel chapters" data-pane="study"><div class="work-kicker">CHAPTER NOTES</div><h2 class="visually-hidden">逐章笔记</h2>')
+        toc.append('</ol></details></nav>')
+        page.append('<section class="page-panel chapters" data-pane="study"><h2 class="visually-hidden">逐章笔记</h2>')
         md+=["","## 逐章笔记",""]
         keys=PROFILES[lesson["preset"]]
         for number,c in enumerate(lesson["chapters"],1):
             n=c["item"]; stamp=timestamp(c["start"])
-            start=seek(n,c["start"],stamp+" ▶ 定位") if c["start"] is not None else stamp
+            start=seek(n,c["start"],stamp[3:]+" 回看") if c["start"] is not None else stamp
             page.append(f'<article class="chapter" id="{c["id"]}"><div class="chapter-head"><span class="chapter-no">{number:02}</span><h3>{esc(c["heading"])}</h3></div>'
-                        f'<div class="chapter-tools">{start}<span>{esc(c["goal"])}</span></div>'
+                        f'<div class="chapter-tools">{start}</div>'
                         f'<p class="chapter-lead">{html_text(c["explain"])}</p>')
+            if c["illustration"]:
+                j,e=index[c["illustration"]]
+                preview=asset(j,e.get("image"))
+                if preview:
+                    at=e.get("at")
+                    caption=c["illustration_caption"] or "原片截图"
+                    page.append(f'<figure class="chapter-still"><img src="{web(preview)}" alt="{esc(caption)}"><figcaption>{esc(caption)} '+
+                                (seek(j,at,timestamp(at)[3:]+" 回看") if at is not None else '')+'</figcaption></figure>')
             if c["blocks"]:
                 page.append('<div class="note-grid">'+''.join(render(b) for b in c["blocks"])+'</div>')
             elif c["points"]:
@@ -305,7 +317,7 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             if c["answer"]:
                 page.append(f'<details class="answer"><summary>查看参考答案</summary><p>{esc(c["answer"])}</p></details>')
                 md+=[f"**参考答案：** {c['answer']}",""]
-            page.append('<details class="evidence"><summary>原片、同步字幕与截图</summary>')
+            page.append('<details class="evidence"><summary>片段与截图</summary>')
             for k in c["refs"]:
                 j,e=index[k];at=e.get("at",e.get("start")); image=asset(j,e.get("image"))
                 if image:
@@ -356,7 +368,7 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         (out/"evidence.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf8")
         view='<div class="workspace">'
         if players:
-            view+='<aside class="pinned" aria-label="固定视频播放器"><div class="player-deck"><div class="deck-kicker"><i></i> ORIGINAL FOOTAGE</div>'+''.join(players)+'</div></aside>'
+            view+='<aside class="pinned" aria-label="固定视频播放器"><div class="player-deck">'+''.join(players)+'</div></aside>'
         view+=''.join(toc)+'<div class="reading">'+tabs+''.join(page)+'</div></div>'
         (out/"lesson.html").write_text(HTML_OPEN+header+titlebar+view+HTML_END,encoding="utf8")
         render_poster(lesson,index,out)
