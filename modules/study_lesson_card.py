@@ -4,6 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from .study import mark
 from .study_render import art_path
+from .study_blocks import COLOR, INLINE, plain, synopsis
 
 PAPER="#f3f1e8"; INK="#1f352e"; MID="#485d52"; EDGE="#ccd2c2"; DARK="#152e28"; GOLD="#f1d68c"
 FONT=Path("/usr/share/fonts/opentype/noto")
@@ -29,11 +30,36 @@ def lines(s,f,width,max_lines=30):
 def render_card(lesson,index,dest):
     width=1200
     chapters=lesson["chapters"][:12]
-    canvas=Image.new("RGB",(width,2200+730*len(chapters)),PAPER);d=ImageDraw.Draw(canvas)
+    canvas=Image.new("RGB",(width,2600+1120*len(chapters)),PAPER);d=ImageDraw.Draw(canvas)
     def t(x,y,s,n=25,color=INK,b=False):d.text((x,y),s,font=font(n,b),fill=color,anchor="lt")
     def body(x,y,s,n,w,limit=12,color=MID):
-        for j,row in enumerate(lines(s,font(n),w,limit)):t(x,y+j*(n+12),row,n,color)
-        return len(lines(s,font(n),w,limit))*(n+12)
+        ft=font(n)
+        spans=INLINE.split(s)
+        chars=[]
+        for i,span in enumerate(spans):
+            for ch in span:chars.append((" " if ch.isspace() else ch,i%2))
+        compact=[]
+        for item in chars:
+            if item[0]!=" " or (compact and compact[-1][0]!=" "):compact.append(item)
+        rows=[];row=[];width=0
+        for ch,em in compact:
+            advance=ft.getlength(ch)
+            if row and width+advance>w:
+                rows.append(row);row=[];width=0
+            row.append((ch,em));width+=advance
+        if row:rows.append(row)
+        if len(rows)>limit:rows=rows[:limit];rows[-1]=rows[-1][:-2]+[("…",0)]
+        for j,row in enumerate(rows):
+            yy=y+j*(n+12);xx=x;k=0
+            while k<len(row):
+                end=k+1
+                while end<len(row) and row[end][1]==row[k][1]:end+=1
+                part="".join(ch for ch,_ in row[k:end]); advance=ft.getlength(part)
+                if row[k][1]:
+                    d.rounded_rectangle((xx,yy+1,xx+advance,yy+n+7),radius=3,fill="#f5e2a0")
+                t(xx,yy,part,n,INK if row[k][1] else color)
+                xx+=advance;k=end
+        return len(rows)*(n+12)
     def show(path,box,fill=False):
         x,y,w,h=box
         with Image.open(path) as art:
@@ -64,13 +90,14 @@ def render_card(lesson,index,dest):
         heading=lines(c["heading"],font(35,True),910,2)
         for j,row in enumerate(heading):t(206,y+29+j*43,row,35,INK,True)
         sy=y+36+len(heading)*43+14
+        lead=c["explain"]
         visual=[]
         for rid in c["refs"]:
             n,e=index[rid];path=art_path(n,e.get("image"))
             if path and (dest/path).is_file():visual.append((dest/path,e))
         if len(visual)>=2:
             # Comparison sequences get their own full-width row rather than miniature repeated thumbnails.
-            y2=sy+body(207,sy,c["explain"],25,920,8)+10
+            y2=sy+body(207,sy,lead,25,920,8)+10
             for j,(p,e) in enumerate(visual[:3]):
                 x=207+j*312
                 d.rectangle((x,y2,x+296,y2+162),fill=DARK)
@@ -85,10 +112,37 @@ def render_card(lesson,index,dest):
             d.rectangle((px,sy,px+322,sy+182),fill=DARK)
             show(p,(px,sy,322,182))
             t(px,sy+192,"原片证据  /  "+(mark(e["at"]).split(".")[0] if type(e.get("at")) in (int,float) else "原图"),18,MID)
-            sy+=max(229,body(tx,sy,c["explain"],25,tw,9))
+            sy+=max(229,body(tx,sy,lead,25,tw,9))
         else:
-            sy+=body(207,sy,c["explain"],25,920,8)
-        if c["check"]:
+            sy+=body(207,sy,lead,25,920,8)
+        if c["blocks"]:
+            tones={"blue":("#e3edf7","#24597b"),"green":("#e2f0df","#2c6443"),
+                   "amber":("#faeed4","#7a4e18"),"violet":("#ebe3f4","#634885")}
+            for b in c["blocks"]:
+                fill,ink=tones[COLOR[b["type"]]]
+                if b["type"]=="comparison":
+                    items=b["choices"]; half=454
+                    d.rectangle((207,sy+3,1138,sy+35),fill=fill)
+                    t(219,sy+7,b["label"],18,ink,True);sy+=41
+                    table=0
+                    for j,o in enumerate(items[:2]):
+                        x=207+j*(half+22)
+                        h=62+30*len(lines(plain(o["body"]),font(20),half-29,5))
+                        d.rounded_rectangle((x,sy,x+half,sy+h),radius=7,fill=fill)
+                        t(x+13,sy+12,plain(o["name"]),20,ink,True)
+                        table=max(table,h)
+                        body(x+13,sy+41,plain(o["body"]),20,half-29,5,INK)
+                    sy+=table+8
+                    continue
+                v=synopsis(b)
+                line_count=len(lines(plain(v),font(21),718,4))
+                box_h=max(52,16+line_count*33)
+                d.rounded_rectangle((207,sy,1138,sy+box_h),radius=8,fill=fill)
+                d.rectangle((207,sy,214,sy+box_h),fill=ink)
+                t(225,sy+12,b["label"],20,ink,True)
+                body(390,sy+11,v,21,718,4,INK)
+                sy+=box_h+8
+        if c["check"] and not any(b["type"]=="check" for b in c["blocks"]):
             d.rectangle((208,sy+8,222,sy+34),fill=GOLD)
             sy+=12+body(236,sy+7,"自测  "+c["check"],23,889,3,INK)
         y=sy+30

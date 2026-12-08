@@ -93,7 +93,7 @@ def run(bundle,sources,work,agent=None,outline_file=None,draft_file=None,standal
         notes=read_json(draft)
     elif binary:
         notes=call(binary,"draft",{**brief,"outline":value["outline"],
-                   "contract":{"summary":"总结","prerequisites":[],"chapters":[{"id":"chapter-a","explain":"讲解","points":[],"refs":[],"exercise":"练习","answer":"答案"}],"glossary":[],"discussion":[{"item":1,"heading":"评论提出的备选","body":"解释适用条件，不能把讨论当原片事实","refs":["C01"]}],"synthesis":"复盘"}})
+                   "contract":{"summary":"总结","prerequisites":[],"chapters":[{"id":"chapter-a","explain":"讲解","points":[],"blocks":[{"type":"使用 brief.semantic_blocks 中的类型","items":[],"body":"","choices":[]}],"refs":[],"exercise":"练习","answer":"答案"}],"glossary":[],"discussion":[{"item":1,"heading":"评论提出的备选","body":"解释适用条件，不能把讨论当原片事实","refs":["C01"]}],"synthesis":"复盘"}})
     else:
         return "awaiting-draft"
     notes={**notes,"schema":"casebook-lesson/v1","outline":value["outline"]}

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit, parse_qs
 from .study import read_json, safe_text, SCHEMA, mark, ROOT
 from .study_render import art_path
 from .study_source import STATS
+from .study_blocks import normalize, render, md_rows, html_text, md_text
 
 
 PROFILES = {
@@ -83,7 +84,8 @@ def normal(model, authored):
             raise ValueError("article chapters cannot have video timestamps")
         chapters.append({"id":o["id"],"item":unit,"heading":text(o["heading"],100),
                           "goal":text(o["goal"],350),"start":start,"end":end,
-                          "explain":text(w["explain"]),"points":[text(k,500) for k in take(w["points"],12,1)],
+                          "explain":text(w["explain"]),"points":[text(k,500) for k in take(w["points"],12,0 if w.get("blocks") else 1)],
+                          "blocks":normalize(profile,w["blocks"]) if "blocks" in w else [],
                           "pitfall":text(w.get("pitfall"),800,True),"check":text(w.get("check"),800,True),
                           "exercise":text(w.get("exercise"),800,True),"answer":text(w.get("answer"),800,True),
                           "refs":refs})
@@ -270,16 +272,22 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         for c in lesson["chapters"]:
             n=c["item"]; stamp=timestamp(c["start"])
             start=seek(n,c["start"],stamp+" ▶ 定位") if c["start"] is not None else stamp
-            page.append(f'<article id="{c["id"]}"><h3>{esc(c["heading"])}</h3>{start}<p><b>本章目标：</b>{esc(c["goal"])}</p><p>{esc(c["explain"])}</p>')
-            page.append('<h4>'+keys[0]+'</h4><ol>'+''.join('<li>'+esc(k)+'</li>' for k in c["points"])+'</ol>')
-            md += [f"### {stamp} {c['heading']}","",f"**目标：** {c['goal']}","",c["explain"],""]
+            page.append(f'<article id="{c["id"]}"><h3>{esc(c["heading"])}</h3>{start}<p><b>本章目标：</b>{esc(c["goal"])}</p><p class="chapter-lead">{html_text(c["explain"])}</p>')
+            if c["blocks"]:
+                page.append('<div class="note-grid">'+''.join(render(b) for b in c["blocks"])+'</div>')
+            elif c["points"]:
+                page.append('<h4>'+keys[0]+'</h4><ol>'+''.join('<li>'+esc(k)+'</li>' for k in c["points"])+'</ol>')
+            md += [f"### {stamp} {c['heading']}","",f"**目标：** {c['goal']}","",md_text(c["explain"]),""]
             source=lesson["sources"][n-1]["url"]
             if c["start"] is not None and source:
                 md += [f"[B 站原片定位 {stamp}]({source}{'&' if '?' in source else '?'}t={int(c['start'])})",""]
-            md += [f"{i}. {p}" for i,p in enumerate(c["points"],1)]+[""]
+            if c["blocks"]:
+                for b in c["blocks"]:md.extend(md_rows(b))
+            else:md += [f"{i}. {p}" for i,p in enumerate(c["points"],1)]+[""]
+            shown={x["type"] for x in c["blocks"]}
             for field,label in (("pitfall",keys[1]),("check","核对标准"),("exercise",keys[2])):
-                if c[field]:
-                    page.append(f'<p><b>{label}：</b>{esc(c[field])}</p>');md+=[f"**{label}：** {c[field]}",""]
+                if c[field] and {"pitfall":"warning","check":"check"}.get(field) not in shown:
+                    page.append(f'<p class="note-tail tail-{field}"><b>{label}：</b>{html_text(c[field])}</p>');md+=[f"**{label}：** {md_text(c[field])}",""]
             if c["answer"]:
                 page.append(f'<details class="answer"><summary>查看参考答案</summary><p>{esc(c["answer"])}</p></details>')
                 md+=[f"**参考答案：** {c['answer']}",""]

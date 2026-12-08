@@ -86,3 +86,10 @@ python casebook.py study pipeline --bundle evidence-out --sources source-context
 ```
 
 HTML 里的固定播放器桌面在侧栏顶部、手机在页面顶部。目录、章首和证据截图都能跳到正确分集和秒数；字幕开关同步控制当前片的字幕轨。不同分集不共享时间码。
+
+#### 讲解块不是配色皮肤
+
+`practical` 用操作路径、编号步骤、验收、提醒；`theory` 用概念、关系链、例子、提醒；`case` 用并排方案、选择理由和边界。
+每章可以用 `blocks` 替代旧版统一的 `points` 列表。每条标 `type`，可加短 `label`；
+`route/steps/relation` 用 `items`；`comparison` 用 `choices`（`name,body`）；其他类型用 `body`。
+`[[重点词]]` 在 HTML 和长图内异色，在 Markdown 用粗体。旧笔记不改也能打开；新阶段提纲给 Agent 提供允许的块类型。
