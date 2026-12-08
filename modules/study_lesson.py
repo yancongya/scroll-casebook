@@ -381,6 +381,8 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         view+=''.join(toc)+'<div class="reading">'+tabs+''.join(page)+'</div></div>'
         (out/"lesson.html").write_text(HTML_OPEN+header+titlebar+view+HTML_END,encoding="utf8")
         render_poster(lesson,index,out)
+        from .study_longimage import render_long
+        render_long(lesson,index,out)
         out.rename(dest)
 
 

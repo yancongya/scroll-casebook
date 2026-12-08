@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from PIL import Image
 from modules.study_lesson import normal, publish
+from modules.study_longimage import font, plain_lines, stamp, wrap
 
 
 def make(scope="single"):
@@ -72,3 +73,16 @@ class LessonTests(unittest.TestCase):
             self.assertIn('data-unit="2" data-sec="2"',html)
             self.assertIn('data:video/mp4;base64,',html)
             self.assertTrue((out/"lesson.png").is_file())
+            with Image.open(out/"lesson-long.png") as long:
+                self.assertEqual(long.width,1080)
+                self.assertGreater(long.height,long.width)
+
+    def test_long_image_wraps_without_leading_punctuation(self):
+        f=font(29)
+        text="入口收窄之后，[[待看列表]]就只剩一个通道；其余推荐位一律关掉。"
+        lines=wrap(text,f,300)
+        self.assertTrue(all(not line or line[0][0] not in "，。；：！？、》）」』%" for line in lines))
+        self.assertEqual("".join(plain_lines(text,f,300)),"入口收窄之后，待看列表就只剩一个通道；其余推荐位一律关掉。")
+        self.assertTrue(any(flag for line in lines for _,flag in line))
+        self.assertEqual(stamp(75),"01:15")
+        self.assertEqual(stamp(None),"原文")
