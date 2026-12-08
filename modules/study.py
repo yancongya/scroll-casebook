@@ -321,9 +321,16 @@ def cli(argv):
     b.add_argument("--whisper-model",default="base")
     b.add_argument("--whisper",default="whisper")
     b.add_argument("--ffmpeg",default="ffmpeg");b.add_argument("--ffprobe",default="ffprobe");b.add_argument("--tesseract",default="tesseract")
+    pipe=sub.add_parser("pipeline",help="checkpoint: outline, cited draft, verified export")
+    for k in ("bundle","out","sources","outline-file","draft-file"):
+        pipe.add_argument("--"+k,type=Path,required=k in ("bundle","out"))
+    pipe.add_argument("--agent-command");pipe.add_argument("--standalone",action="store_true")
+    source=sub.add_parser("source",help="retrieve original Bilibili metadata, discussion and cover")
+    source.add_argument("--bundle",type=Path,required=True);source.add_argument("--out",type=Path,required=True)
+    source.add_argument("--bili-bin",required=True);source.add_argument("--auth-home",type=Path)
     lesson=sub.add_parser("lesson",help="export authored chapter notes with synced evidence")
     lesson.add_argument("--bundle",type=Path,required=True);lesson.add_argument("--lesson",type=Path,required=True)
-    lesson.add_argument("--out",type=Path,required=True);lesson.add_argument("--daily-cover",type=Path)
+    lesson.add_argument("--out",type=Path,required=True);lesson.add_argument("--sources",type=Path)
     lesson.add_argument("--standalone",action="store_true",help="embed small local media in the lesson HTML")
     plan=sub.add_parser("plan",help="emit a compact scope/preset briefing for outline, writing and review")
     plan.add_argument("--bundle",type=Path,required=True)
@@ -333,9 +340,17 @@ def cli(argv):
     a=p.parse_args(argv)
     from .study_render import output
     try:
+        if a.command=="pipeline":
+            from .study_pipeline import run
+            print(run(a.bundle,a.sources,a.out,a.agent_command,a.outline_file,a.draft_file,a.standalone))
+            return 0
+        if a.command=="source":
+            from .study_source import collect
+            collect(a.bundle,required(a.bili_bin),a.auth_home,a.out)
+            return 0
         if a.command=="lesson":
             from .study_lesson import publish
-            publish(a.bundle,a.lesson,a.out,a.daily_cover,a.standalone)
+            publish(a.bundle,a.lesson,a.out,a.sources,a.standalone)
             return 0
         if a.command=="plan":
             from .study_workflow import save_briefing

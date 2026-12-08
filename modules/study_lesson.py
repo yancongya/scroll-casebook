@@ -9,6 +9,7 @@ import tempfile
 from urllib.parse import urlsplit, parse_qs
 from .study import read_json, safe_text, SCHEMA, mark, ROOT
 from .study_render import art_path
+from .study_source import STATS
 
 
 PROFILES = {
@@ -117,11 +118,39 @@ def safe_asset(root,unit,name):
     return key if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root) else ""
 
 
-def publish(bundle,authorfile,dest,cover=None,standalone=False):
+def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
     bundle=bundle.resolve(strict=True);dest=dest.resolve()
     if dest.exists():raise ValueError("use a new lesson output directory")
     model=read_json(bundle/"evidence.json",32_000_000)
-    lesson,index=normal(model,read_json(authorfile))
+    authored=read_json(authorfile)
+    context=read_json(sources_dir/"sources.json") if sources_dir else {}
+    if context:
+        authored["sources"]={**authored.get("sources",{}),**context}
+    lesson,index=normal(model,authored)
+    for src in lesson["sources"]:
+        original=context.get(str(src["item"]),{})
+        if not original:
+            continue
+        if src["type"]!="video" or not re.fullmatch(r"BV[0-9A-Za-z]{10}",original.get("bvid","")) or original["bvid"] not in src["url"]:
+            raise ValueError("source metadata does not match the original video")
+        src.update(title=text(original.get("title") or src["title"],160),
+                   published_at=text(original.get("published_at"),44,True),
+                   stats={k:original["stats"][k] for k in STATS if type((original.get("stats") or {}).get(k)) is int},
+                   comments=[{"text":text(c["text"],450),"id":text(c["id"],10),"likes":c.get("likes") if type(c.get("likes")) is int else None}
+                             for c in take(original.get("comments",[]),12)],
+                   comments_status=original.get("comments_status","unavailable"),
+                   cover=original.get("cover"))
+    discussions=[]
+    for note in take(authored.get("discussion",[]),8):
+        unit=note["item"]
+        if type(unit) is not int or not 1<=unit<=len(lesson["sources"]):
+            raise ValueError("discussion points to an invalid source")
+        valid={c["id"] for c in lesson["sources"][unit-1].get("comments",[])}
+        refs=take(note["refs"],6,1)
+        if any(not isinstance(r,str) or r not in valid for r in refs):
+            raise ValueError("discussion references an unavailable comment")
+        discussions.append({"item":unit,"heading":text(note["heading"],100),"body":text(note["body"],1000),"refs":refs})
+    lesson["discussion"]=discussions
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent,prefix=".lesson-") as tmp:
         out=Path(tmp)/"out";out.mkdir(mode=0o700)
@@ -163,10 +192,8 @@ def publish(bundle,authorfile,dest,cover=None,standalone=False):
             return f'<button type="button" data-unit="{unit}" data-sec="{secs}">{esc(label)}</button>'
         md=[f"# {lesson['title']}","",f"{SCOPES[lesson['scope']]} · {PROFILES[lesson['preset']][0]}","","## Agent 研读总结",lesson["summary"],""]
         header=f'<header><span>刷案簿 · {SCOPES[lesson["scope"]]}</span><h1>{esc(lesson["title"])}</h1><p>课程研读 / {esc(PROFILES[lesson["preset"]][0])}</p></header>'
-        if cover:
-            shutil.copyfile(cover,out/"ticket.png")
-            header=header.replace("<header>",f'<header style="--cover:url({web("ticket.png")})">')
-        page=[header,'<section><h2>Agent 研读总结</h2><p>'+esc(lesson["summary"])+'</p>']
+        players=[]
+        page=['<section><h2>Agent 研读总结</h2><p>'+esc(lesson["summary"])+'</p>']
         if lesson["prerequisites"]:
             page.append('<p><b>先备知识：</b>'+esc("；".join(lesson["prerequisites"]))+'</p>')
             md+=["**先备知识：** "+"；".join(lesson["prerequisites"]),""]
@@ -176,7 +203,26 @@ def publish(bundle,authorfile,dest,cover=None,standalone=False):
             meta=[v for v in (s["creator"],"P"+s["part"] if s["part"] and s["type"]=="video" else "",
                   timestamp(s["duration"]) if s["duration"] is not None else "",
                   (s["subtitles"] or {}).get("source")) if v]
-            page.append(f'<article><h3>{esc(s["title"])}</h3><p>{esc(" · ".join(meta))}</p>')
+            cover_key=""
+            if s.get("cover"):
+                claimed=s["cover"]
+                if claimed!=context[str(i)]["bvid"]+".jpg":
+                    raise ValueError("invalid source cover name")
+                src=(sources_dir/claimed)
+                if src.is_file() and not src.is_symlink() and src.resolve().is_relative_to(sources_dir.resolve()):
+                    cover_key=f"item-{i:02}/source-cover.jpg"
+                    target=out/cover_key;target.parent.mkdir(exist_ok=True)
+                    shutil.copyfile(src,target)
+            page.append(f'<article class="source-details"><h3>{esc(s["title"])}</h3><p>{esc(" · ".join(meta))}</p>')
+            if cover_key:
+                page.append(f'<img class="source-cover" src="{web(cover_key)}" alt="B 站原视频封面">')
+                md.append(f"  - ![原视频封面]({cover_key})")
+            if s.get("published_at"):
+                page.append(f'<p class="minor">发布时间 {esc(s["published_at"][:10])}</p>')
+            if s.get("stats"):
+                page.append('<dl class="stats">'+''.join(f'<div><dt>{STATS[k]}</dt><dd>{s["stats"][k]:,}</dd></div>' for k in STATS if k in s["stats"])+'</dl>')
+                md.append("  - "+" · ".join(f"{STATS[k]} {s['stats'][k]:,}" for k in STATS if k in s["stats"]))
+
             md += [f"- {s['title']} · "+" · ".join(meta)]
             if s["description"]:
                 page.append('<p>'+esc(s["description"])+'</p>');md.append("  - "+s["description"])
@@ -185,7 +231,11 @@ def publish(bundle,authorfile,dest,cover=None,standalone=False):
             if s["coverage"]:
                 page.append('<p>数据限制：'+esc("；".join(s["coverage"]))+'</p>')
             if s["type"]=="video" and original:
-                page.append(f'<video id="player-{i}" controls playsinline preload="metadata" src="{web(original)}"></video>')
+                players.append(f'<div class="player-wrap" id="wrap-{i}"'+(' hidden' if players else '')+'>'+
+                    f'<p class="minor player-name">{esc(s["title"])} · P{esc(s["part"] or "1")}</p>'+
+                    f'<video id="player-{i}" controls playsinline preload="metadata"'+(f' poster="{web(cover_key)}"' if cover_key else '')+f' src="{web(original)}"></video>'+
+                    f'<div class="tools"><button type="button" class="toggle-cc" data-cc="{i}" aria-pressed="true">字幕：开</button><output id="time-{i}">00:00</output></div></div>')
+                page.append(f'<button type="button" data-unit="{i}" data-sec="0">在固定播放器打开</button>')
                 md.append(f"  - [本地视频]({original})")
                 for k in ("srt","vtt"):
                     key=asset(i,(s["subtitles"] or {}).get(k))
@@ -197,12 +247,22 @@ def publish(bundle,authorfile,dest,cover=None,standalone=False):
             elif s["type"]=="article" and original:
                 page.append('<details><summary>本地原文</summary><pre>'+esc((out/original).read_text()[:500000])+'</pre></details>')
                 md.append(f"  - [原文]({original})")
+            if s.get("comments"):
+                page.append('<details class="discussion"><summary>评论区样本（观点，不是原片事实）</summary><ul>')
+                md.append("  - 评论区样本（讨论观点）：")
+                for c in s["comments"]:
+                    page.append(f'<li><small>{esc(c["id"])}</small> {esc(c["text"])}</li>')
+                    md.append(f"    - {c['id']}：{c['text']}")
+                page.append('</ul></details>')
+            elif s.get("comments_status")=="unavailable":
+                page.append('<p class="minor">本次未读取到评论区，未用评论推断。</p>')
             page.append('</article>')
         md+=["","## 章节提纲",""]
         page.append('</section><nav><b>章节提纲</b><ol>')
         for c in lesson["chapters"]:
             stamp=timestamp(c["start"])
-            page.append(f'<li><a href="#{c["id"]}">{esc(c["heading"])}</a> <small>{stamp}</small></li>')
+            page.append(f'<li><a href="#{c["id"]}">{esc(c["heading"])}</a> '+
+                        (seek(c["item"],c["start"],stamp+" ▶") if c["start"] is not None else f"<small>{stamp}</small>")+'</li>')
             md.append(f"- {stamp} {c['heading']}：{c['goal']}")
         page.append('</ol></nav><section><h2>逐章笔记</h2>')
         md+=["","## 逐章笔记",""]
@@ -254,48 +314,28 @@ def publish(bundle,authorfile,dest,cover=None,standalone=False):
                 page.append(f'<dt>{esc(g["term"])}</dt><dd>{esc(g["definition"])}</dd>')
                 md.append(f"- **{g['term']}**：{g['definition']}")
             page.append('</dl></section>')
+        if lesson["discussion"]:
+            page.append('<section><h2>从评论延伸：怎么选方案</h2><p class="minor">评论是备选思路，不是原片的验证结果。</p>')
+            md+=["","## 从评论延伸：怎么选方案",""]
+            for note in lesson["discussion"]:
+                cites="、".join(note["refs"])
+                page.append(f'<h3>{esc(note["heading"])}</h3><p>{esc(note["body"])}</p><small>评论样本 {esc(cites)}</small>')
+                md += [f"### {note['heading']}",note["body"],f"评论样本：{cites}",""]
+            page.append("</section>")
         if lesson["synthesis"]:
             page.append('<section><h2>迁移与复盘</h2><p>'+esc(lesson["synthesis"])+'</p></section>')
             md+=["","## 迁移与复盘",lesson["synthesis"]]
         (out/"lesson.md").write_text("\n".join(md)+"\n",encoding="utf8")
         (out/"lesson.json").write_text(json.dumps(lesson,ensure_ascii=False,indent=2),encoding="utf8")
         (out/"evidence.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf8")
-        (out/"lesson.html").write_text(HTML_OPEN+"".join(page)+HTML_END,encoding="utf8")
+        view='<div class="workspace">'
+        if players:
+            view+='<aside class="pinned" aria-label="固定视频播放器">'+''.join(players)+'</aside>'
+        view+='<div class="reading">'+''.join(page)+'</div></div>'
+        (out/"lesson.html").write_text(HTML_OPEN+header+view+HTML_END,encoding="utf8")
         from .study_lesson_card import render_card
-        render_card(lesson,index,out,cover)
+        render_card(lesson,index,out)
         out.rename(dest)
 
 
-HTML_OPEN="""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; media-src 'self' data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>刷案簿 · 课程研读</title><style>
-*{box-sizing:border-box}body{margin:0;background:#e8effc;color:#21365c;font:17px/1.65 system-ui,sans-serif}
-main{max-width:960px;margin:auto;padding:18px 22px 64px}
-header{padding:35px 24px;background:#263f92;color:white;border-radius:19px;position:relative;overflow:hidden}
-header:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#263f92 22%,#263f92e0 50%,#263f9230),var(--cover,none) right center/auto 140% no-repeat}
-header>*{position:relative}h1{line-height:1.25}header span{background:#ffeac1;padding:5px 11px;color:#283e7f;border-radius:5px}
-section,nav{position:relative;margin:18px 0;padding:18px 24px;background:#fff8e9;border-radius:16px;border-left:7px dotted #c2cbed}
-article{border-top:1px dashed #d7c9af;padding:14px 0}h2,h3,h4{margin:.35em 0}video{width:100%;margin:5px 0;border-radius:9px;background:#182348}
-button{font:inherit;border:0;padding:5px 12px;border-radius:6px;background:#e1eaff;color:#283e90;font-weight:700;cursor:pointer}
-a{color:#9b3865}summary{cursor:pointer;color:#384d88}details{padding:8px 0}
-img{max-width:100%;display:block;border-radius:8px}figure{margin:14px 0 2px}figcaption{margin:5px 0}
-.pair{font-size:.92em;color:#57557e;margin:.3em 0 1em}dt{font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:560px){main{padding:10px}section,nav{padding:14px}header{padding:28px 15px}}
-</style><main>"""
-HTML_END="""</main><script>
-for(const block of document.querySelectorAll('.subs')){
- const tracks=new Map();
- for(const c of JSON.parse(block.textContent)){
-  const v=document.getElementById('player-'+c.i);
-  if(!v||typeof VTTCue!=='function')continue;
-  if(!tracks.has(v))tracks.set(v,v.addTextTrack('subtitles','字幕','zh'));
-  tracks.get(v).addCue(new VTTCue(c.s,c.e,c.t.replaceAll('<','‹')));
- }
- for(const track of tracks.values())track.mode='showing';
-}
-for(const b of document.querySelectorAll('[data-sec]'))b.addEventListener('click',()=>{
- const v=document.getElementById('player-'+b.dataset.unit); if(!v)return;
- const go=()=>{v.currentTime=Number(b.dataset.sec);v.scrollIntoView({block:'center'});};
- if(v.readyState>0)go();else v.addEventListener('loadedmetadata',go,{once:true});
-});
-</script></html>"""
+from .study_lesson_web import HTML_OPEN, HTML_END

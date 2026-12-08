@@ -65,6 +65,24 @@ python casebook.py study lesson --bundle study-out --lesson checked-chapters.jso
 
 HTML 保留原视频播放器、分 P、标题、字幕来源、已核实作者（如有）。章节及证据时间点能定位本地播放器。
 截图只显示同一时点的字幕；没落入字幕时间范围则明确写无对齐字幕，不拼最近一句；OCR 另列为可能有误。
-可传 `--daily-cover` 复用日报的蓝封面插画，不使用私有头像。HTML 默认可移植目录；小项目可用 `--standalone` 内嵌原片和截图。
+长图独立设计，不加载日报素材。原视频封面来自平台元数据。HTML 默认可移植目录；小项目可用 `--standalone` 内嵌原片和截图。
 输出同时包含完整 HTML/Markdown、复习长图、课件及证据 JSON、素材目录（原片、字幕、关键帧与可用音频）。
 系列/课程保留各集时间轴；图文保留原文及原图而不生成视频时间。复用原生 PiliNote CLI 仍走 `study engine pilinote -- ...`，不假定它替代实际生成 Provider 或已经接通生产库。
+
+#### 读原始信息 → 两阶段 AI → 带定位的课件
+
+`study source` 用原 Bili CLI 的只读视频详情、评论和封面命令，为已取证的视频补源标题、UP 主、简介、采集时的平台数据、真实封面和有限评论样本；不保存整份 API 响应或评论用户资料。
+`study pipeline` 先写 `plan.json`，审核提纲后保存 `outline.json`，生成带证据和评论引用的 `draft.json`，通过校验才发布 `course/`。断点工作目录里的输入改变后应新建目录。
+不配置自动模型时，分别上传经 Agent 生成或修改的 `--outline-file`、`--draft-file` 即可续跑。目录内已审核阶段可复用。
+如已有受信任的模型 CLI，可传 `--agent-command /absolute/path`；工作流用参数 `outline` 或 `draft` 调它，从 stdin 传入 JSON，从 stdout 读同一阶段的 JSON。不自动发现或传输视频给第三方模型；CLI 如选择远程模型，由调用方确认数据去向。
+PiliNote 原生 CLI 保持原入口和原生写操作预览，不依赖生产服务来播放这份离线课件。
+
+```bash
+python casebook.py study source --bundle evidence-out --out source-context \
+  --bili-bin /absolute/path/to/bili --auth-home /private/authorized/home
+python casebook.py study pipeline --bundle evidence-out --sources source-context --out lesson-work
+python casebook.py study pipeline --bundle evidence-out --sources source-context --out lesson-work --outline-file outline.json
+python casebook.py study pipeline --bundle evidence-out --sources source-context --out lesson-work --draft-file draft.json --standalone
+```
+
+HTML 里的固定播放器桌面在侧栏顶部、手机在页面顶部。目录、章首和证据截图都能跳到正确分集和秒数；字幕开关同步控制当前片的字幕轨。不同分集不共享时间码。
