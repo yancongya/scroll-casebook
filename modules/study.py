@@ -50,6 +50,15 @@ def stable_bili(value):
         raise ValueError("invalid Bilibili part number")
     return f"https://www.bilibili.com/video/{m[1]}/"+("?p="+query[0][1] if query else "")
 
+def bili_part_url(value, requested):
+    url=stable_bili(value)
+    explicit=url.split("?p=",1)[1] if "?p=" in url else None
+    if requested is None:return url
+    part=str(requested)
+    if not re.fullmatch(r"[1-9][0-9]{0,3}",part):raise ValueError("invalid part")
+    if explicit and explicit!=part:raise ValueError("part conflicts with BV URL")
+    return url if explicit else url+"?p="+part
+
 def locate(path, suffixes):
     source=Path(path).resolve(strict=True)
     if not source.is_file() or source.suffix.lower() not in suffixes or source.stat().st_size>MAX_SOURCE:
@@ -225,7 +234,8 @@ def prepare(entry,work,settings,args,index):
             e.append({"id":f"I{index:02}-P{i:03}","type":"figure","image":name})
         return {"title":title,"part":part,"type":"article","evidence":e,"original":"article.txt","pictures":saved,"coverage":[]}
     if provider not in PROVIDERS:raise ValueError("unknown source plugin")
-    if provider=="bilibili" and int(part)>1 and "?" not in source:source=stable_bili(source)+"?p="+part
+    if provider=="bilibili":
+        source=bili_part_url(source,entry.get("part"))
     media,automatic,url=PROVIDERS[provider]().get(source,work,args)
     if url and "?p=" in url:
         urlpart=url.split("?p=",1)[1]
@@ -287,8 +297,16 @@ def entries(a):
                               "subtitle":a.subtitle,"part":a.part}]
 
 def cli(argv):
+    if argv[:1]==["engine"]:
+        from .study_engines import cli as run_engine
+        return run_engine(argv[1:])
+    if argv[:1]==["purchased"]:
+        from .classroom import cli as list_courses
+        return list_courses(argv[1:])
     p=argparse.ArgumentParser(prog="casebook study")
     sub=p.add_subparsers(dest="command",required=True)
+    sub.add_parser("engine",help="reuse native PiliNote, vid2md, video2course and WeMM")
+    sub.add_parser("purchased",help="list owned classroom courses without downloading media")
     b=sub.add_parser("build",help="extract evidence and render a local bundle")
     for k in ("media","bili","subtitle","part","bili-bin"):b.add_argument("--"+k)
     b.add_argument("--title",default="研读笔记")
@@ -303,11 +321,18 @@ def cli(argv):
     b.add_argument("--whisper-model",default="base")
     b.add_argument("--whisper",default="whisper")
     b.add_argument("--ffmpeg",default="ffmpeg");b.add_argument("--ffprobe",default="ffprobe");b.add_argument("--tesseract",default="tesseract")
+    plan=sub.add_parser("plan",help="emit a compact scope/preset briefing for outline, writing and review")
+    plan.add_argument("--bundle",type=Path,required=True)
+    plan.add_argument("--out",type=Path,required=True)
     r=sub.add_parser("render",help="rerender with cited Agent notes, no reacquisition")
     r.add_argument("--bundle",type=Path,required=True);r.add_argument("--notes",type=Path,required=True)
     a=p.parse_args(argv)
     from .study_render import output
     try:
+        if a.command=="plan":
+            from .study_workflow import save_briefing
+            save_briefing(a.bundle,a.out)
+            return 0
         if a.command=="render":
             model=read_json(a.bundle/"evidence.json",32_000_000)
             if model.get("schema")!=SCHEMA:raise ValueError("unknown evidence format")

@@ -20,3 +20,6 @@ description: 接入 B 站，生成可核验的观看报告和视频／课程笔�
 
 要同时交付图片和数据，用 `steward.py bundle SNAPSHOT --period 季 --out-dir 新目录`。
 它一次生成 Markdown、JSON、票券 PNG、交互 HTML；真实数据产物按私人报告处理，不推送 GitHub。
+
+### 研读工作流和可选引擎（实验）
+用 `python casebook.py study --help` 查看独立视频研读入口。先 `build` 取证，再 `plan` 生成按范围和内容预设拆分的提纲任务，先纲后文、逐条核对证据 ID，用 `render` 生成 PNG/互动 HTML/Markdown。上游引擎通过 `study engine` 调原生项目，详见 [研读工作流](references/modular-preview.md#可插拔研读工作流)；不影响日报 Cron。WeMM 默认为仅本机模型可调用，不自动上传媒体。

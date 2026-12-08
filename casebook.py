@@ -2,6 +2,7 @@
 """Scroll Casebook feature router. Features import independently."""
 import argparse
 import importlib
+import importlib.util
 import os
 from pathlib import Path
 import shutil

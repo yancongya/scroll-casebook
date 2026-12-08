@@ -43,6 +43,19 @@ def md(v):
 
 def output(model,dst,notes=None):
     clean=model_notes(model,notes)
+    hero=[]
+    if clean is not None and "hero" in notes:
+        raw=notes["hero"]
+        frames={e["id"] for i in model["items"] for e in i["evidence"] if e["type"] in ("frame","figure")}
+        if not isinstance(raw,list) or not 2<=len(raw)<=3:
+            raise ValueError("hero must contain two or three visual references")
+        for v in raw:
+            if not isinstance(v,dict) or not isinstance(v.get("ref"),str) or v["ref"] not in frames:
+                raise ValueError("hero references must be frames or figures")
+            label=safe_text(v.get("label"),22).strip()
+            if not label or any(x["ref"]==v["ref"] for x in hero):
+                raise ValueError("hero labels and distinct references required")
+            hero.append({"label":label,"ref":v["ref"]})
     notes=clean if clean is not None else [r for item in model["items"] for r in defaults(item)]
     notes=notes[:40]
     mode="带证据的研读笔记" if clean is not None else "证据摘录 · 尚未写入 Agent 总结"
@@ -51,6 +64,16 @@ def output(model,dst,notes=None):
     txt=[f"# {md(model['title'])}","",f"{md(method)} · {mode}",""]
     h=[f"<h1>{escape(model['title'])}</h1><p>{escape(method)} · {mode}</p>",
        "<nav><input id=q type=search placeholder='搜索字幕、OCR 或正文' aria-label='搜索证据'></nav>"]
+    if hero:
+        txt+=["## 画面证据",""]
+        h.append('<section class="compare"><h2>画面证据</h2>')
+        for feat in hero:
+            i,e=ids[feat["ref"]]
+            path=art_path(i,e["image"]); label=feat["label"]; stamp=display_time(e)
+            txt.extend([f"![{md(label)} · {stamp}]({path})",""])
+            h.append(f'<figure><a href="#{escape(feat["ref"])}"><img src="{path}" alt="{escape(label)}"></a>'
+                     f'<figcaption>{escape(label)} · {stamp}</figcaption></figure>')
+        h.append('</section>')
     if notes:
         txt+=["## 课程笔记",""]
         h.append("<section><h2>课程笔记</h2>")
@@ -88,7 +111,7 @@ def output(model,dst,notes=None):
             eid=e["id"]; stamp=display_time(e)
             content=e.get("text") or e.get("ocr") or ""
             u=art_path(i,e.get("image"))
-            if u:txt.append(f"- [{stamp} 关键帧]({u}) · {eid}")
+            if u:txt.append(f"- [{stamp} "+("图文插图" if e["type"]=="figure" else "关键帧")+f"]({u}) · {eid}")
             htmlimg=f'<a href="{u}"><img loading="lazy" src="{u}" alt="关键帧 {stamp}"></a>' if u else ""
             sec=e.get("at",e.get("start"))
             timing=(f' data-sub-player="player-{i}" data-start="{e["start"]}" data-end="{e["end"]}"' if e["type"]=="subtitle" else "")
@@ -104,6 +127,7 @@ nav{position:sticky;top:0;background:#e8effc;padding:10px 0}input,button{font:in
 section,article{background:#fff8e9;border-radius:16px;padding:16px;margin:15px 0}article{border:1px solid #eaddc3}a{color:#993765}button{background:#e4ecff;border:0;border-radius:7px;color:#294891;cursor:pointer}
 .evidence{border-top:1px solid #e7dabc;padding:9px;margin:8px 0}.evidence:target{background:#f7dce9}.evidence img{display:block;max-width:min(460px,100%);object-fit:contain;margin:10px 0}
 .evidence p,article p{white-space:pre-wrap}summary{cursor:pointer}video,.article-image{max-width:100%}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.compare h2{grid-column:1/-1}.compare figure{margin:0}.compare figure:nth-of-type(3){grid-column:1/-1}.compare img{display:block;width:100%;border-radius:10px}.compare figcaption{padding:6px;color:#403470}@media(max-width:610px){.compare{grid-template-columns:1fr}}
 </style><main>'''+ "".join(h)+'''</main><script>
 const rows=Array.from(document.querySelectorAll('.evidence'));
 const q=document.getElementById('q');
@@ -111,11 +135,14 @@ if(typeof VTTCue==="function"){const tracks=new Map();for(const row of rows){con
 
 q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase();for(const r of rows)r.hidden=!!s&&!r.textContent.toLowerCase().includes(s)});
 for(const b of document.querySelectorAll('[data-player]'))b.addEventListener('click',()=>{const v=document.getElementById(b.dataset.player);if(v){v.currentTime=Number(b.dataset.time);v.scrollIntoView({block:'nearest'});}});
-for(const a of document.querySelectorAll('article a'))a.addEventListener('click',()=>{const e=document.getElementById(a.hash.slice(1));if(e){q.value='';q.dispatchEvent(new Event('input'));e.closest('details').open=true;}});
+for(const a of document.querySelectorAll('article a,.compare a'))a.addEventListener('click',()=>{const e=document.getElementById(a.hash.slice(1));if(e){q.value='';q.dispatchEvent(new Event('input'));e.closest('details').open=true;}});
 </script></html>'''
     (dst/"report.md").write_text("\n".join(txt)+"\n",encoding="utf8")
     (dst/"report.html").write_text(page,encoding="utf8")
     raster(model,dst,notes,mode)
+    if hero:
+        from .study_editorial import editorial_image
+        editorial_image(model,dst,notes,hero,art_path,display_time)
 
 def raster(model,dst,notes,mode):
     from PIL import Image,ImageDraw,ImageFont,ImageOps
@@ -157,7 +184,8 @@ def raster(model,dst,notes,mode):
         d.text((88,y+108),citation,font=font(15),fill=MUTED)
         y+=151
     if frames:
-        d.text((58,y+3),"关键帧总览 · 原尺寸图另存",font=medium,fill=BLUE)
+        kind="图文插图" if all(f["type"]=="figure" for _,f in frames) else "画面总览"
+        d.text((58,y+3),kind+" · 原尺寸图另存",font=medium,fill=BLUE)
         y+=64
     for k,(i,e) in enumerate(frames):
         x=54+(k%3)*337; top=y+(k//3)*310

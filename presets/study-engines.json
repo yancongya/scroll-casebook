@@ -1,0 +1,17 @@
+{
+  "practical": {
+    "prompt":"以复做为目标：按界面路径、操作、参数、画面结果写步骤。给出至少一条能在软件里验证的现象；看不清的参数标未读到。",
+    "vid2md":{"interval":6,"scene_threshold":8,"no_ocr":false},
+    "video2course":{"max_frames":48,"scene_threshold":0.30,"chunk_minutes":12}
+  },
+  "theory": {
+    "prompt":"用概念、前提、推导、例题、易错点组织，并注明例题中的限制。不把比喻当定义，不补写视频未给出的推导。",
+    "vid2md":{"interval":20,"scene_threshold":13,"no_ocr":true},
+    "video2course":{"max_frames":20,"scene_threshold":0.48,"chunk_minutes":18}
+  },
+  "case": {
+    "prompt":"围绕目标、原方案、关键决策和结果写拆解。找出真实对照，分清作者判断、画面可证事实和自己的解释。",
+    "vid2md":{"interval":10,"scene_threshold":9,"no_ocr":false},
+    "video2course":{"max_frames":36,"scene_threshold":0.36,"chunk_minutes":14}
+  }
+}

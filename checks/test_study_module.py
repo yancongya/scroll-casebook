@@ -3,7 +3,7 @@ import json
 import shutil
 import tempfile
 import unittest
-from modules.study import stable_bili,cli
+from modules.study import stable_bili,bili_part_url,cli
 from modules.study_render import model_notes
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,6 +13,16 @@ class Study(unittest.TestCase):
                          "https://www.bilibili.com/video/BV1234567890/?p=3")
         for invalid in ("https://www.bilibili.com@other.example/video/BV1234567890","https://www.bilibili.com/video/BV1234567890/?p=1&p=2"):
             with self.assertRaises(ValueError):stable_bili(invalid)
+    def test_explicit_p1_and_conflicting_parts(self):
+        self.assertTrue(bili_part_url("BV1234567890","1").endswith("?p=1"))
+        with self.assertRaises(ValueError):
+            bili_part_url("https://www.bilibili.com/video/BV1234567890/?p=2","1")
+
+    def test_doctor_entrypoint(self):
+        import subprocess,sys
+        got=subprocess.check_output([sys.executable,str(ROOT/"casebook.py"),"doctor"],text=True)
+        self.assertIn("pillow",json.loads(got))
+
     def test_unknown_citation_is_rejected(self):
         with self.assertRaises(ValueError):
             model_notes({"items":[{"evidence":[]}]},{"notes":[{"heading":"A","body":"B","refs":["invented"]}]})
