@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 import type { Lang, PluginId } from '../data/casebookData';
 
@@ -17,56 +18,38 @@ export function resetScout(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.removeProperty('--scout-y');
 }
 
-// Redrawn into separate layers from the existing report mascot: ochre goggles,
-// blue CRT shell and orange field jacket. No clipped or flattened raster eyes.
+// New themed illustrations based on the canonical report mascot reference.
+const REPORT_ART = new URL('../assets/report-scout.webp', import.meta.url).href;
+const STUDY_ART = new URL('../assets/study-scout.webp', import.meta.url).href;
+
 export function CasebookScout() {
-  return (
-    <svg viewBox="0 0 280 116" className="plugin-art-svg" aria-hidden="true">
-      <g className="scout-far" fill="none" stroke="#7397BA" strokeWidth="1.3" strokeLinecap="round">
-        <path d="M12 86 Q38 34 97 47 M174 36 Q219 19 267 56" strokeDasharray="3 6" />
-        <path d="M33 31v12m-6-6h12M243 22v14m-7-7h14" />
-        <path d="M52 75l6-9 6 9-6 9zm164-23 5-6 5 6-5 6z" fill="#F2BA52" stroke="none" />
-        <path d="M12 106Q135 95 268 106" opacity=".58" />
-      </g>
-      <g className="scout-mid">
-        <path d="M22 59L80 53L91 100L32 105Z" fill="#FCE9BF" stroke={INK} strokeWidth="1.6" />
-        <path d="M34 84l11-9 12 4 15-15M34 92l36-5" fill="none" stroke="#DC684B" strokeWidth="2" />
-        <path d="M199 63l46-14 15 41-49 14z" fill="#D8E7F0" stroke={INK} strokeWidth="1.6" />
-        <path d="M215 88l-2-9m11 6-5-14m14 11-5-16m14 12-7-21" stroke="#477BA4" strokeWidth="4" />
-      </g>
-      <g className="scout-lift">
-        <g className="scout-body">
-          <path d="M104 114l6-19q10-16 34-15 26-2 38 34" fill="#EB8B51" stroke={INK} strokeWidth="2" />
-          <path d="M131 88l11 12 14-12-4 14-11 5-10-6z" fill="#F4C55D" stroke={INK} strokeWidth="1.25" />
-          <path d="M101 58q-5-2-4 8l3 13q1 6 7 4m70-25q9-5 10 4l-2 14q-2 6-8 6" fill="#5298C9" stroke={INK} strokeWidth="1.8" />
-          <rect x="102" y="40" width="80" height="49" rx="19" fill="#5298C9" stroke={INK} strokeWidth="2.1" />
-          <rect x="109" y="46" width="64" height="36" rx="14" fill="#FFF4D9" stroke={INK} strokeWidth="1.6" />
-          <path d="M119 56q6-5 12-3m17 0q6-3 12 2" fill="none" stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
-          <ellipse cx="126" cy="63" rx="7" ry="8" fill="#FFFDF8" /><ellipse cx="154" cy="63" rx="7" ry="8" fill="#FFFDF8" />
-          <g className="scout-pupils" fill={INK}>
-            <ellipse cx="126" cy="63" rx="3.15" ry="4.2" /><ellipse cx="154" cy="63" rx="3.15" ry="4.2" />
+  const eyeClipId = useId();
+  return <svg viewBox="170 200 670 540" className="plugin-art-svg plugin-scout-svg" aria-hidden="true">
+    <defs>
+      <clipPath id={eyeClipId}>
+        <path d="M344 471 Q416 444 473 464 L484 526 L347 529 Z M534 427 Q591 412 646 427 L653 489 L530 487 Z"/>
+      </clipPath>
+    </defs>
+    <g className="scout-far" fill="#5e9bc8"><ellipse cx="280" cy="641" rx="100" ry="14" opacity=".16" /></g>
+    <g className="scout-mid" fill="#f5bf48"><path d="M750 368l10 22 22 10-22 10-10 22-10-22-22-10 22-10z" /></g>
+    <g className="scout-lift">
+      <g className="scout-body">
+        <image href={REPORT_ART} width="1122" height="1402" />
+        <g className="scout-tracking">
+          <path d="M344 471 Q416 444 473 464 L484 526 L347 529 Z M534 427 Q591 412 646 427 L653 489 L530 487 Z" fill="#FCEBCC"/>
+          <g className="scout-pupils">
+            <image href={REPORT_ART} width="1122" height="1402" clipPath={`url(#${eyeClipId})`} />
           </g>
-          <g fill="#E88779"><ellipse cx="119" cy="72" rx="4" ry="2.4" /><ellipse cx="161" cy="72" rx="4" ry="2.4" /></g>
-          <path d="M135 71q6 5 11 0" fill="none" stroke="#B24C34" strokeWidth="1.6" strokeLinecap="round" />
-          <path d="M105 45q4-19 16-24 19-8 34-1 17 5 22 23z" fill="#EBA254" stroke={INK} strokeWidth="2" />
-          <path d="M100 44q36-13 81-1l5 8q-43-11-90 0z" fill="#F1BC64" stroke={INK} strokeWidth="2" />
-          <path d="M118 32q20-8 44 0" fill="none" stroke={INK} strokeWidth="3.8" />
-          <g fill="#8FC9DA" stroke={INK} strokeWidth="1.7">
-            <ellipse cx="128" cy="29" rx="10" ry="6" transform="rotate(-9 128 29)" />
-            <ellipse cx="154" cy="29" rx="10" ry="6" transform="rotate(8 154 29)" />
-          </g>
-          <path d="M124 28l5-2m22 2 5-1" stroke="#FFF8E8" strokeWidth="1.7" strokeLinecap="round" />
         </g>
       </g>
-      <g className="scout-near">
-        <path d="M14 112q48-11 103-3m51 0q51-10 97-7" fill="none" stroke="#D76A4D" strokeWidth="1.7" strokeLinecap="round" strokeDasharray="4 4" />
-        <g transform="translate(183 68) rotate(19)" fill="#C6E1E8" stroke={INK} strokeWidth="2">
-          <circle cx="10" cy="12" r="11" /><path d="M9 23v12" stroke="#BA653D" strokeWidth="4" strokeLinecap="round" />
-          <path d="M4 12q0-5 6-6" fill="none" stroke="#FFFDF8" strokeLinecap="round" />
-        </g>
-      </g>
-    </svg>
-  );
+    </g>
+    <g className="scout-near" fill="none" stroke="#dd719f" strokeWidth="4"><path d="M685 669q61-22 111-9" strokeDasharray="6 10" /></g>
+  </svg>;
+}
+
+export function OriginalPluginScene({ report }: { report: boolean }) {
+  return <img className="plugin-original-img" src={report ? REPORT_ART : STUDY_ART}
+    alt={report ? '刷案簿探员用放大镜查看报告图表，旁边是日历和案卷' : '刷案簿探员在看片台核对胶片，把关键帧整理成笔记'} />;
 }
 
 const MOSAIC = Array.from({ length: 40 }, (_, i) => ({
@@ -119,13 +102,13 @@ export function PluginFeatureHero({ id, lang }: { id: PluginId; lang: Lang }) {
     : (lang === 'zh' ? '拆开一条教程：对齐字幕、关键帧与时间戳，讲清作者说了什么、怎么做、回原片哪里看。' : 'Align captions, keyframes and timestamps to explain what the tutorial says, how to follow it, and where to revisit it.');
   const tags = report ? (lang === 'zh' ? ['五种周期', '云端定时', '四种导出'] : ['5 periods','Scheduled','4 formats'])
     : (lang === 'zh' ? ['时间戳证据','按场景选择组织方式','MD / HTML / 长图'] : ['Timestamped evidence','Adaptable notes','MD / HTML / long image']);
-  return <section className="plugin-feature-hero" data-plugin-art={report ? 'report' : 'study'} onPointerMove={report ? moveScout : undefined} onPointerLeave={report ? resetScout : undefined}>
+  return <section className="plugin-feature-hero" data-plugin-art={report ? 'report' : 'study'}>
+    <p className="plugin-feature-kicker"><span>{report ? '01' : '02'}</span>{report ? 'SCROLL CASEBOOK / REPORT' : 'SCROLL CASEBOOK / STUDY'}</p>
+    <div className="plugin-feature-illustration"><OriginalPluginScene report={report} /></div>
     <div className="plugin-feature-copy">
-      <p className="plugin-feature-kicker">{report ? '01 / CASE FILE' : '02 / FRAME LAB'}</p>
       <h3>{title}</h3>
       <p>{description}</p>
       <ul>{tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
     </div>
-    <div className="plugin-feature-illustration">{report ? <CasebookScout /> : <StudyScanner />}</div>
   </section>;
 }

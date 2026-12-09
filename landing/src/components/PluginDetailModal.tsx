@@ -137,15 +137,15 @@ export function PluginDetailModal({
         role="dialog"
         aria-modal="true"
         aria-label={modalTitle}
-        className="ink-box relative max-h-[88vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-[#FAF6EE] p-5 sm:p-6"
+        className="plugin-file-dialog relative max-h-[90svh] w-full max-w-[680px] overflow-y-auto rounded-xl p-4 sm:p-5"
       >
         {/* Modal Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-dashed border-[#1C1B18]/25 pb-3.5">
+        <div className="plugin-file-toolbar flex flex-wrap items-center justify-between gap-2 pb-3">
           <div>
             <p className="text-[11px] font-bold tracking-wide text-[#D94322]">
               {pluginId === 'casebook' ? t.casebookSection.eyebrow : t.videoSection.eyebrow}
             </p>
-            <h2 className="mt-0.5 text-xl font-extrabold text-[#1C1B18]">{modalTitle}</h2>
+            <h2 className="mt-0.5 text-lg font-extrabold text-[#243C6C]">{modalTitle}</h2>
           </div>
 
           <div className="flex items-center gap-2">

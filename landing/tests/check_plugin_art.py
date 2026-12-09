@@ -21,6 +21,15 @@ def study_dialog(page):
 def clicked_title(card, name):
     card.get_by_role("button", name=name, exact=True).click()
 
+def check_portrait(page, dialog, expected):
+    hero = dialog.locator(".plugin-feature-hero")
+    art = hero.locator("img")
+    expect(art).to_be_visible()
+    page.wait_for_function("el => el.complete && el.naturalHeight > el.naturalWidth",arg=art.element_handle())
+    assert expected in art.get_attribute("src")
+    box=hero.bounding_box()
+    assert box["height"] > box["width"],box
+
 def desktop(browser):
     page = open_workbench(browser, 1440, 900, False)
     errors = []
@@ -41,9 +50,10 @@ def desktop(browser):
     dialog = page.locator('[data-plugin-dialog="casebook"]')
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("button", name="关闭弹窗")).to_be_focused()
+    check_portrait(page, dialog, "report-scout")
     if DOCS:
         page.wait_for_timeout(430)
-        dialog.locator(".plugin-feature-hero").screenshot(path=str(Path(DOCS)/"plugin-report-hero.png"))
+        dialog.locator(".plugin-feature-hero").screenshot(path=str(Path(DOCS)/"plugin-report-portrait-preview.png"))
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     study.hover()
@@ -54,12 +64,13 @@ def desktop(browser):
     clicked_title(study, "视频总结 · 结构化切片")
     dialog = study_dialog(page)
     expect(dialog).to_be_visible()
+    check_portrait(page, dialog, "study-scout")
     first = dialog.locator("h3").last.inner_text()
     dialog.locator("select").select_option(index=1)
     assert dialog.locator("h3").last.inner_text() != first
     if DOCS:
         page.wait_for_timeout(910)
-        dialog.locator(".plugin-feature-hero").screenshot(path=str(Path(DOCS)/"plugin-study-hero.png"))
+        dialog.locator(".plugin-feature-hero").screenshot(path=str(Path(DOCS)/"plugin-study-portrait-preview.png"))
     dialog.get_by_role("button", name="关闭弹窗").click()
     expect(dialog).to_have_count(0)
     assert not errors,errors
@@ -76,7 +87,7 @@ def mobile(browser):
         return [...el.querySelectorAll('*')].filter(n=>n instanceof HTMLElement && n.getBoundingClientRect().right>right+1)
           .slice(0,8).map(n=>[n.tagName,n.className,n.textContent.slice(0,55),n.getBoundingClientRect().right,right]);
     }""")
-    assert dialog.locator('.study-pixel').first.evaluate("n=>getComputedStyle(n).animationName") == "none"
+    assert dialog.locator('.plugin-feature-hero').evaluate("n=>getComputedStyle(n).animationName") == "none"
     expect(dialog.locator(".plugin-feature-hero")).to_be_visible()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
