@@ -17,7 +17,7 @@ def font(size,b=False):
 
 def short_lines(s,f,w,cap):
     rows=[];row=""
-    for ch in plain(s):
+    for ch in " ".join(plain(s).split()):
         if row and f.getlength(row+ch)>w:
             rows.append(row);row=""
         row+=ch
@@ -97,17 +97,18 @@ def render_poster(lesson,lookup,dest):
     def stamp(ref):
         at=lookup[ref][1].get("at")
         return mark(at).split(".")[0][3:] if at is not None else "原图"
-    d.rectangle((0,0,W,355),fill=INK)
-    for x in range(690,1241,32):d.line((x,0,x-140,355),fill="#302b49",width=1)
+    title=short_lines(p["headline"],font(68,True),1122,2)
+    dek_top=max(206,105+82*len(title)+11)
+    banner=max(355,dek_top+37*len(short_lines(p["dek"],font(26),1115,3))+15)
+    d.rectangle((0,0,W,banner),fill=INK)
+    for x in range(690,1241,32):d.line((x,0,x-140,banner),fill="#302b49",width=1)
     t(57,40,"刷案簿  /  STUDY FIELDNOTES",22,LAV,True)
     t(1182,43,"图解速查",19,"#f6f1ff",True,anchor="rt")
     d.line((57,82,1182,82),fill="#65568d",width=2)
     y=105
-    title=short_lines(p["headline"],font(68,True),1122,2)
     for i,v in enumerate(title):t(56,y+i*82,v,68,"#fff9ff",True)
-    y=max(206,y+82*len(title)+11)
-    para(58,y,p["dek"],26,1115,3,"#ece3ff")
-    y=389
+    para(58,dek_top,p["dek"],26,1115,3,"#ece3ff")
+    y=banner+34
     frames=p["frames"]
     if frames:
         t(56,y,"01   画面证据",32,INK,True)

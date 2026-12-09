@@ -12,6 +12,7 @@ from .study_render import art_path
 from .study_source import STATS
 from .study_blocks import normalize, render, md_rows, html_text, md_text
 from .study_presets import preset as preset_entry
+from . import study_visuals as visuals
 
 
 SCOPES={"single":"单视频","series":"系列 / 按分集","course":"课程 / 学习路径","article":"图文 / 按原段落"}
@@ -55,12 +56,16 @@ def clean_url(value, article=False):
     return ""
 
 
-def normal(model, authored):
+def normal(model, authored, partial=False):
     if model.get("schema")!=SCHEMA or authored.get("schema")!="casebook-lesson/v1":
         raise ValueError("unknown evidence or lesson schema")
     scope,profile=model["kind"],model["preset"]
     SCOPES[scope]
     profile,style=style_of(model,authored)
+    presentation=authored.get("presentation","structured")
+    if presentation not in ("structured","narrative"):
+        raise ValueError("unknown lesson presentation")
+    narrative=presentation=="narrative"
     items=model["items"]
     index={e["id"]:(i,e) for i,item in enumerate(items,1) for e in item["evidence"]}
     outline=take(authored["outline"],80,1)
@@ -94,12 +99,13 @@ def normal(model, authored):
             raise ValueError("article chapters cannot have video timestamps")
         chapters.append({"id":o["id"],"item":unit,"heading":text(o["heading"],100),
                           "goal":text(o["goal"],350),"start":start,"end":end,
-                          "explain":text(w["explain"]),"points":[text(k,500) for k in take(w["points"],12,0 if w.get("blocks") else 1)],
+                          "explain":text(w["explain"]),"points":[text(k,500) for k in take(w.get("points",[]),12)],
                           "blocks":normalize(profile,w["blocks"]) if "blocks" in w else [],
                           "pitfall":text(w.get("pitfall"),800,True),"check":text(w.get("check"),800,True),
                           "exercise":text(w.get("exercise"),800,True),"answer":text(w.get("answer"),800,True),
-                          "illustration":featured,"illustration_caption":text(w.get("illustration_caption"),130,True),"refs":refs})
-    if sorted({c["item"] for c in chapters})!=list(range(1,len(items)+1)):
+                          "illustration":featured,"illustration_caption":text(w.get("illustration_caption"),130,True),"refs":refs,
+                          **({"visuals":visuals.normalize_visuals(w["visuals"])} if "visuals" in w else {})})
+    if not partial and sorted({c["item"] for c in chapters})!=list(range(1,len(items)+1)):
         raise ValueError("each item needs a chapter; use a bundle with only covered items")
     glossary=[{"term":text(g["term"],100),"definition":text(g["definition"],500)}
               for g in take(authored.get("glossary",[]),40)]
@@ -114,8 +120,8 @@ def normal(model, authored):
                 "creator":text(original.get("creator") or item.get("creator"),100,True),
                 "description":text(original.get("description") or item.get("description"),1200,True),
                 "subtitles":item.get("subtitles"),"coverage":item.get("coverage",[])})
-    return {"schema":"casebook-lesson-render/v1","scope":scope,"preset":profile,"title":text(model["title"],140),
-            "summary":text(authored["summary"],2200),"prerequisites":[text(k,350) for k in take(authored.get("prerequisites",[]),12)],
+    return {"schema":"casebook-lesson-render/v1","scope":scope,"preset":profile,"presentation":presentation,"title":text(model["title"],140),
+            "summary":text(authored.get("summary"),2200,optional=partial),"prerequisites":[text(k,350) for k in take(authored.get("prerequisites",[]),12)],
             "synthesis":text(authored.get("synthesis"),1500,True),"chapters":chapters,"glossary":glossary,"sources":sources},index
 
 
@@ -139,6 +145,7 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
     if context:
         authored["sources"]={**authored.get("sources",{}),**context}
     lesson,index=normal(model,authored)
+    narrative=lesson["presentation"]=="narrative"
     for src in lesson["sources"]:
         original=context.get(str(src["item"]),{})
         if not original:
@@ -163,6 +170,8 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             raise ValueError("discussion references an unavailable comment")
         discussions.append({"item":unit,"heading":text(note["heading"],100),"body":text(note["body"],1000),"refs":refs})
     lesson["discussion"]=discussions
+    if isinstance(authored.get("editorial_coverage"),dict):
+        lesson["editorial_coverage"]=authored["editorial_coverage"]
     from .study_poster import normalize_poster,render_poster
     if "poster" in authored:
         lesson["poster"]=normalize_poster(authored["poster"],lesson,index)
@@ -201,12 +210,27 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                 if not mime:return key
                 embeds[key]="data:"+mime+";base64,"+base64.b64encode(file.read_bytes()).decode()
             return embeds[key]
+        local_video=set()
         def seek(unit,secs,label):
             if type(secs) not in (int,float) or not 0 <= secs < 1_000_000:
                 raise ValueError("invalid media seek timestamp")
+            source=lesson["sources"][unit-1]["url"]
+            if unit not in local_video:
+                if not source:
+                    return f'<span class="minor">{esc(label)}</span>'
+                sep="&" if "?" in source else "?"
+                return f'<a href="{esc(source+sep+"t="+str(int(secs)))}" rel="noreferrer">{esc(label)}</a>'
             return f'<button type="button" data-unit="{unit}" data-sec="{secs}">{esc(label)}</button>'
+        def chapter_stamp(ch):
+            stamp=timestamp(ch["start"])
+            if ch["start"] is None or len(lesson["sources"])==1:
+                return stamp
+            part=lesson["sources"][ch["item"]-1]["part"]
+            return (f"P{part}" if part else f"第 {ch['item']} 段")+" · "+stamp
         keys=preset_entry(lesson["preset"])["sections"]
-        md=[f"# {lesson['title']}","",f"{SCOPES[lesson['scope']]} · {keys[0]}","","## Agent 研读总结",lesson["summary"],""]
+        md=[f"# {lesson['title']}",""]
+        if not narrative:md += [f"{SCOPES[lesson['scope']]} · {keys[0]}","","## Agent 研读总结"]
+        md += [lesson["summary"],""]
         header='<header class="studio-header"><span class="studio-brand">刷案簿</span><span>'+('图文笔记' if lesson["scope"]=="article" else '视频笔记')+'</span></header>'
         author=next((x["creator"] for x in lesson["sources"] if x["creator"]),"")
         titlebar=(f'<div class="titlebar"><h1>{esc(lesson["title"])}</h1>'
@@ -216,7 +240,16 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             for k,label in (("study","笔记"),("overview","概要"),("source","原片与字幕"),("reference","术语与讨论")))+'</div>'
         players=[]
         page=['<section class="page-panel overview" role="tabpanel" aria-labelledby="tab-overview" data-pane="overview">'
-              '<h2>'+('这篇图文讲了什么' if lesson["scope"]=="article" else '这段视频讲了什么')+'</h2><p>'+esc(lesson["summary"])+'</p>']
+              '<h2>'+('这篇图文讲了什么' if lesson["scope"]=="article" else '这段视频讲了什么')+'</h2>'+''.join('<p>'+html_text(p)+'</p>' for p in (lesson['summary'].split('\n\n') if narrative else [lesson['summary']]))]
+        cdata=lesson.get("editorial_coverage",{})
+        units=cdata.get("units",[]) if isinstance(cdata,dict) else []
+        if isinstance(units,list):
+            uncovered=[u["item"] for u in units if isinstance(u,dict) and type(u.get("item")) is int
+                       and 1<=u["item"]<=len(lesson["sources"]) and u.get("thirds_with_evidence_but_not_cited")]
+            if uncovered:
+                notice="取材范围：部分视频区段有素材但未被正文引用，不把这份笔记当作逐段覆盖。"
+                page.append('<p class="minor">'+esc(notice)+'</p>')
+                md += [notice,""]
         if lesson["prerequisites"]:
             page.append('<p><b>先备知识：</b>'+esc("；".join(lesson["prerequisites"]))+'</p>')
             md+=["**先备知识：** "+"；".join(lesson["prerequisites"]),""]
@@ -254,6 +287,7 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             if s["coverage"]:
                 page.append('<p>数据限制：'+esc("；".join(s["coverage"]))+'</p>')
             if s["type"]=="video" and original:
+                local_video.add(i)
                 players.append(f'<div class="player-wrap" id="wrap-{i}"'+(' hidden' if players else '')+'>'+
                     f'<p class="minor player-name">{esc(s["title"])} · P{esc(s["part"] or "1")}</p>'+
                     f'<video id="player-{i}" controls playsinline preload="metadata"'+(f' poster="{web(cover_key)}"' if cover_key else '')+f' src="{web(original)}"></video>'+
@@ -282,7 +316,7 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             elif s.get("comments_status")=="unavailable":
                 page.append('<p class="minor">本次未读取到评论区，未用评论推断。</p>')
             page.append('</article>')
-        md+=["","## 章节提纲",""]
+        if not narrative:md+=["","## 章节提纲",""]
         page.append('</section>')
         toc=['<nav class="chapter-rail" aria-label="章节时间轴"><div class="rail-label">目录</div><ol>']
         for number,c in enumerate(lesson["chapters"],1):
@@ -299,16 +333,17 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             toc.append(f'<li><a href="#{c["id"]}" data-chapter="{c["id"]}"{position}>'
                        f'<span class="rail-time">{esc(clock)}</span><span class="rail-point" aria-hidden="true"></span>'
                        f'<span class="rail-heading">{esc(c["heading"])}</span></a></li>')
-            md.append(f"- {stamp} {c['heading']}：{c['goal']}")
+            if not narrative:md.append(f"- {chapter_stamp(c)} {c['heading']}：{c['goal']}")
         toc.append('</ol></nav>')
         page.append('<section class="page-panel chapters" role="tabpanel" aria-labelledby="tab-study" data-pane="study"><h2 class="visually-hidden">逐章笔记</h2>')
-        md+=["","## 逐章笔记",""]
+        if not narrative:md+=["","## 逐章笔记",""]
         for number,c in enumerate(lesson["chapters"],1):
             n=c["item"]; stamp=timestamp(c["start"])
             start=seek(n,c["start"],stamp[3:]+" 回看") if c["start"] is not None else stamp
+            paragraphs=re.split(r"\n\s*\n",c["explain"]) if narrative else [c["explain"]]
             page.append(f'<article class="chapter" id="{c["id"]}"><div class="chapter-head"><span class="chapter-no">{number:02}</span><h3>{esc(c["heading"])}</h3></div>'
                         f'<div class="chapter-tools">{start}</div>'
-                        f'<p class="chapter-lead">{html_text(c["explain"])}</p>')
+                        +''.join(f'<p class="chapter-lead">{html_text(p)}</p>' for p in paragraphs))
             if c["illustration"]:
                 j,e=index[c["illustration"]]
                 preview=asset(j,e.get("image"))
@@ -317,17 +352,29 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                     caption=c["illustration_caption"] or "原片截图"
                     page.append(f'<figure class="chapter-still"><img src="{web(preview)}" alt="{esc(caption)}"><figcaption>{esc(caption)} '+
                                 (seek(j,at,timestamp(at)[3:]+" 回看") if at is not None else '')+'</figcaption></figure>')
+            extra=[]
+            for vi,v in enumerate(c.get("visuals",[]),1):
+                visual=visuals.export_visual(v,authorfile.parent,out,c["id"],vi)
+                extra.append(visual)
+                page.append(visuals.html(visual,web))
+            if extra:
+                c["visuals"]=extra
             if c["blocks"]:
                 page.append('<div class="note-grid">'+''.join(render(b) for b in c["blocks"])+'</div>')
             elif c["points"]:
-                page.append('<h4>'+keys[0]+'</h4><ol>'+''.join('<li>'+esc(k)+'</li>' for k in c["points"])+'</ol>')
-            md += [f"### {stamp} {c['heading']}","",f"**目标：** {c['goal']}","",md_text(c["explain"]),""]
+                page.append(('<h4>'+keys[0]+'</h4>' if not narrative else '')+'<ol>'+''.join('<li>'+esc(k)+'</li>' for k in c["points"])+'</ol>')
+            md += [f"{'##' if narrative else '###'} {chapter_stamp(c)} {c['heading']}",""]
+            if not narrative:md += [f"**目标：** {c['goal']}",""]
+            md += [md_text(c["explain"]),""]
+            for v in extra:
+                alt=visuals.badge(v)+"："+re.sub(r"[\[\]<>]", "",v["caption"])
+                md.extend([f"![{alt}]({v['image']})",""])
             source=lesson["sources"][n-1]["url"]
             if c["start"] is not None and source:
                 md += [f"[B 站原片定位 {stamp}]({source}{'&' if '?' in source else '?'}t={int(c['start'])})",""]
             if c["blocks"]:
                 for b in c["blocks"]:md.extend(md_rows(b))
-            else:md += [f"{i}. {p}" for i,p in enumerate(c["points"],1)]+[""]
+            elif c["points"]:md += [f"{i}. {p}" for i,p in enumerate(c["points"],1)]+[""]
             shown={x["type"] for x in c["blocks"]}
             for field,label in (("pitfall",keys[1]),("check","核对标准"),("exercise",keys[2])):
                 if c[field] and {"pitfall":"warning","check":"check"}.get(field) not in shown:
@@ -340,23 +387,26 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                 j,e=index[k];at=e.get("at",e.get("start")); image=asset(j,e.get("image"))
                 if image:
                     page.append(f'<figure><img loading="lazy" src="{web(image)}" alt="真实原片截图"><figcaption>')
-                    md.append(f"![{timestamp(at)} 证据截图]({image})")
+                    if not narrative:md.append(f"![{timestamp(at)} 证据截图]({image})")
                 page.append(seek(j,at,timestamp(at)+" ▶") if at is not None else "<span>原文</span>")
+                if image:page.append('</figcaption></figure>')
+                # Reader-facing prose keeps original checkpoints without exposing unreviewed machine text.
+                if narrative:continue
                 if image:
-                    page.append('</figcaption></figure>')
                     # Exact frame-to-subtitle association only; no nearest subtitle presented as exact.
                     aligned=[x for x in model["items"][j-1]["evidence"] if x["type"]=="subtitle" and
                              at is not None and x["start"]<=at<x["end"]]
                     if aligned:
                         for x in aligned[:2]:
                             page.append(f'<p class="pair">同刻字幕：{esc(x["text"])}</p>')
-                            md.append(f"> {timestamp(at)} 同刻字幕：{x['text']}")
+                            if not narrative:md.append(f"> {timestamp(at)} 同刻字幕：{x['text']}")
                     elif at is not None:
                         page.append('<p class="pair">该时点没有可对齐字幕。</p>')
                     if e.get("ocr"):
                         page.append(f'<details><summary>OCR（可能有误）</summary><p>{esc(e["ocr"][:600])}</p></details>')
                 elif e.get("text"):
-                    page.append('<p>'+esc(e["text"])+'</p>');md.append(f"> {timestamp(at)}：{e['text']}")
+                    page.append('<p>'+esc(e["text"])+'</p>')
+                    if not narrative:md.append(f"> {timestamp(at)}：{e['text']}")
             page.append('</details>')
             links=lesson["chapters"]
             prev=(f'<button data-chapter="{links[number-2]["id"]}" type="button">← 上一章</button>' if number>1 else '')
@@ -388,10 +438,16 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         if players:
             view+='<div class="player-deck" role="region" aria-label="固定视频播放器">'+''.join(players)+'</div>'
         view+=''.join(toc)+'</div><div class="reading">'+tabs+''.join(page)+'</div></div>'
-        (out/"lesson.html").write_text(HTML_OPEN+header+titlebar+view+HTML_END,encoding="utf8")
+        has_visuals=any(c.get("visuals") for c in lesson["chapters"])
+        html_end=HTML_END.replace("</html>",visuals.SCRIPT+"</html>") if has_visuals else HTML_END
+        opening=HTML_OPEN.replace("</style>","</style>"+visuals.STYLE,1) if has_visuals else HTML_OPEN
+        (out/"lesson.html").write_text(opening+header+titlebar+view+html_end,encoding="utf8")
         render_poster(lesson,index,out)
         from .study_longimage import render_long
         render_long(lesson,index,out)
+        from .study_delivery import manifest
+        manifest(out)
+        if dest.exists() or dest.is_symlink():raise ValueError("lesson destination appeared")
         out.rename(dest)
 
 

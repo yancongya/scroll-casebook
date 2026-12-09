@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from PIL import Image
 from modules.study_lesson import normal, publish
-from modules.study_longimage import font, plain_lines, stamp, wrap
+from modules.study_longimage import Canvas, font, plain_lines, stamp, wrap
 
 
 def make(scope="single"):
@@ -37,6 +37,29 @@ class LessonTests(unittest.TestCase):
                 d,_=normal(m,a)
                 self.assertEqual(len(d["chapters"]), 2 if s in ("series","course") else 1)
                 if s=="article":self.assertIsNone(d["chapters"][0]["start"])
+
+    def test_narrative_lets_paragraphs_stand_without_checklist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);bundle=root/"bundle";bundle.mkdir()
+            m,a=make();m["items"][0]["original"]=None
+            m["items"][0]["url"]="https://www.bilibili.com/video/BV1abcdE2FGH/"
+            a["presentation"]="narrative";a["chapters"][0].pop("points")
+            a["chapters"][0].update(explain="第一段。\n\n这一段单独说。",refs=["I01-S1"])
+            (bundle/"evidence.json").write_text(json.dumps(m))
+            author=root/"author.json";author.write_text(json.dumps(a))
+            out=root/"out";publish(bundle,author,out,standalone=True)
+            md=(out/"lesson.md").read_text();ht=(out/"lesson.html").read_text()
+            self.assertIn("第一段。\n\n这一段单独说。",md)
+            self.assertIn('class="chapter-lead">这一段单独说。',ht)
+            self.assertNotIn("匹配&lt;字&gt;",ht)
+            self.assertNotIn("匹配<字>",md)
+            self.assertNotIn("**目标：**",md)
+            self.assertNotIn("核对标准",md)
+            self.assertIn("t=1",md)
+            wrong=copy.deepcopy(a);wrong["chapters"][0]["refs"]=["not-real"]
+            with self.assertRaises(ValueError):normal(m,wrong)
+            wrong=copy.deepcopy(a);wrong["outline"][0]["start"]=4
+            with self.assertRaises(ValueError):normal(m,wrong)
 
     def test_scope_validation(self):
         m,a=make("series");wrong=copy.deepcopy(a);wrong["chapters"][1]["refs"]=["I01-S1"]
@@ -80,6 +103,39 @@ class LessonTests(unittest.TestCase):
             with Image.open(out/"lesson-long.png") as long:
                 self.assertEqual(long.width,1080)
                 self.assertGreater(long.height,long.width)
+
+    def test_multipart_reference_only_keeps_part_and_time(self):
+        m,a=make("series")
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for i,item in enumerate(m["items"],1):
+                item["url"]=f"https://www.bilibili.com/video/BV1jklmN3PQR/?p={i}"
+                item["original"]=None
+            (root/"evidence.json").write_text(json.dumps(m))
+            author=root/"draft.json"
+            author.write_text(json.dumps(a))
+            out=root/"out"
+            publish(root,author,out)
+            html=(out/"lesson.html").read_text()
+            md=(out/"lesson.md").read_text()
+            self.assertIn("p=1&amp;t=1",html)
+            self.assertIn("p=2&amp;t=1",html)
+            self.assertNotIn("<video ",html)
+            self.assertIn("### P1 · 00:00:01",md)
+            self.assertIn("### P2 · 00:00:01",md)
+            self.assertIn("p=2&t=1",md)
+
+    def test_long_image_canvas_grows_and_preserves_bottom_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp)/"full.png"
+            c=Canvas(160)
+            c.gap(2100)
+            last_rule=c.y
+            c.rule("#cc11aa",3)
+            c.crop(dest)
+            with Image.open(dest) as im:
+                self.assertEqual(im.getpixel((65,last_rule)),(204,17,170))
+                self.assertGreater(im.height,last_rule+20)
 
     def test_long_image_wraps_without_leading_punctuation(self):
         f=font(29)

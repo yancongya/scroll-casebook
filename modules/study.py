@@ -297,23 +297,13 @@ def entries(a):
     return "single",a.title,[{"title":a.title,"source":a.media or a.bili,"provider":"local" if a.media else "bilibili",
                               "subtitle":a.subtitle,"part":a.part}]
 
-def cli(argv):
-    if argv[:1]==["engine"]:
-        from .study_engines import cli as run_engine
-        return run_engine(argv[1:])
-    if argv[:1]==["purchased"]:
-        from .classroom import cli as list_courses
-        return list_courses(argv[1:])
-    p=argparse.ArgumentParser(prog="casebook study")
-    sub=p.add_subparsers(dest="command",required=True)
-    sub.add_parser("engine",help="reuse native PiliNote, vid2md, video2course and WeMM")
-    sub.add_parser("purchased",help="list owned classroom courses without downloading media")
-    b=sub.add_parser("build",help="extract evidence and render a local bundle")
+def acquisition_options(b):
     for k in ("media","bili","subtitle","part","bili-bin"):b.add_argument("--"+k)
     b.add_argument("--title",default="研读笔记")
-    for k in ("manifest","auth-home","out"):b.add_argument("--"+k,type=Path,required=(k=="out"))
+    for k in ("manifest","auth-home"):b.add_argument("--"+k,type=Path)
     b.add_argument("--allow-download",action="store_true")
     b.add_argument("--preset",choices=sorted(study_presets.presets()),default="practical")
+    b.add_argument("--sampling",choices=sorted(study_presets.sampling_profiles()),help="override extraction settings independently of content preset")
     b.add_argument("--depth",choices=("quick","deep"),default="deep")
     b.add_argument("--media-plugin",choices=MEDIA,default="ffmpeg")
     b.add_argument("--ocr",choices=("none",*OCR),default="tesseract")
@@ -322,15 +312,71 @@ def cli(argv):
     b.add_argument("--whisper-model",default="base")
     b.add_argument("--whisper",default="whisper")
     b.add_argument("--ffmpeg",default="ffmpeg");b.add_argument("--ffprobe",default="ffprobe");b.add_argument("--tesseract",default="tesseract")
-    pipe=sub.add_parser("pipeline",help="checkpoint: preset, outline, cited draft, verified export")
-    for k in ("bundle","out","sources","outline-file","draft-file","preset-file"):
+
+
+def acquire(a,preview=False):
+    kind,title,items=entries(a)
+    if a.out.exists():raise ValueError("choose a new output directory")
+    if not re.fullmatch(r"[A-Za-z_]+(?:\+[A-Za-z_]+)*",a.ocr_lang):raise ValueError("invalid OCR language")
+    composition=study_presets.composition(a.preset,a.sampling,a.prompt_pack,a.replace_prompts)
+    spec=study_presets.profile(a.preset,a.depth,sampling=a.sampling,prompt_packs_=a.prompt_pack)
+    spec["prompt"]=composition["prompts"].get("evidence","")
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".study-",dir=a.out.parent) as tmp:
+        folder=Path(tmp)/"build";folder.mkdir(mode=0o700)
+        result=[]
+        for i,v in enumerate(items,1):
+            path=folder/f"item-{i:02}";path.mkdir()
+            result.append(prepare(v,path,spec,a,i))
+        model={"schema":SCHEMA,"kind":kind,"title":title,"preset":a.preset,"profile":spec,
+               "depth":a.depth,"items":result,
+               "composition":{"sampling":composition["sampling"],"sampling_override":a.sampling,
+                              "extra_prompt_packs":a.prompt_pack,"replace_prompts":bool(a.replace_prompts)}}
+        (folder/"evidence.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf8")
+        if preview:
+            from .study_render import output
+            output(model,folder)
+        folder.rename(a.out)
+    return model
+
+
+def cli(argv):
+    if argv[:1]==["blender-transfer"]:
+        from .study_blender_transfer import main as run_blender_transfer
+        return run_blender_transfer(argv[1:])
+    if argv[:1]==["blender-coverage"]:
+        from .study_blender_coverage import main as run_blender_coverage
+        return run_blender_coverage(argv[1:])
+    if argv[:1]==["blender-check"]:
+        from .study_blender_lab import main as run_blender_check
+        return run_blender_check(argv[1:])
+    if argv[:1]==["engine"]:
+        from .study_engines import cli as run_engine
+        return run_engine(argv[1:])
+    if argv[:1]==["purchased"]:
+        from .classroom import cli as list_courses
+        return list_courses(argv[1:])
+    p=argparse.ArgumentParser(prog="casebook study")
+    sub=p.add_subparsers(dest="command",required=True)
+    sub.add_parser("blender-transfer",help="append a known rig to a local receiver and test its motion range")
+    sub.add_parser("blender-coverage",help="gate a series release against all declared Blender goals")
+    sub.add_parser("blender-check",help="run an opt-in trusted Blender reproduction fixture")
+    sub.add_parser("engine",help="reuse native PiliNote, vid2md, video2course and WeMM")
+    sub.add_parser("purchased",help="list owned classroom courses without downloading media")
+    b=sub.add_parser("build",help="advanced: extract an evidence bundle and diagnostic preview")
+    acquisition_options(b)
+    b.add_argument("--out",type=Path,required=True)
+    pipe=sub.add_parser("pipeline",help="start, resume, or revise a study lesson")
+    acquisition_options(pipe)
+    for k in ("bundle","out","sources","outline-file","draft-file","preset-file","revise-from"):
         pipe.add_argument("--"+k,type=Path,required=(k=="out"))
     pipe.add_argument("--agent-command");pipe.add_argument("--standalone",action="store_true")
+    pipe.add_argument("--batch-size",type=int,default=4,help="maximum chapters requested per Agent call")
     pipe.add_argument("--status",action="store_true",help="report which stage still needs an Agent")
     source=sub.add_parser("source",help="retrieve original Bilibili metadata, discussion and cover")
     source.add_argument("--bundle",type=Path,required=True);source.add_argument("--out",type=Path,required=True)
     source.add_argument("--bili-bin",required=True);source.add_argument("--auth-home",type=Path)
-    lesson=sub.add_parser("lesson",help="export authored chapter notes with synced evidence")
+    lesson=sub.add_parser("lesson",help="advanced: export a validated, authored note bundle")
     lesson.add_argument("--bundle",type=Path,required=True);lesson.add_argument("--lesson",type=Path,required=True)
     lesson.add_argument("--out",type=Path,required=True);lesson.add_argument("--sources",type=Path)
     lesson.add_argument("--standalone",action="store_true",help="embed small local media in the lesson HTML")
@@ -338,8 +384,12 @@ def cli(argv):
     plan.add_argument("--bundle",type=Path,required=True)
     plan.add_argument("--out",type=Path,required=True)
     plan.add_argument("--item",type=int,help="brief one item only, to keep a single Agent call small")
+    for parser in (b,pipe,plan):
+        parser.add_argument("--prompt-pack",action="append",default=[],choices=sorted(study_presets.prompt_packs()),
+                            help="add a stage-specific prompt pack; repeat to compose packs")
+        parser.add_argument("--replace-prompts",action="store_true",default=None,help="use only the selected prompt packs, not the content defaults")
     pre=sub.add_parser("preset",help="inspect the content preset registry")
-    pre.add_argument("action",choices=("list","show","validate","console"))
+    pre.add_argument("action",choices=("list","show","validate","console","catalog"))
     pre.add_argument("name",nargs="?")
     pre.add_argument("--out",type=Path)
     pre.add_argument("--serve",type=int,metavar="PORT",help="serve the registry live so a refresh shows edits")
@@ -349,13 +399,8 @@ def cli(argv):
     from .study_render import output
     try:
         if a.command=="pipeline":
-            from .study_pipeline import run,status
-            if a.status:
-                print(json.dumps(status(a.out),ensure_ascii=False,indent=2))
-                return 0
-            if not a.bundle:
-                raise ValueError("pipeline needs --bundle")
-            print(run(a.bundle,a.sources,a.out,a.agent_command,a.outline_file,a.draft_file,a.preset_file,a.standalone))
+            from .study_session import dispatch
+            print(dispatch(a))
             return 0
         if a.command=="source":
             from .study_source import collect
@@ -367,7 +412,7 @@ def cli(argv):
             return 0
         if a.command=="plan":
             from .study_workflow import save_briefing
-            save_briefing(a.bundle,a.out,a.item)
+            save_briefing(a.bundle,a.out,a.item,a.prompt_pack,a.replace_prompts)
             return 0
         if a.command=="preset":
             from .study_preset_console import run as run_console
@@ -377,23 +422,8 @@ def cli(argv):
             if model.get("schema")!=SCHEMA:raise ValueError("unknown evidence format")
             output(model,a.bundle,read_json(a.notes))
             return 0
-        kind,title,items=entries(a)
-        if a.out.exists():raise ValueError("choose a new output directory")
-        if not re.fullmatch(r"[A-Za-z_]+(?:\+[A-Za-z_]+)*",a.ocr_lang):raise ValueError("invalid OCR language")
-        spec=study_presets.profile(a.preset,a.depth)
-        a.out.parent.mkdir(parents=True,exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=".study-",dir=a.out.parent) as tmp:
-            folder=Path(tmp)/"build";folder.mkdir(mode=0o700)
-            result=[]
-            for i,v in enumerate(items,1):
-                path=folder/f"item-{i:02}";path.mkdir()
-                result.append(prepare(v,path,spec,a,i))
-            model={"schema":SCHEMA,"kind":kind,"title":title,"preset":a.preset,"profile":spec,
-                   "depth":a.depth,"items":result}
-            (folder/"evidence.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf8")
-            output(model,folder)
-            folder.rename(a.out)
-        print(f"{kind} · {len(items)} item(s) · {a.out}")
+        m=acquire(a,preview=True)
+        print(f"{m['kind']} · {len(m['items'])} item(s) · {a.out}")
         return 0
     except (ValueError,KeyError,TypeError,OSError) as e:
         print(f"study: {e}",file=__import__("sys").stderr)

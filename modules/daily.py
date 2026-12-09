@@ -124,7 +124,7 @@ def delegate_cron(argv: Sequence[str]) -> int:
 def cli(argv: list[str]) -> int:
     if argv[:1] == ["cron"]:
         return delegate_cron(argv[1:])
-    parser = argparse.ArgumentParser(prog="casebook daily", description="Bilibili daily report workflow")
+    parser = argparse.ArgumentParser(prog="casebook report", description="Bilibili 日／周／月／季／年报插件")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("cron", help="delegate to report_cron.py with unchanged flags")
     form = sub.add_parser("render", help="render a normalized snapshot offline (no CLI session needed)")

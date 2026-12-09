@@ -1,0 +1,20 @@
+{
+  "schema": "casebook-blender-transfer/v1",
+  "asset_profile": "p6-bbone-carrier-v2",
+  "roles": {
+    "base_joint": "Joint_A",
+    "distal_joint": "Joint_B",
+    "fixed_mount": "Socket_Base",
+    "moving_mount": "Socket_Tip_Extended"
+  },
+  "poses_deg": {
+    "neutral": [0, 0],
+    "bend_left": [-18, 29],
+    "bend_right": [18, -29],
+    "same_direction_left": [-14, -19],
+    "same_direction_right": [14, 19],
+    "boundary_left": [-24, 34],
+    "boundary_right": [24, -34]
+  },
+  "interpolation_steps": 6
+}

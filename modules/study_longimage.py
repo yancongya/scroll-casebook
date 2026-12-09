@@ -5,6 +5,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from .study import mark
 from .study_blocks import catalog
 from .study_render import art_path
+from .study_visuals import badge
 
 W=1080
 MARGIN=64
@@ -33,14 +34,17 @@ def segments(s):
 
 
 def wrap(s,f,width):
-    """Character wrap that keeps closing punctuation off the start of a line."""
+    """Keep English terms together when they fit, while allowing Chinese character wrap."""
     lines=[[]];used=0
     for text,marked in segments(" ".join(str(s).split())):
-        for ch in text:
-            w=f.getlength(ch)
-            if used+w>width and lines[-1] and ch not in CLOSERS:
-                lines.append([]);used=0
-            lines[-1].append((ch,marked));used+=w
+        for token in re.findall(r"[A-Za-z0-9]+(?:[._/-][A-Za-z0-9]+)*|.",text):
+            token_width=sum(f.getlength(ch) for ch in token)
+            for group in [token] if token_width<=width else list(token):
+                w=sum(f.getlength(ch) for ch in group)
+                if used+w>width and lines[-1] and group[0] not in CLOSERS:
+                    lines.append([]);used=0
+                if not used and group==" ":continue
+                lines[-1].extend((ch,marked) for ch in group);used+=w
     return [l for l in lines if l]
 
 
@@ -54,9 +58,19 @@ class Canvas:
         self.d=ImageDraw.Draw(self.im)
         self.y=MARGIN
 
+    def ensure(self,extra=0):
+        need=self.y+extra+MARGIN
+        if need<=self.im.height:
+            return
+        enlarged=Image.new("RGB",(W,max(need,self.im.height+1800)),PAPER)
+        enlarged.paste(self.im,(0,0))
+        self.im=enlarged
+        self.d=ImageDraw.Draw(enlarged)
+
     def rich(self,s,f,size,color=BODY,marked=ACCENT,width=TEXT,x=MARGIN):
         step=int(size*1.78)
         for line in wrap(s,f,width):
+            self.ensure(step)
             cx=x;run="";flag=None
             for ch,marked_flag in line+[("",None)]:
                 if flag is None or marked_flag==flag:
@@ -69,12 +83,15 @@ class Canvas:
 
     def gap(self,px):
         self.y+=px
+        self.ensure(145)
 
     def rule(self,color=RULE,width=2):
+        self.ensure(width)
         self.d.line((MARGIN,self.y,W-MARGIN,self.y),fill=color,width=width)
         self.y+=width
 
     def label(self,text,color=ACCENT,size=26):
+        self.ensure(int(size*1.9))
         self.d.text((MARGIN,self.y),text,font=font(size,True),fill=color)
         self.y+=int(size*1.9)
 
@@ -87,11 +104,13 @@ class Canvas:
         box.paste(shot,((TEXT-shot.width)//2,0))
         mask=Image.new("L",box.size,0)
         ImageDraw.Draw(mask).rounded_rectangle((0,0,box.width-1,box.height-1),radius=10,fill=255)
+        self.ensure(box.height)
         self.im.paste(box,(MARGIN,self.y),mask)
         self.y+=box.height
 
     def crop(self,path):
-        self.im.crop((0,0,W,min(self.im.height,self.y+MARGIN))).save(path,optimize=True)
+        self.ensure()
+        self.im.crop((0,0,W,self.y+MARGIN)).save(path,optimize=True)
 
 
 def stamp(seconds):
@@ -116,7 +135,8 @@ def draw_blocks(c,blocks):
 
 def render_long(lesson,index,dest):
     dest=Path(dest)
-    c=Canvas(2600+900*len(lesson["chapters"]))
+    extra=sum(len(ch.get("visuals",[])) for ch in lesson["chapters"])
+    c=Canvas(2600+900*len(lesson["chapters"])+extra*570)
     c.d.rectangle((0,0,W,14),fill=BAND)
     c.d.text((MARGIN,c.y),"刷案簿  /  研读长图",font=font(24,True),fill=ACCENT)
     c.y+=46
@@ -131,7 +151,9 @@ def render_long(lesson,index,dest):
     c.rule(BAND,3)
     c.gap(26)
     c.label("摘要",BAND,30)
-    c.rich(lesson["summary"],font(29),29)
+    for j,paragraph in enumerate(lesson["summary"].split("\n\n")):
+        if j:c.gap(9)
+        c.rich(paragraph,font(29),29)
     if lesson["prerequisites"]:
         c.gap(10)
         c.rich("先备知识："+"；".join(lesson["prerequisites"]),font(25),25,MUTED)
@@ -143,9 +165,16 @@ def render_long(lesson,index,dest):
         c.d.text((MARGIN+31,c.y+22),f"{number:02}",font=font(24,True),fill="#ffffff",anchor="mm")
         c.d.text((MARGIN+78,c.y+6),ch["heading"],font=font(36,True),fill=STRONG)
         c.y+=58
-        c.d.text((MARGIN,c.y),f"{stamp(ch['start'])} · {ch['goal']}",font=font(24),fill=MUTED)
+        section=stamp(ch["start"])
+        if ch["start"] is not None and len(lesson["sources"])>1:
+            part=lesson["sources"][ch["item"]-1]["part"]
+            section=(f"P{part}" if part else f"第 {ch['item']} 段")+" · "+section
+        c.d.text((MARGIN,c.y),section if lesson.get("presentation")=="narrative" else f"{section} · {ch['goal']}",font=font(24),fill=MUTED)
         c.y+=46
-        c.rich(ch["explain"],font(29),29)
+        paragraphs=ch["explain"].split("\n\n") if lesson.get("presentation")=="narrative" else [ch["explain"]]
+        for j,paragraph in enumerate(paragraphs):
+            if j:c.gap(10)
+            c.rich(paragraph,font(29),29)
         if ch["illustration"]:
             i,e=index[ch["illustration"]]
             asset=art_path(i,e.get("image"))
@@ -154,13 +183,19 @@ def render_long(lesson,index,dest):
                 c.photo(dest/asset,460)
                 c.gap(8)
                 cap=ch["illustration_caption"] or "原片截图"
-                c.d.text((MARGIN,c.y),f"{cap} · {stamp(e.get('at'))}",font=font(22),fill=MUTED)
+                when=stamp(e.get("at"))
+                label=cap if e.get("at") is None or cap.endswith(when) else f"{cap} · {when}"
+                c.d.text((MARGIN,c.y),label,font=font(22),fill=MUTED)
                 c.y+=40
+        for visual in ch.get("visuals",[]):
+            c.gap(10)
+            c.photo(dest/visual["image"],420)
+            c.rich(badge(visual)+" · "+visual["caption"],font(22),22,MUTED)
         if ch["blocks"]:
             c.gap(8)
             draw_blocks(c,ch["blocks"])
         elif ch["points"]:
-            c.label("要点",ACCENT,25)
+            if lesson.get("presentation")!="narrative":c.label("要点",ACCENT,25)
             for i,p in enumerate(ch["points"],1):
                 c.rich(f"{i}. {p}",font(27),27)
             c.gap(12)

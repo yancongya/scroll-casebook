@@ -22,4 +22,15 @@ description: 接入 B 站，生成可核验的观看报告和视频／课程笔�
 它一次生成 Markdown、JSON、票券 PNG、交互 HTML；真实数据产物按私人报告处理，不推送 GitHub。
 
 ### 研读工作流和可选引擎（实验）
-用 `python casebook.py study --help` 查看独立视频研读入口。先 `build` 取证，再 `plan` 生成按范围和内容预设拆分的提纲任务，先纲后文、逐条核对证据 ID，用 `render` 生成 PNG/互动 HTML/Markdown。上游引擎通过 `study engine` 调原生项目，详见 [研读工作流](references/modular-preview.md#可插拔研读工作流)；不影响日报 Cron。WeMM 默认为仅本机模型可调用，不自动上传媒体。
+日常只用 `python casebook.py study pipeline`：可从本地媒体、授权的 BV、清单或现有证据开始，按同一工作目录续跑；`--status` 查当前阶段，`--revise-from` 用已有成品证据另存修订，不重新采集。`build`、`plan`、`lesson`、`render` 是兼容/诊断入口，不是并列主流程。上游引擎通过 `study engine` 调原生项目，详见 [研读工作流](references/modular-preview.md#可插拔研读工作流)；不影响日报 Cron。WeMM 默认为仅本机模型可调用，不自动上传媒体。
+
+## 插件入口
+统一运行配置和新增插件请遵循[架构与开发规范](references/plugin-development.md)。
+
+- `python casebook.py report`：日、周、月、季、年报。定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
+- `python casebook.py study`：视频／图文研读、课程预设和产物导出，不使用报告的定时投递或私有账本。
+
+研读交付按[可学习、可复做基线](references/study-delivery-baseline.md)：默认提供 Markdown（MD）和 HTML，PDF 仅按需导出，另留可复用配置与验收；不把截图当完整交付。
+
+Blender 系列复刻须先逐 P 枚举需验收的方法，用 study blender-coverage 核对全部声明 Goal；漏项或失败只回报当前状态，不标为完整交付。 若要验证 Agents 能复用经验，另用新 Agent 只拿笔记、带时间戳的原片截图和 Goal 做盲测；见 [Blender 实操验收](references/blender-verification.md)。旧构建器重跑不能替代这项测试。
+已验收的 P6 护链可在平面双关节目标使用 study blender-transfer；这是独立迁移验收，不把原课程通过当成新模型通过。

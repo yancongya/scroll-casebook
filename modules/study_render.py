@@ -5,7 +5,7 @@ import re
 from .study import mark, safe_text, ROOT
 
 INK="#21365c"; MUTED="#52678a"; PINK="#a83969"; BLUE="#2b54bd"; PAPER="#fff8e9"; SKY="#e8effc"
-ASSET=re.compile(r"(?:video\.(?:mp4|mov|mkv|webm)|captions\.(?:vtt|srt)|frame-\d{3}\.jpg|article\.txt|article-\d{3}\.png)\Z")
+ASSET=re.compile(r"(?:video\.(?:mp4|mov|mkv|webm)|captions\.(?:vtt|srt)|(?:frame|adaptive-shot)-\d{3}\.jpg|article\.txt|article-\d{3}\.png)\Z")
 
 def art_path(index,name):
     if isinstance(name,str) and ASSET.fullmatch(name):return f"item-{index:02}/{name}"

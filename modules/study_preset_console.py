@@ -2,7 +2,7 @@
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from .study_presets import FILE, load, validate, presets, blocks
+from .study_presets import FILE, load, presets, blocks, prompt_packs, sampling_profiles, workflow_prompts, overview_prompt, auto_routing_prompt
 
 TONE={"blue":"#39547c","green":"#5f7346","amber":"#a8752f","violet":"#6146c4"}
 
@@ -39,7 +39,7 @@ const chip=(name)=>{const b=R.blocks[name];return `<span class="chip">${b?icon(b
 const app=document.getElementById('app');
 app.append(el('h1',null,'预设控制台'),
   el('p',{class:'muted'},`${R.file} · ${Object.keys(R.presets).length} 个预设 · ${Object.keys(R.blocks).length} 种语义块 · schema ${R.schema}`),
-  el('p',{class:'note'},'只读视图。改 presets/study.json 后刷新本页即可看到新内容；用 <code>study preset validate</code> 校验。'));
+  el('p',{class:'note'},'只读视图。改 presets/study.json（内容）、study-prompts.json（提示词）或 study-sampling.json（采样）后刷新；用 <code>study preset validate</code> 校验。'));
 app.append(el('h2',null,'语义块目录'));
 const g=el('div',{class:'grid'});
 for(const [name,b] of Object.entries(R.blocks)){
@@ -117,10 +117,19 @@ def serve(port):
 
 def run(action,name=None,out=None,port=None):
     if action=="validate":
-        problems=validate(json.loads(FILE.read_text(encoding="utf8")))
-        for p in problems:print("preset: "+p)
-        print("preset registry ok" if not problems else f"{len(problems)} problem(s)")
-        return 0 if not problems else 2
+        load()
+        prompt_packs()
+        sampling_profiles()
+        workflow_prompts()
+        overview_prompt("practical")
+        auto_routing_prompt()
+        print("preset registry ok")
+        return 0
+    if action=="catalog":
+        print(json.dumps({"sampling":sampling_profiles(),"prompts":prompt_packs(),"workflow":workflow_prompts(),
+                          "overview":{k:overview_prompt(k) for k in ("practical","theory","case","blender","fallback")},
+                          "auto_routing":auto_routing_prompt()},ensure_ascii=False,indent=2))
+        return 0
     if action=="list":
         for key,p in presets().items():
             style="待 Agent 判定" if p.get("decide") else "、".join(p["blocks"])
@@ -128,7 +137,9 @@ def run(action,name=None,out=None,port=None):
         return 0
     if action=="show":
         if not name:raise ValueError("show needs a preset name")
-        print(json.dumps(presets()[name] if name in presets() else blocks()[name],ensure_ascii=False,indent=2))
+        choices={**sampling_profiles(),**prompt_packs(),**blocks(),**presets()}
+        if name not in choices:raise ValueError("no such preset or block: "+name)
+        print(json.dumps(choices[name],ensure_ascii=False,indent=2))
         return 0
     if port:
         return serve(port)
