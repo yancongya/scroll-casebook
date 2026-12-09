@@ -120,24 +120,24 @@
   --land-move: cubic-bezier(.62,0,.22,1);
   --land-out: cubic-bezier(.4,0,1,1);
 }
-[data-landing-nav] { animation: landing-nav 380ms var(--land-in) 1040ms both; }
+[data-landing-nav] { animation: landing-nav 380ms var(--land-in) 2240ms both; }
 [data-landing-stage] { min-height: calc(100svh - 52px); }
 [data-landing-stage="intro"] [data-landing-bot] {
-  animation: landing-bot 560ms var(--land-in) calc(80ms + var(--bot-index) * 85ms) both;
+  animation: landing-bot 315ms var(--land-in) var(--bot-enter-at, 70ms) both;
 }
 [data-landing-stage="intro"] [data-landing-bot-label] {
-  animation: landing-strip 310ms var(--land-in) calc(610ms + var(--bot-index) * 65ms) both;
+  animation: landing-strip 290ms var(--land-in) var(--plate-enter-at, 1780ms) both;
 }
 [data-landing-stage="intro"] [data-agent-speech-hub] {
-  animation: landing-strip 400ms var(--land-in) 900ms both;
+  animation: landing-strip 340ms var(--land-in) 2160ms both;
 }
 [data-landing-stage="intro"] [data-landing-scenarios],
-[data-landing-mobile-tools] { animation: landing-strip 340ms var(--land-in) 1150ms both; }
+[data-landing-mobile-tools] { animation: landing-strip 340ms var(--land-in) 2330ms both; }
 [data-landing-hub] { margin-top: clamp(10px, 10svh, 96px); transition: margin-top 650ms var(--land-move), top 650ms var(--land-move); }
 [data-landing-stage="workbench"] [data-landing-hub] { margin-top: 0; }
 [data-landing-slogan] { display: grid; grid-template-rows: 1fr; opacity: 1; transition: opacity 200ms var(--land-out), grid-template-rows 420ms var(--land-move); }
 [data-landing-slogan] > div { min-height: 0; overflow: hidden; }
-[data-landing-stage="intro"] [data-landing-slogan] > div { animation: landing-strip 460ms var(--land-in) 1180ms both; }
+[data-landing-stage="intro"] [data-landing-slogan] > div { animation: landing-strip 420ms var(--land-in) 2460ms both; }
 [data-landing-stage="workbench"] [data-landing-slogan] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
 [data-landing-canvas] { opacity: 1; transition: opacity 450ms var(--land-in); }
 [data-landing-stage="intro"] [data-landing-canvas] { opacity: 0; }
@@ -147,15 +147,15 @@
   animation: landing-scaffold 440ms var(--land-in) 220ms both;
 }
 @media (min-width: 1024px) {
-  [data-landing-stage] { height: max(690px, calc(100svh - 52px)); }
+  [data-landing-stage] { height: max(690px, calc(100svh - 52px), var(--landing-min-canvas, 0px)); }
   [data-landing-hub] { margin-top: 0; top: 8px; }
   [data-landing-stage="intro"] [data-landing-hub] { top: clamp(88px, 26%, 260px); }
   [data-landing-slogan] { top: clamp(306px, calc(26% + 218px), 500px); }
 }
 @keyframes landing-bot {
-  from { opacity: 0; translate: 0 45px; scale: 1.24; }
-  66% { opacity: 1; translate: 0 -3px; scale: .98; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+  from { opacity: 0; transform: translateY(48px) scale(1.27); }
+  72% { opacity: 1; transform: translateY(-3px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes landing-strip {
   from { opacity: 0; transform: translateY(10px) scale(.96); }

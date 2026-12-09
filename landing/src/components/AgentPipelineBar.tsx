@@ -92,7 +92,7 @@ export function AgentPipelineBar({
         {AGENT_ADAPTERS.map((ag, i) => {
           const selected = agentId === ag.id;
           return (
-            <div key={ag.id} data-landing-bot style={{ '--bot-index': i } as CSSProperties} className="flex min-w-0 flex-col items-center">
+            <div key={ag.id} data-landing-bot style={{ '--bot-enter-at': (70 + i * 345) + 'ms', '--plate-enter-at': (1780 + i * 65) + 'ms' } as CSSProperties} className="flex min-w-0 flex-col items-center">
             <button
               type="button"
               data-agent-option={ag.id}

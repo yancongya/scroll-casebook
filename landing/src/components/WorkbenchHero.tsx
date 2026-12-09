@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
@@ -113,6 +113,8 @@ export function WorkbenchHero({
   onReset,
 }: WorkbenchHeroProps) {
   const t = getCopy(lang);
+  const landingHubRef = useRef<HTMLDivElement>(null);
+  const landingScaffoldRef = useRef<HTMLDivElement>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const coreDropRef = useRef<HTMLDivElement | null>(null);
 
@@ -190,6 +192,26 @@ export function WorkbenchHero({
   const [revealedScaffoldCount, setRevealedScaffoldCount] = useState<number>(0);
   const [installedPlugins, setInstalledPlugins] = useState<PluginId[]>([]);
   const [spawningPlugin, setSpawningPlugin] = useState<PluginId | null>(null);
+
+  // Keep the scaffold centered in the canvas even when the docked Agent text wraps.
+  // The minimum height preserves a 32px gap above the panel, without offsetting its center.
+  useLayoutEffect(() => {
+    const stage = stageContainerRef.current;
+    const hub = landingHubRef.current;
+    const panel = landingScaffoldRef.current;
+    if (!stage || !hub || !panel || !workbenchOpen) return;
+    const measure = () => {
+      stage.style.setProperty('--landing-min-canvas', (panel.offsetHeight + 2 * (8 + hub.offsetHeight + 32)) + 'px');
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(hub);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      stage.style.removeProperty('--landing-min-canvas');
+    };
+  }, [workbenchOpen]);
 
   const nightActive = isNightWindow(simulatedMinutes);
   const clockStr = formatSimulatedClock(simulatedMinutes);
@@ -852,7 +874,7 @@ export function WorkbenchHero({
       </div>
 
       {/* TOP HUB: Agnostic CLI / Cloud Agent Character Stage */}
-      <div data-landing-hub className="relative z-20 lg:absolute lg:left-1/2 lg:w-[700px] xl:w-[760px] lg:-translate-x-1/2">
+      <div ref={landingHubRef} data-landing-hub className="relative z-20 lg:absolute lg:left-1/2 lg:w-[700px] xl:w-[760px] lg:-translate-x-1/2">
         <AgentPipelineBar
           lang={lang}
           agentId={agentId}
@@ -881,14 +903,14 @@ export function WorkbenchHero({
       <div data-landing-slogan aria-hidden={workbenchOpen} className="relative z-10 mx-auto max-w-[620px] px-4 text-center lg:absolute lg:left-1/2 lg:w-full lg:-translate-x-1/2">
         <div className="break-words">
           <p className="mb-2 font-mono text-[11px] font-bold tracking-[0.25em] text-[#A63B24]">{lang === 'zh' ? '刷案簿 / AGENT WORKBENCH' : 'SCROLL CASEBOOK / AGENT WORKBENCH'}</p>
-          <h2 className="text-[clamp(1.9rem,5vw,3.4rem)] font-black leading-tight tracking-tight">{lang === 'zh' ? '每天视奸自己。' : 'Stalk your own scroll.'}</h2>
-          <p className="mx-auto mt-3 max-w-[470px] text-sm leading-relaxed text-[#5A554C] sm:text-base">{lang === 'zh' ? '把 B 站交给你的 Bot 值班：看过的变成图表，值得学的变成笔记。任选一个 Agent，看看它怎样从装好底座到跑完任务。' : 'Put your bot on Bilibili duty: turn watch history into charts and tutorials into notes. Pick an agent and see how it goes from setup to its first task.'}</p>
+          <h2 className="text-[clamp(1.9rem,5vw,3.4rem)] font-black leading-tight tracking-tight">{lang === 'zh' ? '一个底座，两种玩法。' : 'One workbench. Two ways to use it.'}</h2>
+          <p className="mx-auto mt-3 max-w-[470px] text-sm leading-relaxed text-[#5A554C] sm:text-base">{lang === 'zh' ? '日报插件，把刷过的 B 站整理成图表；视频研读插件，把想学的教程拆成带截图和原片定位的笔记。两个插件共用一套工具、环境和账号配置，交给你的 Bot 跑。' : 'The report plugin turns your watch history into charts. The study plugin turns tutorials into illustrated notes with timestamps. Both use the same tools, environment and account setup on your bot.'}</p>
           <p className="mt-3 font-mono text-[10px] tracking-wider text-[#5A554C]">{lang === 'zh' ? '浏览器内演示 · 不登录账号，不执行命令' : 'Browser demo · no sign-in or command execution'}</p>
         </div>
       </div>
 
       {/* CENTER: OPEN MECHANICAL SKILLS CORE (Centered in the middle of the page) */}
-      <div data-landing-scaffold inert={!workbenchOpen} aria-hidden={!workbenchOpen} className="relative z-10 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[540px] xl:w-[600px]">
+      <div ref={landingScaffoldRef} data-landing-scaffold inert={!workbenchOpen} aria-hidden={!workbenchOpen} className="relative z-10 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[540px] xl:w-[600px]">
 
         <div
           ref={coreDropRef}
