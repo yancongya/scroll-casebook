@@ -1,0 +1,1478 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowUpRight,
+  BarChart3,
+  Clock,
+  Cog,
+  Film,
+  GripHorizontal,
+  Languages,
+  Layers,
+  Mic,
+  Plug,
+  RotateCcw,
+  Terminal,
+  TerminalSquare,
+} from 'lucide-react';
+import {
+  Lang,
+  PeriodPreset,
+  PluginId,
+  ScaffoldModuleId,
+  ScaffoldOptions,
+  VideoPreset,
+} from '../data/casebookData';
+import { getCopy } from '../data/i18n';
+import {
+  clampOffset2D,
+  computeEdgeGapToCore,
+  DEFAULT_PLUGIN_OFFSETS,
+  DragSession,
+  DragToken,
+  getMagneticDockOffset,
+  isPointInDropZone,
+  Offset2D,
+  resolvePluginDrop,
+} from '../utils/dragDropHelpers';
+import {
+  formatSimulatedClock,
+  isNightWindow,
+  PipelineBuildResult,
+} from '../utils/pipelineBuilder';
+import {
+  playDispatchSound,
+  playDoneChime,
+  playDuckHonkSound,
+  playMagneticTick,
+  playPlugSound,
+  playStampSound,
+} from '../utils/soundFx';
+import {
+  AgentId,
+  AgentTaskPhase,
+  compileAgentPrompt,
+  getAgentAdapter,
+} from '../utils/agentPipeline';
+import { AgentPipelineBar } from './AgentPipelineBar';
+import { ScallionDuckStage } from './ScallionDuckStage';
+import { DragVisualState, SketchCanvasStage } from './SketchCanvasStage';
+
+interface WorkbenchHeroProps {
+  lang: Lang;
+  onChangeLang: (lang: Lang) => void;
+  activePlugins: PluginId[];
+  onSetPlugins: (next: PluginId[]) => void;
+  onTogglePlugin: (id: PluginId) => void;
+  onOpenPluginModal: (id: PluginId) => void;
+  onOpenScaffoldModal: (id: ScaffoldModuleId) => void;
+  onOpenTerminalModal: () => void;
+  onOpenDeployModal: () => void;
+  casebookPeriod: PeriodPreset;
+  onChangePeriod: (period: PeriodPreset) => void;
+  videoPreset: VideoPreset;
+  onChangeVideoPreset: (preset: VideoPreset) => void;
+  scaffold: ScaffoldOptions;
+  onChangeScaffold: (next: ScaffoldOptions) => void;
+  speedMode: '1x' | '60x';
+  onChangeSpeedMode: (mode: '1x' | '60x') => void;
+  simulatedMinutes: number;
+  isRunning: boolean;
+  pulseNonce: number;
+  onBumpPulse: () => void;
+  pipeline: PipelineBuildResult;
+  resetSignal: number;
+  onReset: () => void;
+}
+
+const PERIODS: PeriodPreset[] = ['日', '周', '月', '季', '年'];
+const VIDEO_PRESETS: VideoPreset[] = ['timeline', 'deep-read', 'mindmap'];
+
+export function WorkbenchHero({
+  lang,
+  onChangeLang,
+  activePlugins,
+  onSetPlugins,
+  onTogglePlugin,
+  onOpenPluginModal,
+  onOpenScaffoldModal,
+  onOpenTerminalModal,
+  onOpenDeployModal,
+  casebookPeriod,
+  onChangePeriod,
+  videoPreset,
+  onChangeVideoPreset,
+  scaffold,
+  onChangeScaffold,
+  speedMode,
+  onChangeSpeedMode,
+  simulatedMinutes,
+  isRunning,
+  pulseNonce,
+  onBumpPulse,
+  resetSignal,
+  onReset,
+}: WorkbenchHeroProps) {
+  const t = getCopy(lang);
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const coreDropRef = useRef<HTMLDivElement | null>(null);
+
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  const [stageBounds, setStageBounds] = useState<{ maxX: number; maxY: number }>({
+    maxX: 540,
+    maxY: 280,
+  });
+  const [pluginOffsets, setPluginOffsets] = useState<Record<PluginId, Offset2D>>(
+    DEFAULT_PLUGIN_OFFSETS
+  );
+
+  const [dragSession, setDragSession] = useState<DragSession | null>(null);
+  const [overCore, setOverCore] = useState(false);
+  const [frontPlugin, setFrontPlugin] = useState<PluginId>('casebook');
+
+  const [coreDragOffset, setCoreDragOffset] = useState<Offset2D>({ x: 0, y: 0 });
+  const [isCoreDragging, setIsCoreDragging] = useState<boolean>(false);
+  const coreDragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  const handleCorePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button') || target.closest('input') || target.closest('a')) return;
+    setIsCoreDragging(true);
+    coreDragStartRef.current = { x: e.clientX, y: e.clientY };
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCorePointerMove = (e: React.PointerEvent) => {
+    if (!isCoreDragging) return;
+    const dx = e.clientX - coreDragStartRef.current.x;
+    const dy = e.clientY - coreDragStartRef.current.y;
+    const maxX = 38;
+    const maxY = 28;
+    const rubberBand = (val: number, max: number) => {
+      if (Math.abs(val) <= max) return val;
+      const excess = Math.abs(val) - max;
+      const dampened = max + (excess * max) / (excess + max * 1.8);
+      return Math.sign(val) * dampened;
+    };
+    setCoreDragOffset({
+      x: rubberBand(dx, maxX),
+      y: rubberBand(dy, maxY),
+    });
+  };
+
+  const handleCorePointerUp = (e: React.PointerEvent) => {
+    if (!isCoreDragging) return;
+    setIsCoreDragging(false);
+    setCoreDragOffset({ x: 0, y: 0 });
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const [agentId, setAgentId] = useState<AgentId>('dot');
+  const [customAgentName, setCustomAgentName] = useState<string>('OpenClaw');
+  const [promptText, setPromptText] = useState<string>('');
+  const [workbenchOpen, setWorkbenchOpen] = useState(false);
+  const [installReady, setInstallReady] = useState(false);
+  const [taskPhase, setTaskPhase] = useState<AgentTaskPhase>('idle');
+  const [statusMessage, setStatusMessage] = useState<string>('');
+  const [compiledCli, setCompiledCli] = useState<string>('');
+  const [highlightedScaffold, setHighlightedScaffold] = useState<ScaffoldModuleId | null>(null);
+  const [duckBubbleText, setDuckBubbleText] = useState<string | null>(null);
+  const [revealedScaffoldCount, setRevealedScaffoldCount] = useState<number>(0);
+  const [installedPlugins, setInstalledPlugins] = useState<PluginId[]>([]);
+  const [spawningPlugin, setSpawningPlugin] = useState<PluginId | null>(null);
+
+  const nightActive = isNightWindow(simulatedMinutes);
+  const clockStr = formatSimulatedClock(simulatedMinutes);
+
+  const isCasebookMounted = activePlugins.includes('casebook');
+  const isVideoMounted = activePlugins.includes('video-digest');
+  const skillMountedCount = (isCasebookMounted ? 1 : 0) + (isVideoMounted ? 1 : 0);
+
+  const suppressNextClickRef = useRef(false);
+  const prevSnapActiveRef = useRef(false);
+  const agentTimersRef = useRef<number[]>([]);
+
+  const clearAgentTimers = () => {
+    agentTimersRef.current.forEach((id) => window.clearTimeout(id));
+    agentTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => clearAgentTimers();
+  }, []);
+
+  useEffect(() => {
+    if (activePlugins.length > 0) {
+      setInstalledPlugins((prev) => Array.from(new Set([...prev, ...activePlugins])));
+    }
+  }, [activePlugins]);
+
+  // Sync reset signal from TopBar reset button to restore standby Commander state & clear plugins/scaffolds
+  useEffect(() => {
+    if (resetSignal > 0) {
+      clearAgentTimers();
+      setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
+      setWorkbenchOpen(false);
+      setInstallReady(false);
+      setTaskPhase('idle');
+      setStatusMessage('');
+      setCompiledCli('');
+      setHighlightedScaffold(null);
+      setDuckBubbleText(null);
+      setRevealedScaffoldCount(0);
+      setInstalledPlugins([]);
+      setSpawningPlugin(null);
+    }
+  }, [resetSignal]);
+
+  useEffect(() => {
+    const updateBounds = () => {
+      const desktop = window.innerWidth >= 1024;
+      setIsDesktop(desktop);
+      const container = stageContainerRef.current;
+      if (container) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        setStageBounds({
+          maxX: Math.max(360, Math.floor(w / 2 - 148)),
+          maxY: Math.max(240, Math.floor(h / 2 - 72)),
+        });
+      }
+    };
+    updateBounds();
+    window.addEventListener('resize', updateBounds);
+    return () => window.removeEventListener('resize', updateBounds);
+  }, []);
+
+  const handleResetMobile = () => {
+    clearAgentTimers();
+    setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
+    setWorkbenchOpen(false);
+    setInstallReady(false);
+    setTaskPhase('idle');
+    setStatusMessage('');
+    setCompiledCli('');
+    setHighlightedScaffold(null);
+    setDuckBubbleText(null);
+    setRevealedScaffoldCount(0);
+    setInstalledPlugins([]);
+    setSpawningPlugin(null);
+    playStampSound();
+    onReset();
+  };
+
+  const activeAdapter = getAgentAdapter(agentId);
+  const agentDisplayLabel =
+    agentId === 'custom' && customAgentName.trim()
+      ? customAgentName.trim()
+      : lang === 'zh'
+        ? activeAdapter.labelZh
+        : activeAdapter.labelEn;
+
+  const handleSelectAgent = (nextId: AgentId) => {
+    playStampSound();
+    setAgentId(nextId);
+    onBumpPulse();
+    if (taskPhase === 'done' && promptText.trim()) {
+      const nextCompiled = compileAgentPrompt({
+        agentId: nextId,
+        customAgentName,
+        promptText,
+        currentPlugins: activePlugins,
+        currentPeriod: casebookPeriod,
+        currentVideoPreset: videoPreset,
+        lang,
+      });
+      setCompiledCli(nextCompiled.wrappedCli);
+      setStatusMessage(
+        lang === 'zh'
+          ? `已切换驱动为 ${getAgentAdapter(nextId).labelZh} · 底层 CLI 零改动`
+          : `Switched to ${getAgentAdapter(nextId).labelEn} · Zero-change pure CLI`
+      );
+    }
+  };
+
+  const spawnPluginWithPop = (id: PluginId, mountedList: PluginId[]) => {
+    setInstalledPlugins((prev) => Array.from(new Set([...prev, id])));
+    setSpawningPlugin(id);
+    const launchId = window.setTimeout(() => {
+      setSpawningPlugin((curr) => (curr === id ? null : curr));
+      onSetPlugins(Array.from(new Set(mountedList)));
+    }, 45);
+    agentTimersRef.current.push(launchId);
+  };
+
+  const handleSimulateInstall = (overridePrompt?: string) => {
+    if (['preparing', 'installing', 'dispatching', 'running'].includes(taskPhase)) return;
+    clearAgentTimers();
+    const effectiveText =
+      overridePrompt ??
+      (promptText.trim() ||
+        (lang === 'zh'
+          ? '安装 scroll-casebook 并校验 6 大共有脚手架'
+          : 'Install scroll-casebook and check all 6 shared scaffolds'));
+    const compiled = compileAgentPrompt({
+      agentId,
+      customAgentName,
+      promptText: effectiveText,
+      currentPlugins: activePlugins,
+      currentPeriod: casebookPeriod,
+      currentVideoPreset: videoPreset,
+      forceInstall: true,
+      lang,
+    });
+
+    playDispatchSound();
+    onBumpPulse();
+    const settleMs = workbenchOpen || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 680;
+    const installStart = settleMs + 4000;
+    setWorkbenchOpen(true);
+    setInstallReady(false);
+    setTaskPhase('preparing');
+    setStatusMessage(lang === 'zh' ? '工作台展开 · 等待启动' : 'Workbench open · standing by');
+    setCompiledCli('');
+    setHighlightedScaffold(null);
+    setDuckBubbleText(lang === 'zh' ? '底座待机 · 准备装配' : 'Standby · preparing assembly');
+    agentTimersRef.current.push(window.setTimeout(() => {
+      setTaskPhase('installing');
+      setCompiledCli(compiled.wrappedCli);
+    }, installStart));
+    setRevealedScaffoldCount(0);
+    setInstalledPlugins([]);
+    setSpawningPlugin(null);
+    if (activePlugins.length > 0) {
+      onSetPlugins([]);
+    }
+
+    const scaffoldStepMs = 240;
+    compiled.installSteps.forEach((step, idx) => {
+      const tid = window.setTimeout(() => {
+        setRevealedScaffoldCount(idx + 1);
+        setHighlightedScaffold(step.moduleId);
+        playMagneticTick();
+        setStatusMessage(
+          lang === 'zh'
+            ? `${agentDisplayLabel} 绘制共有脚手架 (${idx + 1}/6): ${step.labelZh}`
+            : `${agentDisplayLabel} scaffold (${idx + 1}/6): ${step.labelEn}`
+        );
+        setDuckBubbleText(
+          lang === 'zh'
+            ? `装配脚手架 ${idx + 1}/6: ${step.moduleId}`
+            : `Scaffold ${idx + 1}/6: ${step.moduleId}`
+        );
+        onBumpPulse();
+      }, installStart + idx * scaffoldStepMs + 90);
+      agentTimersRef.current.push(tid);
+    });
+
+    const plugin1Start = installStart + compiled.installSteps.length * scaffoldStepMs + 280;
+    const p1Tid = window.setTimeout(() => {
+      setHighlightedScaffold(null);
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (1/2): 刷案簿 · 日报`
+          : `${agentDisplayLabel} installing plugin (1/2): Scroll Casebook`
+      );
+      setDuckBubbleText(lang === 'zh' ? '下载安装插件 1/2: 刷案簿!' : 'Installing Casebook 1/2!');
+      spawnPluginWithPop('casebook', ['casebook']);
+    }, plugin1Start);
+    agentTimersRef.current.push(p1Tid);
+
+    const plugin2Start = plugin1Start + 460;
+    const p2Tid = window.setTimeout(() => {
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (2/2): 视频总结`
+          : `${agentDisplayLabel} installing plugin (2/2): Video Digest`
+      );
+      setDuckBubbleText(
+        lang === 'zh' ? '下载安装插件 2/2: 视频总结!' : 'Installing Video Digest 2/2!'
+      );
+      spawnPluginWithPop('video-digest', ['casebook', 'video-digest']);
+    }, plugin2Start);
+    agentTimersRef.current.push(p2Tid);
+
+    const finishId = window.setTimeout(() => {
+      setHighlightedScaffold(null);
+      setTaskPhase('done');
+      setInstallReady(true);
+      playDoneChime();
+      onBumpPulse();
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 安装体检通过 · 6 大脚手架与双插件已就绪`
+          : `${agentDisplayLabel} setup verified · 6 scaffolds & plugins ready`
+      );
+      setDuckBubbleText(lang === 'zh' ? '出发巡航！双插件与底座已就位' : 'Scaffolds & plugins online!');
+      const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2000);
+      agentTimersRef.current.push(clearBubbleId);
+    }, plugin2Start + 480);
+    agentTimersRef.current.push(finishId);
+  };
+
+  const handleDispatchPrompt = (overridePrompt?: string) => {
+    if (!installReady || ['preparing', 'installing', 'dispatching', 'running'].includes(taskPhase)) return;
+    const effectiveText =
+      overridePrompt ??
+      (promptText.trim() ||
+        (lang === 'zh'
+          ? '每天 08:30 帮我出 B 站季报 PNG，并交给 24h Cron 离机托管'
+          : 'Generate quarterly Bilibili journal PNG daily at 08:30 via 24h Cron'));
+    const compiled = compileAgentPrompt({
+      agentId,
+      customAgentName,
+      promptText: effectiveText,
+      currentPlugins: activePlugins,
+      currentPeriod: casebookPeriod,
+      currentVideoPreset: videoPreset,
+      lang,
+    });
+
+    if (compiled.intent === 'install') {
+      handleSimulateInstall(effectiveText);
+      return;
+    }
+
+    clearAgentTimers();
+    playDispatchSound();
+    onBumpPulse();
+    setTaskPhase('dispatching');
+    setCompiledCli(compiled.wrappedCli);
+    setStatusMessage(lang === 'zh' ? compiled.summaryZh : compiled.summaryEn);
+    setDuckBubbleText(
+      lang === 'zh' ? `收到 ${agentDisplayLabel} 指令!` : `Got ${agentDisplayLabel} order!`
+    );
+
+    // Instantly ensure scaffolds & plugins are ready for task execution
+    if (revealedScaffoldCount < 6) {
+      setRevealedScaffoldCount(6);
+    }
+    const missingTargets = compiled.targetPlugins.filter((p) => !installedPlugins.includes(p));
+    if (missingTargets.length > 0) {
+      const nextPlugins = Array.from(new Set([...activePlugins, ...missingTargets]));
+      onSetPlugins(nextPlugins);
+      setInstalledPlugins((prev) => Array.from(new Set([...prev, ...missingTargets])));
+    }
+
+    const runId = window.setTimeout(() => {
+      setTaskPhase('running');
+      const finalTargetList = Array.from(new Set([...activePlugins, ...compiled.targetPlugins]));
+      onSetPlugins(finalTargetList);
+
+      if (compiled.detectedPeriod) {
+        onChangePeriod(compiled.detectedPeriod);
+      }
+      if (compiled.detectedVideoPreset) {
+        onChangeVideoPreset(compiled.detectedVideoPreset);
+      }
+      if (compiled.enableCron && !scaffold.cronHosted) {
+        onChangeScaffold({ ...scaffold, cronHosted: true });
+      }
+      setHighlightedScaffold(compiled.targetPlugins.includes('video-digest') ? 'asr' : 'stats-core');
+      playDuckHonkSound();
+      setDuckBubbleText(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 涡轮驱动出图中!`
+          : `${agentDisplayLabel} turbo running!`
+      );
+      onBumpPulse();
+    }, 380);
+    agentTimersRef.current.push(runId);
+
+    const bundleId = window.setTimeout(() => {
+      setHighlightedScaffold('render-bundle');
+    }, 950);
+    agentTimersRef.current.push(bundleId);
+
+    const doneId = window.setTimeout(() => {
+      setTaskPhase('done');
+      setHighlightedScaffold(null);
+      playDoneChime();
+      onBumpPulse();
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 任务完成 · 已产出四件套并同步 CLI`
+          : `${agentDisplayLabel} completed · 4-format bundle emitted`
+      );
+      setDuckBubbleText(lang === 'zh' ? '任务完成 · 切换 Agent 照样能跑!' : 'Done · Any Agent works!');
+      const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2100);
+      agentTimersRef.current.push(clearBubbleId);
+    }, 1650);
+    agentTimersRef.current.push(doneId);
+  };
+
+  const startDrag = (token: DragToken, e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    prevSnapActiveRef.current = false;
+    if (token.kind === 'plugin') {
+      setFrontPlugin(token.id);
+    }
+    setDragSession({
+      token,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      isDragging: false,
+    });
+  };
+
+  const getCoreHalfWidth = () =>
+    typeof window !== 'undefined' && window.innerWidth >= 1280 ? 300 : 260;
+
+  const getCoreCenterOffsetY = () => {
+    const cEl = stageContainerRef.current;
+    const hEl = coreDropRef.current;
+    if (!cEl || !hEl) return 0;
+    const cRect = cEl.getBoundingClientRect();
+    const hRect = hEl.getBoundingClientRect();
+    return hRect.top + hRect.height * 0.5 - (cRect.top + cRect.height * 0.5);
+  };
+
+  useEffect(() => {
+    if (!dragSession) return;
+
+    const handleMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - dragSession.startX;
+      const dy = ev.clientY - dragSession.startY;
+      const movedEnough = dragSession.isDragging || Math.hypot(dx, dy) > 5;
+
+      if (movedEnough) {
+        suppressNextClickRef.current = true;
+      }
+
+      const coreEl = coreDropRef.current;
+      let snapHot = false;
+      if (coreEl && movedEnough) {
+        const rect = coreEl.getBoundingClientRect();
+        const pointerInsideCore = isPointInDropZone(ev.clientX, ev.clientY, rect, 20);
+        if (dragSession.token.kind === 'plugin') {
+          const liveOff = clampOffset2D(
+            {
+              x: dragSession.token.originOffset.x + dx,
+              y: dragSession.token.originOffset.y + dy,
+            },
+            stageBounds.maxX,
+            stageBounds.maxY
+          );
+          const edgeGap = computeEdgeGapToCore(
+            liveOff,
+            getCoreHalfWidth(),
+            136,
+            210,
+            56,
+            getCoreCenterOffsetY()
+          );
+          snapHot = pointerInsideCore || edgeGap <= 34;
+        } else {
+          snapHot = pointerInsideCore;
+        }
+      }
+
+      if (snapHot && !prevSnapActiveRef.current && dragSession.token.kind === 'plugin') {
+        playMagneticTick();
+      }
+      prevSnapActiveRef.current = snapHot;
+      setOverCore(snapHot);
+
+      setDragSession((prev) =>
+        prev
+          ? {
+              ...prev,
+              x: ev.clientX,
+              y: ev.clientY,
+              isDragging: movedEnough,
+            }
+          : null
+      );
+    };
+
+    const handleUp = (ev: PointerEvent) => {
+      if (dragSession.isDragging) {
+        const coreEl = coreDropRef.current;
+        const coreRect = coreEl?.getBoundingClientRect();
+        const pointerInsideCore = coreRect
+          ? isPointInDropZone(ev.clientX, ev.clientY, coreRect, 20)
+          : false;
+
+        const tok = dragSession.token;
+        if (tok.kind === 'plugin') {
+          const dx = ev.clientX - dragSession.startX;
+          const dy = ev.clientY - dragSession.startY;
+          const rawDropped = clampOffset2D(
+            { x: tok.originOffset.x + dx, y: tok.originOffset.y + dy },
+            stageBounds.maxX,
+            stageBounds.maxY
+          );
+          const coreHalf = getCoreHalfWidth();
+          const coreOffY = getCoreCenterOffsetY();
+          const edgeGap = computeEdgeGapToCore(rawDropped, coreHalf, 136, 210, 56, coreOffY);
+          const snapped = pointerInsideCore || edgeGap <= 34;
+          const ejectEdgeGap = Math.max(92, Math.min(128, stageBounds.maxX - (coreHalf + 140)));
+          const shouldUnplug = tok.currentlyMounted && !snapped && edgeGap >= ejectEdgeGap;
+
+          const { nextPlugins, changed } = resolvePluginDrop(
+            activePlugins,
+            tok.id,
+            snapped,
+            tok.currentlyMounted,
+            shouldUnplug ? 999 : 0,
+            500
+          );
+          if (changed) {
+            onSetPlugins(nextPlugins);
+          } else if (snapped && isDesktop) {
+            playPlugSound();
+          }
+
+          if (isDesktop) {
+            const finalOffset = snapped
+              ? clampOffset2D(
+                  getMagneticDockOffset(rawDropped, tok.originOffset, coreHalf + 152, coreOffY, 248),
+                  stageBounds.maxX,
+                  stageBounds.maxY
+                )
+              : rawDropped;
+            setPluginOffsets((prev) => ({
+              ...prev,
+              [tok.id]: finalOffset,
+            }));
+          }
+        } else if (pointerInsideCore) {
+          if (tok.kind === 'period') {
+            onChangePeriod(tok.value);
+          } else if (tok.kind === 'video-preset') {
+            onChangeVideoPreset(tok.value);
+          } else if (tok.kind === 'format') {
+            onChangeScaffold({ ...scaffold, deliveryFormat: tok.value });
+          }
+        }
+
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 50);
+      }
+
+      prevSnapActiveRef.current = false;
+      setOverCore(false);
+      setDragSession(null);
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+    };
+  }, [
+    dragSession,
+    activePlugins,
+    onSetPlugins,
+    onChangePeriod,
+    onChangeVideoPreset,
+    onChangeScaffold,
+    scaffold,
+    isDesktop,
+    stageBounds,
+  ]);
+
+  const getLivePluginOffset = (id: PluginId): Offset2D => {
+    const base = pluginOffsets[id];
+    if (
+      isDesktop &&
+      dragSession &&
+      dragSession.isDragging &&
+      dragSession.token.kind === 'plugin' &&
+      dragSession.token.id === id
+    ) {
+      const dx = dragSession.x - dragSession.startX;
+      const dy = dragSession.y - dragSession.startY;
+      return clampOffset2D(
+        {
+          x: dragSession.token.originOffset.x + dx,
+          y: dragSession.token.originOffset.y + dy,
+        },
+        stageBounds.maxX,
+        stageBounds.maxY
+      );
+    }
+    return clampOffset2D(base, stageBounds.maxX, stageBounds.maxY);
+  };
+
+  const dragVisual: DragVisualState | null = (() => {
+    if (!dragSession || !dragSession.isDragging) return null;
+    if (dragSession.token.kind === 'plugin') {
+      const tok = dragSession.token;
+      const liveOff = getLivePluginOffset(tok.id);
+      const coreHalf = getCoreHalfWidth();
+      const coreOffY = getCoreCenterOffsetY();
+      const edgeGap = computeEdgeGapToCore(liveOff, coreHalf, 136, 210, 56, coreOffY);
+      const proximity = Math.max(0.08, Math.min(1, 1 - Math.max(0, edgeGap) / 220));
+      const snapDockOffset = overCore
+        ? clampOffset2D(
+            getMagneticDockOffset(liveOff, tok.originOffset, coreHalf + 152, coreOffY, 248),
+            stageBounds.maxX,
+            stageBounds.maxY
+          )
+        : null;
+      return {
+        kind: 'plugin',
+        pluginId: tok.id,
+        x: dragSession.x,
+        y: dragSession.y,
+        overDropZone: overCore,
+        proximity,
+        snapDockOffset,
+      };
+    }
+    return {
+      kind: dragSession.token.kind,
+      x: dragSession.x,
+      y: dragSession.y,
+      overDropZone: overCore,
+    };
+  })();
+
+  const getDragGhostLabel = () => {
+    if (!dragSession || dragSession.token.kind === 'plugin') return '';
+    const tok = dragSession.token;
+    if (tok.kind === 'period') return `${tok.value}`;
+    if (tok.kind === 'video-preset') return t.colPlugins.videoPresets[tok.value];
+    return tok.value.toUpperCase();
+  };
+
+  const casebookPos = getLivePluginOffset('casebook');
+  const videoPos = getLivePluginOffset('video-digest');
+
+  const isDraggingPlugin = (id: PluginId) =>
+    Boolean(
+      dragSession?.isDragging &&
+        dragSession.token.kind === 'plugin' &&
+        dragSession.token.id === id
+    );
+
+  return (
+    <section
+      id="workbench"
+      ref={stageContainerRef}
+      data-landing-phase={taskPhase}
+      data-landing-stage={workbenchOpen ? 'workbench' : 'intro'}
+      className="drafting-paper relative flex flex-col gap-4 px-4 py-4 sm:px-6 lg:block lg:overflow-hidden"
+    >
+      {/* Full-bleed Procedural p5.js Mechanical Drafting Layer */}
+      <div data-landing-canvas aria-hidden="true"><SketchCanvasStage
+        activePlugins={activePlugins}
+        isRunning={isRunning}
+        speedMode={speedMode}
+        simulatedMinutes={simulatedMinutes}
+        pulseNonce={pulseNonce}
+        dragVisual={dragVisual}
+        agentVisual={{
+          agentId,
+          phase: taskPhase,
+          color: activeAdapter.color,
+        }}
+        containerRef={stageContainerRef}
+      /></div>
+
+      {/* Mobile / Tablet Compact Header & Controls (placed above Agent bar so vertical conduit stays clear) */}
+      <div data-landing-mobile-tools className="relative z-20 flex flex-col gap-2 lg:hidden">
+        <p className="text-xs text-[#5A554C]">{t.heroTitle}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Mobile language switch"
+            className="ink-box-sm inline-flex items-center rounded-md bg-[#FFFDF8] p-0.5 sm:hidden"
+          >
+            <Languages className="ml-1.5 mr-1 h-3.5 w-3.5 text-[#5A554C]" />
+            <button
+              type="button"
+              onClick={() => onChangeLang('zh')}
+              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+                lang === 'zh' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
+              }`}
+            >
+              中文
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeLang('en')}
+              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+                lang === 'en' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+          <div
+            role="group"
+            aria-label="Mobile speed switch"
+            className="ink-box-sm inline-flex items-center rounded-md bg-[#FFFDF8] p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => onChangeSpeedMode('1x')}
+              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+                speedMode === '1x' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
+              }`}
+            >
+              {t.toolbar.speed1x}
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeSpeedMode('60x')}
+              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+                speedMode === '60x' ? 'bg-[#D94322] text-[#FFFDF8]' : 'text-[#5A554C]'
+              }`}
+            >
+              {t.toolbar.speed60x}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetMobile}
+            className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#1C1B18] cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>{t.toolbar.reset}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* TOP HUB: Agnostic CLI / Cloud Agent Character Stage */}
+      <div data-landing-hub className="relative z-20 lg:absolute lg:left-1/2 lg:w-[700px] xl:w-[760px] lg:-translate-x-1/2">
+        <AgentPipelineBar
+          lang={lang}
+          agentId={agentId}
+          customAgentName={customAgentName}
+          promptText={promptText}
+          taskPhase={taskPhase}
+          installReady={installReady}
+          statusMessage={statusMessage}
+          compiledCli={compiledCli}
+          onSelectAgent={handleSelectAgent}
+          onChangeCustomName={setCustomAgentName}
+          onChangePrompt={setPromptText}
+          onSimulateInstall={handleSimulateInstall}
+          onDispatchPrompt={handleDispatchPrompt}
+          onClearStatus={() => {
+            clearAgentTimers();
+            setTaskPhase('idle');
+            setStatusMessage('');
+            setCompiledCli('');
+            setHighlightedScaffold(null);
+            setDuckBubbleText(null);
+          }}
+        />
+      </div>
+
+      <div data-landing-slogan aria-hidden={workbenchOpen} className="relative z-10 mx-auto max-w-[620px] px-4 text-center lg:absolute lg:left-1/2 lg:w-full lg:-translate-x-1/2">
+        <div className="break-words">
+          <p className="mb-2 font-mono text-[11px] font-bold tracking-[0.25em] text-[#A63B24]">{lang === 'zh' ? '刷案簿 / AGENT WORKBENCH' : 'SCROLL CASEBOOK / AGENT WORKBENCH'}</p>
+          <h2 className="text-[clamp(1.9rem,5vw,3.4rem)] font-black leading-tight tracking-tight">{lang === 'zh' ? '每天视奸自己。' : 'Stalk your own scroll.'}</h2>
+          <p className="mx-auto mt-3 max-w-[470px] text-sm leading-relaxed text-[#5A554C] sm:text-base">{lang === 'zh' ? '把 B 站交给你的 Bot 值班：看过的变成图表，值得学的变成笔记。任选一个 Agent，看看它怎样从装好底座到跑完任务。' : 'Put your bot on Bilibili duty: turn watch history into charts and tutorials into notes. Pick an agent and see how it goes from setup to its first task.'}</p>
+          <p className="mt-3 font-mono text-[10px] tracking-wider text-[#5A554C]">{lang === 'zh' ? '浏览器内演示 · 不登录账号，不执行命令' : 'Browser demo · no sign-in or command execution'}</p>
+        </div>
+      </div>
+
+      {/* CENTER: OPEN MECHANICAL SKILLS CORE (Centered in the middle of the page) */}
+      <div data-landing-scaffold inert={!workbenchOpen} aria-hidden={!workbenchOpen} className="relative z-10 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[540px] xl:w-[600px]">
+
+        <div
+          ref={coreDropRef}
+          data-drop-zone="skills-core"
+          data-socket-hub
+          onPointerDown={handleCorePointerDown}
+          onPointerMove={handleCorePointerMove}
+          onPointerUp={handleCorePointerUp}
+          onPointerCancel={handleCorePointerUp}
+          style={{
+            transform: `translate(${coreDragOffset.x}px, ${coreDragOffset.y}px)`,
+            transition: isCoreDragging ? 'none' : 'transform 450ms cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 200ms, box-shadow 200ms',
+          }}
+          className={`relative rounded-xl border-[1.5px] bg-[#FFFDF8]/95 p-3.5 cursor-grab active:cursor-grabbing hover:border-[#D94322] hover:shadow-[5px_5px_0px_#1C1B18] ${
+            overCore
+              ? 'border-[#D94322] shadow-[6px_6px_0px_#D94322]'
+              : 'border-[#1C1B18]/85 shadow-[3px_3px_0px_#1C1B18]'
+          }`}
+        >
+          {/* Core Header Row: Shared Scaffold Title + Bot.dot Cron Clock + 2-Skill Counter */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Cog className="h-4 w-4 text-[#D94322] shrink-0" />
+              <h2 className="text-sm font-extrabold text-[#1C1B18] truncate">
+                {t.colScaffold.title}
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onOpenDeployModal}
+                title={lang === 'zh' ? '查看 24h Bot.dot 挂机指南' : 'Open 24h Bot Hosting Guide'}
+                className="inline-flex items-center gap-1 rounded border border-dashed border-[#1C1B18]/30 bg-[#FFFDF8]/85 px-2 py-0.5 font-mono text-[11px] font-bold text-[#1C1B18] tabular-nums cursor-pointer hover:border-[#B45309] hover:text-[#B45309]"
+              >
+                <Clock className="h-3 w-3 text-[#B45309]" />
+                <span>{clockStr}</span>
+                <span className="text-[10px] font-sans font-semibold text-[#5A554C]">
+                  {nightActive
+                    ? lang === 'zh'
+                      ? '夜班'
+                      : 'Night'
+                    : lang === 'zh'
+                      ? '日班'
+                      : 'Day'}
+                </span>
+              </button>
+              <span className="font-mono text-xs font-bold text-[#D94322] tabular-nums">
+                {skillMountedCount}/2
+              </span>
+              <button
+                type="button"
+                onClick={onOpenTerminalModal}
+                className="inline-flex items-center gap-1 rounded border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] px-2 py-0.5 text-[11px] font-bold text-[#1C1B18] whitespace-nowrap cursor-pointer hover:bg-[#1C1B18] hover:text-[#FAF6EE] transition-colors"
+              >
+                <Terminal className="h-3 w-3" />
+                <span>CLI</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Adaptive-Squeeze Mechanical Gearbox: Full-Panel by Default, Squeezes Smoothly as Rows Draw In */}
+          <div
+            data-mechanical-gearbox
+            className={`mt-2 rounded-lg border border-dashed border-[#1C1B18]/35 bg-[#FFFDF8]/45 transition-[height] duration-300 ease-out ${
+              revealedScaffoldCount === 0
+                ? 'h-[304px] sm:h-[322px]'
+                : revealedScaffoldCount <= 3
+                  ? 'h-[234px] sm:h-[250px] mb-2'
+                  : 'h-[168px] sm:h-[186px] mb-2'
+            }`}
+          >
+            <ScallionDuckStage
+              lang={lang}
+              activePlugins={activePlugins}
+              speedMode={speedMode}
+              isRunning={isRunning}
+              isNight={nightActive}
+              clockStr={clockStr}
+              simulatedMinutes={simulatedMinutes}
+              mascotForm={
+                revealedScaffoldCount >= 6 &&
+                installedPlugins.length > 0 &&
+                taskPhase !== 'installing'
+                  ? 'tricycle'
+                  : 'commander'
+              }
+              externalTurbo={taskPhase === 'dispatching' || taskPhase === 'running'}
+              externalBubbleText={duckBubbleText}
+              standbyEmpty={revealedScaffoldCount === 0}
+              onBoostPulse={onBumpPulse}
+            />
+          </div>
+
+          {/* Interactive Shared Scaffolding Matrix (Hidden until Install/Simulation, Draws Row-by-Row!) */}
+          {revealedScaffoldCount > 0 && (
+            <div className="animate-scaffold-draw rounded-lg bg-[#FFFDF8]/92 px-3 py-2.5 border border-[#1C1B18]/20 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                <span className="font-bold text-[#1C1B18]">
+                  {lang === 'zh'
+                    ? `共有脚手架矩阵（${revealedScaffoldCount}/6 底座模块就绪）`
+                    : `Shared Host Scaffolding (${revealedScaffoldCount}/6 Ready)`}
+                </span>
+                <span className="text-[#8C8578]">
+                  {lang === 'zh' ? '点击任意模块查看源码与 CLI →' : 'Click any module to inspect →'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {revealedScaffoldCount >= 1 && (
+                  <button
+                    type="button"
+                    data-scaffold-module="bili-cli"
+                    onClick={() => {
+                      playStampSound();
+                      onOpenScaffoldModal('bili-cli');
+                    }}
+                    className={`animate-scaffold-draw group rounded-md border-[1.5px] px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D94322] hover:bg-[#FFFDF8] hover:shadow-[2.5px_2.5px_0px_#D94322] focus-visible:outline-2 focus-visible:outline-[#D94322] cursor-pointer ${
+                      highlightedScaffold === 'bili-cli'
+                        ? '-translate-y-0.5 border-[#D94322] bg-[#FFFDF8] shadow-[2.5px_2.5px_0px_#D94322]'
+                        : 'border-[#1C1B18]/35 bg-[#FAF6EE]/85'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#1C1B18]">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <TerminalSquare className="h-3.5 w-3.5 text-[#D94322] shrink-0" />
+                        <span className="truncate group-hover:text-[#D94322] transition-colors">
+                          {lang === 'zh' ? 'bili-cli 隔离' : 'bili-cli Auth'}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3 w-3 text-[#8C8578] group-hover:text-[#D94322] transition-colors shrink-0" />
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
+                      {lang === 'zh'
+                        ? '--auth-home / --state 隔离'
+                        : 'bili / bili-report isolation'}
+                    </p>
+                  </button>
+                )}
+
+                {revealedScaffoldCount >= 2 && (
+                  <button
+                    type="button"
+                    data-scaffold-module="asr"
+                    onClick={() => {
+                      playStampSound();
+                      onOpenScaffoldModal('asr');
+                    }}
+                    className={`animate-scaffold-draw group rounded-md border-[1.5px] px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#235789] hover:bg-[#FFFDF8] hover:shadow-[2.5px_2.5px_0px_#235789] focus-visible:outline-2 focus-visible:outline-[#235789] cursor-pointer ${
+                      highlightedScaffold === 'asr'
+                        ? '-translate-y-0.5 border-[#235789] bg-[#FFFDF8] shadow-[2.5px_2.5px_0px_#235789]'
+                        : 'border-[#1C1B18]/35 bg-[#FAF6EE]/85'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#1C1B18]">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Mic className="h-3.5 w-3.5 text-[#235789] shrink-0" />
+                        <span className="truncate group-hover:text-[#235789] transition-colors">
+                          {lang === 'zh' ? 'ASR 语音识别' : 'ASR Speech'}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3 w-3 text-[#8C8578] group-hover:text-[#235789] transition-colors shrink-0" />
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
+                      {lang === 'zh'
+                        ? 'faster-whisper + 字幕提取'
+                        : 'faster-whisper int8 + captions'}
+                    </p>
+                  </button>
+                )}
+
+                {revealedScaffoldCount >= 3 && (
+                  <button
+                    type="button"
+                    data-scaffold-module="media-tools"
+                    onClick={() => {
+                      playStampSound();
+                      onOpenScaffoldModal('media-tools');
+                    }}
+                    className={`animate-scaffold-draw group rounded-md border-[1.5px] px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1D6F42] hover:bg-[#FFFDF8] hover:shadow-[2.5px_2.5px_0px_#1D6F42] focus-visible:outline-2 focus-visible:outline-[#1D6F42] cursor-pointer ${
+                      highlightedScaffold === 'media-tools'
+                        ? '-translate-y-0.5 border-[#1D6F42] bg-[#FFFDF8] shadow-[2.5px_2.5px_0px_#1D6F42]'
+                        : 'border-[#1C1B18]/35 bg-[#FAF6EE]/85'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#1C1B18]">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Film className="h-3.5 w-3.5 text-[#1D6F42] shrink-0" />
+                        <span className="truncate group-hover:text-[#1D6F42] transition-colors">
+                          {lang === 'zh' ? 'FFmpeg / OCR / 3D' : 'Media & 3D'}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3 w-3 text-[#8C8578] group-hover:text-[#1D6F42] transition-colors shrink-0" />
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
+                      {lang === 'zh'
+                        ? 'ffmpeg · tesseract · blender'
+                        : 'ffmpeg · tesseract · blender'}
+                    </p>
+                  </button>
+                )}
+
+                {revealedScaffoldCount >= 4 && (
+                  <button
+                    type="button"
+                    data-scaffold-module="cron-daemon"
+                    onClick={() => {
+                      playStampSound();
+                      onOpenScaffoldModal('cron-daemon');
+                    }}
+                    className={`animate-scaffold-draw group rounded-md border-[1.5px] px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#B45309] hover:bg-[#FFFDF8] hover:shadow-[2.5px_2.5px_0px_#B45309] focus-visible:outline-2 focus-visible:outline-[#B45309] cursor-pointer ${
+                      highlightedScaffold === 'cron-daemon'
+                        ? '-translate-y-0.5 border-[#B45309] bg-[#FFFDF8] shadow-[2.5px_2.5px_0px_#B45309]'
+                        : 'border-[#1C1B18]/35 bg-[#FAF6EE]/85'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#1C1B18]">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Clock className="h-3.5 w-3.5 text-[#B45309] shrink-0" />
+                        <span className="truncate group-hover:text-[#B45309] transition-colors">
+                          {lang === 'zh' ? '24h Cron 托管' : '24h Cron'}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3 w-3 text-[#8C8578] group-hover:text-[#B45309] transition-colors shrink-0" />
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
+                      {lang === 'zh'
+                        ? 'report_cron.py 离机接班'
+                        : 'claim → send → commit'}
+                    </p>
+                  </button>
+                )}
+
+                {revealedScaffoldCount >= 5 && (
+                  <button
+                    type="button"
+                    data-scaffold-module="stats-core"
+                    onClick={() => {
+                      playStampSound();
+                      onOpenScaffoldModal('stats-core');
+                    }}
+                    className={`animate-scaffold-draw group rounded-md border-[1.5px] px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#D94322] hover:bg-[#FFFDF8] hover:shadow-[2.5px_2.5px_0px_#D94322] focus-visible:outline-2 focus-visible:outline-[#D94322] cursor-pointer ${
+                      highlightedScaffold === 'stats-core'
+                        ? '-translate-y-0.5 border-[#D94322] bg-[#FFFDF8] shadow-[2.5px_2.5px_0px_#D94322]'
+                        : 'border-[#1C1B18]/35 bg-[#FAF6EE]/85'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#1C1B18]">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <BarChart3 className="h-3.5 w-3.5 text-[#D94322] shrink-0" />
+                        <span className="truncate group-hover:text-[#D94322] transition-colors">
+                          {lang === 'zh' ? '采样与统计底座' : 'Stats Core'}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3 w-3 text-[#8C8578] group-hover:text-[#D94322] transition-colors shrink-0" />
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
+                      {lang === 'zh'
+                        ? 'snapshot-v1 + bili-report/v1'
+                        : 'snapshot-v1 + report_core'}
+                    </p>
+                  </button>
+                )}
+
+                {revealedScaffoldCount >= 6 && (
+                  <button
+                    type="button"
+                    data-scaffold-module="render-bundle"
+                    onClick={() => {
+                      playStampSound();
+                      onOpenScaffoldModal('render-bundle');
+                    }}
+                    className={`animate-scaffold-draw group rounded-md border-[1.5px] px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1D6F42] hover:bg-[#FFFDF8] hover:shadow-[2.5px_2.5px_0px_#1D6F42] focus-visible:outline-2 focus-visible:outline-[#1D6F42] cursor-pointer ${
+                      highlightedScaffold === 'render-bundle'
+                        ? '-translate-y-0.5 border-[#1D6F42] bg-[#FFFDF8] shadow-[2.5px_2.5px_0px_#1D6F42]'
+                        : 'border-[#1C1B18]/35 bg-[#FAF6EE]/85'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#1C1B18]">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Layers className="h-3.5 w-3.5 text-[#1D6F42] shrink-0" />
+                        <span className="truncate group-hover:text-[#1D6F42] transition-colors">
+                          {lang === 'zh' ? '多端渲染与复盘' : 'Render & Bundle'}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3 w-3 text-[#8C8578] group-hover:text-[#1D6F42] transition-colors shrink-0" />
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
+                      {lang === 'zh'
+                        ? '四件套手账 + agent_evidence'
+                        : 'PNG/HTML/MD/JSON + evidence'}
+                    </p>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 1: Casebook (Hidden until Downloaded/Installed!) */}
+      {installedPlugins.includes('casebook') && (
+      <article
+        data-socket-plugin="casebook"
+        style={
+          isDesktop
+            ? spawningPlugin === 'casebook'
+              ? {
+                  transform: 'translate(calc(-50% + 0px), calc(-50% + 20px)) scale(0.35)',
+                  opacity: 0,
+                  pointerEvents: 'none',
+                }
+              : {
+                  transform: `translate(calc(-50% + ${casebookPos.x}px), calc(-50% + ${casebookPos.y}px)) scale(1)`,
+                  opacity: 1,
+                }
+            : undefined
+        }
+        onPointerDown={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest('button')) return;
+          startDrag(
+            {
+              kind: 'plugin',
+              id: 'casebook',
+              currentlyMounted: isCasebookMounted,
+              originOffset: casebookPos,
+            },
+            e
+          );
+        }}
+        onClick={(e) => {
+          if (suppressNextClickRef.current) return;
+          const target = e.target as HTMLElement;
+          if (target.closest('button')) return;
+          onOpenPluginModal('casebook');
+        }}
+        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}relative rounded-lg px-3.5 py-2.5 select-none cursor-pointer lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[272px] ${
+          isDraggingPlugin('casebook')
+            ? overCore
+              ? 'z-30 cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
+              : 'z-30 cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#D94322]/75'
+            : `${frontPlugin === 'casebook' ? 'z-25' : 'z-20'} transition-[transform,opacity,background-color,border-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]`
+        } ${
+          isCasebookMounted
+            ? 'ink-box bg-[#FFFDF8] hover:border-[#D94322]'
+            : 'border-[1.5px] border-dashed border-[#1C1B18]/45 bg-[#F4EEE1]/85 hover:border-[#1C1B18]'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              aria-label={
+                lang === 'zh' ? '拖拽刷案簿插件至画布或核心' : 'Drag Casebook module'
+              }
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                startDrag(
+                  {
+                    kind: 'plugin',
+                    id: 'casebook',
+                    currentlyMounted: isCasebookMounted,
+                    originOffset: casebookPos,
+                  },
+                  e
+                );
+              }}
+              className="rounded p-0.5 text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
+            >
+              <GripHorizontal className="h-3.5 w-3.5" />
+            </button>
+            <h2 className="text-sm font-bold text-[#1C1B18] truncate">
+              <button
+                type="button"
+                onClick={() => onOpenPluginModal('casebook')}
+                className="text-left hover:text-[#D94322] hover:underline decoration-[#D94322] underline-offset-2 cursor-pointer"
+              >
+                {t.colPlugins.casebookTitle}
+              </button>
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={isCasebookMounted}
+            onClick={() => onTogglePlugin('casebook')}
+            className={`inline-flex items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-0.5 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              isCasebookMounted
+                ? 'bg-[#D94322] text-[#FFFDF8]'
+                : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
+            }`}
+          >
+            <Plug className="h-3 w-3" />
+            <span>{isCasebookMounted ? t.colPlugins.mounted : lang === 'zh' ? '插接' : 'Plug'}</span>
+          </button>
+        </div>
+
+        <p className="mt-1 text-[11px] leading-snug text-[#5A554C]">
+          {t.colPlugins.casebookDesc}
+        </p>
+
+        {/* Tucked Casebook Period Presets */}
+        <div className="mt-2 flex items-center justify-between border-t border-dashed border-[#1C1B18]/18 pt-1.5">
+          <span className="text-[10.5px] font-semibold text-[#8C8578]">
+            {lang === 'zh' ? '周期' : 'Period'}
+          </span>
+          <div className="flex items-center gap-0.5">
+            {PERIODS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                data-drag-preset={`period-${p}`}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  startDrag({ kind: 'period', value: p }, e);
+                }}
+                onClick={() => {
+                  if (suppressNextClickRef.current) return;
+                  onChangePeriod(p);
+                }}
+                className={`rounded px-1.5 py-0.5 text-[11px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
+                  casebookPeriod === p
+                    ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#D94322]'
+                    : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+      </article>
+      )}
+
+      {/* (Only 2 real Skills exist in scroll-casebook: casebook & video-digest, plus standalone cron-daemon below) */}
+
+      {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 3: Video Digest (Hidden until Downloaded/Installed!) */}
+      {installedPlugins.includes('video-digest') && (
+      <article
+        data-socket-plugin="video-digest"
+        style={
+          isDesktop
+            ? spawningPlugin === 'video-digest'
+              ? {
+                  transform: 'translate(calc(-50% + 0px), calc(-50% + 20px)) scale(0.35)',
+                  opacity: 0,
+                  pointerEvents: 'none',
+                }
+              : {
+                  transform: `translate(calc(-50% + ${videoPos.x}px), calc(-50% + ${videoPos.y}px)) scale(1)`,
+                  opacity: 1,
+                }
+            : undefined
+        }
+        onPointerDown={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest('button')) return;
+          startDrag(
+            {
+              kind: 'plugin',
+              id: 'video-digest',
+              currentlyMounted: isVideoMounted,
+              originOffset: videoPos,
+            },
+            e
+          );
+        }}
+        onClick={(e) => {
+          if (suppressNextClickRef.current) return;
+          const target = e.target as HTMLElement;
+          if (target.closest('button')) return;
+          onOpenPluginModal('video-digest');
+        }}
+        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}relative rounded-lg px-3.5 py-2.5 select-none cursor-pointer lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[272px] ${
+          isDraggingPlugin('video-digest')
+            ? overCore
+              ? 'z-30 cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
+              : 'z-30 cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#235789]'
+            : `${frontPlugin === 'video-digest' ? 'z-25' : 'z-20'} transition-[transform,opacity,background-color,border-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]`
+        } ${
+          isVideoMounted
+            ? 'ink-box bg-[#FFFDF8] hover:border-[#235789]'
+            : 'border-[1.5px] border-dashed border-[#1C1B18]/45 bg-[#F4EEE1]/85 hover:border-[#1C1B18]'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              aria-label={
+                lang === 'zh' ? '拖拽视频总结插件至画布或核心' : 'Drag Video Digest module'
+              }
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                startDrag(
+                  {
+                    kind: 'plugin',
+                    id: 'video-digest',
+                    currentlyMounted: isVideoMounted,
+                    originOffset: videoPos,
+                  },
+                  e
+                );
+              }}
+              className="rounded p-0.5 text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
+            >
+              <GripHorizontal className="h-3.5 w-3.5" />
+            </button>
+            <h2 className="text-sm font-bold text-[#1C1B18] truncate">
+              <button
+                type="button"
+                onClick={() => onOpenPluginModal('video-digest')}
+                className="text-left hover:text-[#235789] hover:underline decoration-[#235789] underline-offset-2 cursor-pointer"
+              >
+                {t.colPlugins.videoTitle}
+              </button>
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={isVideoMounted}
+            onClick={() => onTogglePlugin('video-digest')}
+            className={`inline-flex items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-0.5 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              isVideoMounted
+                ? 'bg-[#235789] text-[#FFFDF8]'
+                : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
+            }`}
+          >
+            <Plug className="h-3 w-3" />
+            <span>{isVideoMounted ? t.colPlugins.mounted : lang === 'zh' ? '插接' : 'Plug'}</span>
+          </button>
+        </div>
+
+        <p className="mt-1 text-[11px] leading-snug text-[#5A554C]">{t.colPlugins.videoDesc}</p>
+
+        {/* Tucked Video Presets */}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-dashed border-[#1C1B18]/18 pt-1.5">
+          {VIDEO_PRESETS.map((vp) => (
+            <button
+              key={vp}
+              type="button"
+              data-drag-preset={`video-${vp}`}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                startDrag({ kind: 'video-preset', value: vp }, e);
+              }}
+              onClick={() => {
+                if (suppressNextClickRef.current) return;
+                onChangeVideoPreset(vp);
+              }}
+              className={`rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
+                videoPreset === vp
+                  ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#235789]'
+                  : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
+              }`}
+            >
+              {t.colPlugins.videoPresets[vp]}
+            </button>
+          ))}
+        </div>
+      </article>
+      )}
+
+      {/* Floating Ghost only when dragging Preset / Format Stamp onto Core */}
+      {dragSession && dragSession.isDragging && dragSession.token.kind !== 'plugin' && (
+        <div
+          aria-hidden="true"
+          style={{
+            left: dragSession.x,
+            top: dragSession.y,
+            transform: 'translate(-50%, -50%) rotate(-3deg)',
+          }}
+          className={`pointer-events-none fixed z-50 rounded-md border-[1.5px] px-3 py-1.5 text-xs font-extrabold shadow-[3px_3px_0px_#1C1B18] whitespace-nowrap ${
+            overCore
+              ? 'border-[#D94322] bg-[#D94322] text-[#FFFDF8]'
+              : 'border-[#1C1B18] bg-[#FFFDF8] text-[#1C1B18]'
+          }`}
+        >
+          {getDragGhostLabel()}
+          {overCore ? (lang === 'zh' ? ' · 松手盖章生效' : ' · Drop Stamp') : ''}
+        </div>
+      )}
+    </section>
+  );
+}

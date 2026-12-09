@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+:root {
+  --paper-bg: #faf6ee;
+  --paper-surface: #f4eee1;
+  --paper-card: #fffdf8;
+  --ink-primary: #1c1b18;
+  --ink-muted: #5a554c;
+  --ink-subtle: #8c8578;
+  --accent-vermilion: #d94322;
+  --accent-ochre: #c77d18;
+  --accent-forest: #1d6f42;
+  --accent-cobalt: #235789;
+  --ink-border: #1c1b18;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--paper-bg);
+    color: var(--ink-primary);
+    font-family: "Plus Jakarta Sans", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--paper-bg);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Hand-drawn double-offset ink card matching iSparta-next/dev aesthetic */
+  .ink-box {
+    border: 1.5px solid var(--ink-border);
+    box-shadow: 3px 3px 0px var(--ink-border);
+    background-color: var(--paper-card);
+  }
+
+  .ink-box-sm {
+    border: 1.5px solid var(--ink-border);
+    box-shadow: 2px 2px 0px var(--ink-border);
+    background-color: var(--paper-card);
+  }
+
+  .ink-box-interactive {
+    border: 1.5px solid var(--ink-border);
+    box-shadow: 3px 3px 0px var(--ink-border);
+    background-color: var(--paper-card);
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 160ms ease;
+  }
+
+  .ink-box-interactive:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px var(--ink-border);
+  }
+
+  .ink-box-interactive:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px var(--ink-border);
+  }
+}
+
+/* Subtle drafting paper dot grid */
+.drafting-paper {
+  background-image: radial-gradient(rgba(28, 27, 24, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Hand-drawn dashed divider */
+.ink-dashed-divider {
+  border-top: 1.5px dashed rgba(28, 27, 24, 0.28);
+}
+
+/* Vermilion underline highlight */
+.ink-underline-red {
+  border-bottom: 2px dashed var(--accent-vermilion);
+}
+
+@keyframes scaffoldDrawIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@layer utilities {
+  .animate-scaffold-draw {
+    animation: scaffoldDrawIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-scaffold-draw {
+    animation: none;
+  }
+}
+
+/* Opening beats share a clock; installation has its own state-driven timeline. */
+:root {
+  --land-in: cubic-bezier(.18,.83,.24,1);
+  --land-move: cubic-bezier(.62,0,.22,1);
+  --land-out: cubic-bezier(.4,0,1,1);
+}
+[data-landing-nav] { animation: landing-nav 380ms var(--land-in) 1040ms both; }
+[data-landing-stage] { min-height: calc(100svh - 52px); }
+[data-landing-stage="intro"] [data-landing-bot] {
+  animation: landing-bot 560ms var(--land-in) calc(80ms + var(--bot-index) * 85ms) both;
+}
+[data-landing-stage="intro"] [data-landing-bot-label] {
+  animation: landing-strip 310ms var(--land-in) calc(610ms + var(--bot-index) * 65ms) both;
+}
+[data-landing-stage="intro"] [data-agent-speech-hub] {
+  animation: landing-strip 400ms var(--land-in) 900ms both;
+}
+[data-landing-stage="intro"] [data-landing-scenarios],
+[data-landing-mobile-tools] { animation: landing-strip 340ms var(--land-in) 1150ms both; }
+[data-landing-hub] { margin-top: clamp(10px, 10svh, 96px); transition: margin-top 650ms var(--land-move), top 650ms var(--land-move); }
+[data-landing-stage="workbench"] [data-landing-hub] { margin-top: 0; }
+[data-landing-slogan] { display: grid; grid-template-rows: 1fr; opacity: 1; transition: opacity 200ms var(--land-out), grid-template-rows 420ms var(--land-move); }
+[data-landing-slogan] > div { min-height: 0; overflow: hidden; }
+[data-landing-stage="intro"] [data-landing-slogan] > div { animation: landing-strip 460ms var(--land-in) 1180ms both; }
+[data-landing-stage="workbench"] [data-landing-slogan] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+[data-landing-canvas] { opacity: 1; transition: opacity 450ms var(--land-in); }
+[data-landing-stage="intro"] [data-landing-canvas] { opacity: 0; }
+[data-landing-stage="intro"] [data-landing-scaffold] { display: none; }
+[data-landing-stage="workbench"] [data-landing-scaffold] > div {
+  transform-origin: 50% 12%;
+  animation: landing-scaffold 440ms var(--land-in) 220ms both;
+}
+@media (min-width: 1024px) {
+  [data-landing-stage] { height: max(690px, calc(100svh - 52px)); }
+  [data-landing-hub] { margin-top: 0; top: 8px; }
+  [data-landing-stage="intro"] [data-landing-hub] { top: clamp(88px, 26%, 260px); }
+  [data-landing-slogan] { top: clamp(306px, calc(26% + 218px), 500px); }
+}
+@keyframes landing-bot {
+  from { opacity: 0; translate: 0 45px; scale: 1.24; }
+  66% { opacity: 1; translate: 0 -3px; scale: .98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes landing-strip {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes landing-nav {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes landing-scaffold {
+  from { opacity: 0; scale: .86 .68; translate: 0 20px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-landing-nav], [data-landing-stage] *, [data-landing-stage="workbench"] [data-landing-scaffold] > div {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 639px) {
+  [data-landing-stage="intro"] [data-agent-bar] > [role="group"] { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  [data-landing-stage="intro"] [data-landing-bot] svg { width: clamp(37px,12.2vw,64px); height: clamp(37px,12.2vw,64px); }
+  [data-landing-stage="intro"] [data-landing-bot-label] > span:first-child { font-size: clamp(8px,2.3vw,11px); }
+  [data-landing-stage="intro"] [data-landing-bot] input { max-width: 100%; }
+}

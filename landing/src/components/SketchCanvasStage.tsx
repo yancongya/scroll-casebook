@@ -1,0 +1,845 @@
+import { useEffect, useRef } from 'react';
+import p5 from 'p5';
+import { PluginId } from '../data/casebookData';
+import { isNightWindow } from '../utils/pipelineBuilder';
+
+export interface DragVisualState {
+  kind: 'plugin' | 'period' | 'video-preset' | 'format';
+  pluginId?: PluginId;
+  x: number;
+  y: number;
+  overDropZone: boolean;
+  proximity?: number;
+  snapDockOffset?: { x: number; y: number } | null;
+}
+
+import { AgentId, AgentTaskPhase } from '../utils/agentPipeline';
+
+export interface AgentVisualState {
+  agentId: AgentId;
+  phase: AgentTaskPhase;
+  color: string;
+}
+
+export interface SketchCanvasStageProps {
+  activePlugins: PluginId[];
+  isRunning: boolean;
+  speedMode: '1x' | '60x';
+  simulatedMinutes: number;
+  pulseNonce: number;
+  dragVisual: DragVisualState | null;
+  agentVisual?: AgentVisualState;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}
+
+interface Packet {
+  t: number;
+  speed: number;
+  route: 'in' | 'out' | 'agent';
+  pluginId?: PluginId;
+  color: string;
+}
+
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+interface Shockwave {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  mode: 'plug' | 'unplug';
+}
+
+export function SketchCanvasStage({
+  activePlugins,
+  isRunning,
+  speedMode,
+  simulatedMinutes,
+  pulseNonce,
+  dragVisual,
+  agentVisual,
+  containerRef,
+}: SketchCanvasStageProps) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const stateRef = useRef({
+    activePlugins,
+    isRunning,
+    speedMode,
+    simulatedMinutes,
+    pulseNonce,
+    dragVisual,
+    agentVisual,
+  });
+
+  useEffect(() => {
+    stateRef.current = {
+      activePlugins,
+      isRunning,
+      speedMode,
+      simulatedMinutes,
+      pulseNonce,
+      dragVisual,
+      agentVisual,
+    };
+  }, [activePlugins, isRunning, speedMode, simulatedMinutes, pulseNonce, dragVisual, agentVisual]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let instance: p5 | null = null;
+    let observer: ResizeObserver | null = null;
+    let visibilityObserver: IntersectionObserver | null = null;
+
+    const sketch = (p: p5) => {
+      const packets: Packet[] = [];
+      const sparks: Spark[] = [];
+      const shockwaves: Shockwave[] = [];
+      const prevMountedSet = new Set<PluginId>(stateRef.current.activePlugins);
+      const recoilEnergy: Record<PluginId, number> = {
+        casebook: 0,
+        'video-digest': 0,
+      };
+      let lastPulse = stateRef.current.pulseNonce;
+
+      const spawnBurst = (cx: number, cy: number, color: string, count = 12) => {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + p.random(-0.25, 0.25);
+          const spd = p.random(1.5, 4.4);
+          sparks.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 0,
+            maxLife: p.random(20, 34),
+            color,
+          });
+        }
+      };
+
+      const drawWobblyCurve = (
+        x1: number,
+        y1: number,
+        cx1: number,
+        cy1: number,
+        cx2: number,
+        cy2: number,
+        x2: number,
+        y2: number,
+        boilStep: number,
+        seedOffset: number,
+        dashed = false,
+        wobbleAmp = 4.4,
+        vibAmp = 0
+      ) => {
+        const steps = 20;
+        const pts: { x: number; y: number }[] = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const bx = p.bezierPoint(x1, cx1, cx2, x2, t);
+          const by = p.bezierPoint(y1, cy1, cy2, y2, t);
+          const edgeDamp = Math.sin(t * Math.PI);
+          const wobble = prefersReducedMotion
+            ? 0
+            : (p.noise(i * 0.45 + seedOffset, boilStep * 0.35) - 0.5) * wobbleAmp * edgeDamp;
+          const vib =
+            prefersReducedMotion || vibAmp <= 0
+              ? 0
+              : Math.sin(p.frameCount * 0.9 + i * 1.45 + seedOffset) * vibAmp * edgeDamp;
+          pts.push({ x: bx + wobble * 0.4 + vib * 0.25, y: by + wobble + vib });
+        }
+
+        if (dashed) {
+          for (let i = 0; i < pts.length - 1; i += 2) {
+            p.line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
+          }
+        } else {
+          p.noFill();
+          p.beginShape();
+          for (const pt of pts) {
+            p.vertex(pt.x, pt.y);
+          }
+          p.endShape();
+        }
+      };
+
+      const drawPlugConnector = (
+        plugX: number,
+        plugY: number,
+        dir: 1 | -1,
+        mounted: boolean,
+        accent: string,
+        extendPx = 0,
+        vertical = false
+      ) => {
+        p.push();
+        p.translate(plugX, plugY);
+        if (vertical) {
+          p.rotate((dir === 1 ? 1 : -1) * (Math.PI / 2));
+        } else {
+          p.scale(dir, 1);
+        }
+
+        p.stroke('#1C1B18');
+        p.strokeWeight(1.8);
+        p.fill(mounted ? accent : '#FAF6EE');
+        p.rect(extendPx, -6, 11, 4, 1);
+        p.rect(extendPx, 2, 11, 4, 1);
+
+        if (mounted || extendPx > 2.5) {
+          p.noFill();
+          p.stroke(mounted ? '#D94322' : accent);
+          p.strokeWeight(2);
+          p.line(-3 + extendPx * 0.5, -10, 7 + extendPx, -7);
+          p.line(-3 + extendPx * 0.5, 10, 7 + extendPx, 7);
+        }
+        p.pop();
+      };
+
+      const drawMagneticSnapBay = (
+        centerX: number,
+        centerY: number,
+        width: number,
+        height: number
+      ) => {
+        p.push();
+        const pulse = prefersReducedMotion ? 0 : Math.sin(p.frameCount * 0.32) * 3;
+        const left = centerX - width * 0.5 - pulse * 0.5;
+        const top = centerY - height * 0.5 - pulse * 0.5;
+        const w = width + pulse;
+        const h = height + pulse;
+
+        const fillCol = p.color('#D94322');
+        fillCol.setAlpha(22);
+        p.noStroke();
+        p.fill(fillCol);
+        p.rect(left, top, w, h, 10);
+
+        p.stroke('#D94322');
+        p.strokeWeight(2);
+        const corner = 18;
+        // Top-left & top-right snap brackets + dashed edge ticks
+        p.line(left, top + corner, left, top);
+        p.line(left, top, left + corner, top);
+        p.line(left + w - corner, top, left + w, top);
+        p.line(left + w, top, left + w, top + corner);
+        p.line(left, top + h - corner, left, top + h);
+        p.line(left, top + h, left + corner, top + h);
+        p.line(left + w - corner, top + h, left + w, top + h);
+        p.line(left + w, top + h, left + w, top + h - corner);
+        p.pop();
+      };
+
+      const drawDropReticle = (
+        rx: number,
+        ry: number,
+        rw: number,
+        rh: number,
+        over: boolean
+      ) => {
+        const pulse = prefersReducedMotion ? 0 : Math.sin(p.frameCount * 0.24) * 3;
+        const pad = 8 + (over ? 2 : pulse);
+        const leg = 18;
+        const left = rx - pad;
+        const right = rx + rw + pad;
+        const top = ry - pad;
+        const bottom = ry + rh + pad;
+
+        p.push();
+        p.noFill();
+        p.stroke(over ? '#D94322' : '#1C1B18');
+        p.strokeWeight(over ? 3 : 2);
+
+        // 4 hand-drawn corner brackets
+        p.line(left, top + leg, left, top);
+        p.line(left, top, left + leg, top);
+
+        p.line(right - leg, top, right, top);
+        p.line(right, top, right, top + leg);
+
+        p.line(left, bottom - leg, left, bottom);
+        p.line(left, bottom, left + leg, bottom);
+
+        p.line(right - leg, bottom, right, bottom);
+        p.line(right, bottom, right, bottom - leg);
+
+        if (over) {
+          const fillCol = p.color('#D94322');
+          fillCol.setAlpha(18);
+          p.noStroke();
+          p.fill(fillCol);
+          p.rect(left, top, right - left, bottom - top, 12);
+        }
+        p.pop();
+      };
+
+      p.setup = () => {
+        const w = host.clientWidth || 1200;
+        const h = host.clientHeight || 680;
+        const canvas = p.createCanvas(w, h);
+        canvas.style('display', 'block');
+        p.frameRate(30);
+      };
+
+      p.mousePressed = () => {
+        if (p.mouseX >= 0 && p.mouseX <= p.width && p.mouseY >= 0 && p.mouseY <= p.height) {
+          spawnBurst(p.mouseX, p.mouseY, '#D94322', 8);
+        }
+      };
+
+      p.draw = () => {
+        p.clear();
+        const st = stateRef.current;
+        const boilStep = Math.floor(p.frameCount / 5);
+
+        if (st.pulseNonce !== lastPulse) {
+          lastPulse = st.pulseNonce;
+          const containerEl = containerRef.current;
+          const gearboxEl = containerEl?.querySelector('[data-mechanical-gearbox]');
+          if (containerEl && gearboxEl) {
+            const cRect = containerEl.getBoundingClientRect();
+            const gRect = gearboxEl.getBoundingClientRect();
+            spawnBurst(
+              gRect.left - cRect.left + gRect.width * 0.5,
+              gRect.top - cRect.top + gRect.height * 0.5,
+              '#D94322',
+              16
+            );
+          }
+        }
+
+        if (isNightWindow(st.simulatedMinutes)) {
+          p.noStroke();
+          p.fill(232, 189, 108, 32);
+          p.rect(0, 0, p.width, p.height);
+          p.fill(217, 67, 34, 14);
+          p.triangle(p.width * 0.8, 0, p.width * 0.35, p.height, p.width, p.height);
+        }
+
+        const containerEl = containerRef.current;
+        if (!containerEl) return;
+        const cRect = containerEl.getBoundingClientRect();
+        const hubEl = containerEl.querySelector('[data-drop-zone="skills-core"]');
+
+        if (!hubEl) return;
+        const hubRect = hubEl.getBoundingClientRect();
+
+        const hubLeftX = hubRect.left - cRect.left;
+        const hubRightX = hubRect.right - cRect.left;
+        const hubCenterX = hubLeftX + hubRect.width * 0.5;
+        const hubCenterY = hubRect.top - cRect.top + hubRect.height * 0.5;
+        const agentEl = containerEl.querySelector('[data-agent-bar]');
+        const agentRect = agentEl?.getBoundingClientRect();
+
+        // 1. Subtle drafting dimension crosshairs on open paper behind centered core
+        const guideCol = p.color('#1C1B18');
+        guideCol.setAlpha(24);
+        p.stroke(guideCol);
+        p.strokeWeight(1);
+        const topCrossEnd = agentRect ? agentRect.top - cRect.top - 8 : hubRect.top - cRect.top - 10;
+        if (topCrossEnd > 14) {
+          p.line(hubCenterX, 12, hubCenterX, topCrossEnd);
+        }
+        p.line(hubCenterX, hubRect.bottom - cRect.top + 10, hubCenterX, p.height - 12);
+        p.line(18, hubCenterY, hubLeftX - 16, hubCenterY);
+        p.line(hubRightX + 16, hubCenterY, p.width - 18, hubCenterY);
+
+        // 1b. Active Character Drafting Halo + Vertical Conduit -> Top of Skills Core
+        const activeCharEl = containerEl.querySelector('[data-agent-active="true"]');
+        if (activeCharEl && st.agentVisual) {
+          const acRect = activeCharEl.getBoundingClientRect();
+          const acCenterX = acRect.left - cRect.left + acRect.width * 0.5;
+          const acTopY = acRect.top - cRect.top + acRect.height * 0.42;
+          const agColor = st.agentVisual.color || '#D94322';
+          const phase = st.agentVisual.phase;
+          const isAgentActive =
+            phase === 'installing' || phase === 'dispatching' || phase === 'running';
+
+          p.push();
+          const ringCol = p.color(agColor);
+          ringCol.setAlpha(isAgentActive ? 175 : 75);
+          p.noFill();
+          p.stroke(ringCol);
+          p.strokeWeight(isAgentActive ? 2.2 : 1.5);
+          const pulseR = isAgentActive && !prefersReducedMotion ? Math.sin(p.frameCount * 0.4) * 3 : 0;
+          const haloD = 64 + pulseR;
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+            p.arc(acCenterX, acTopY, haloD, haloD, a, a + Math.PI / 11);
+          }
+          p.pop();
+
+          if (isAgentActive && !prefersReducedMotion && p.frameCount % 16 === 0) {
+            spawnBurst(acCenterX, acTopY + 18, agColor, 5);
+          }
+        }
+
+        if (agentRect && st.agentVisual) {
+          const agBottomY = agentRect.bottom - cRect.top + 2;
+          const agCenterX = agentRect.left - cRect.left + agentRect.width * 0.5;
+          const coreTopY = hubRect.top - cRect.top;
+          const phase = st.agentVisual.phase;
+          const agColor = st.agentVisual.color || '#D94322';
+          const isAgentActive =
+            phase === 'installing' || phase === 'dispatching' || phase === 'running';
+
+          if (coreTopY > agBottomY + 6) {
+            drawPlugConnector(hubCenterX, coreTopY, -1, true, agColor, isAgentActive ? 3 : 0, true);
+            p.stroke(isAgentActive ? agColor : '#1C1B18');
+            p.strokeWeight(isAgentActive ? 2.6 : 2);
+            const midY = (agBottomY + coreTopY) * 0.5;
+            const sway = isAgentActive && !prefersReducedMotion ? Math.sin(p.frameCount * 0.55) * 6 : 0;
+            drawWobblyCurve(
+              agCenterX,
+              agBottomY,
+              agCenterX + sway,
+              midY - 4,
+              hubCenterX - sway,
+              midY + 4,
+              hubCenterX,
+              coreTopY,
+              boilStep,
+              77,
+              false,
+              isAgentActive ? 5.2 : 3.2,
+              isAgentActive ? 3 : 0
+            );
+
+            if (!prefersReducedMotion && (isAgentActive || p.frameCount % 64 === 0)) {
+              if (packets.length < 22) {
+                packets.push({
+                  t: 0,
+                  speed: isAgentActive ? 0.055 : 0.022,
+                  route: 'agent',
+                  color: phase === 'installing' ? '#B45309' : agColor,
+                });
+              }
+            }
+
+            for (let k = packets.length - 1; k >= 0; k--) {
+              const pkt = packets[k];
+              if (pkt.route === 'agent') {
+                pkt.t += pkt.speed;
+                if (pkt.t >= 1) {
+                  packets.splice(k, 1);
+                  if (!prefersReducedMotion) {
+                    spawnBurst(hubCenterX, coreTopY, pkt.color, isAgentActive ? 7 : 3);
+                  }
+                } else {
+                  const px = p.bezierPoint(agCenterX, agCenterX + sway, hubCenterX - sway, hubCenterX, pkt.t);
+                  const py = p.bezierPoint(agBottomY, midY - 4, midY + 4, coreTopY, pkt.t);
+                  p.fill(pkt.color);
+                  p.stroke('#1C1B18');
+                  p.strokeWeight(1.3);
+                  p.circle(px, py, isAgentActive ? 9 : 7);
+                }
+              }
+            }
+          }
+        }
+
+        // 2. Dynamic 2D Physical Plugs & Ink Conduits (Strictly 2 Real Flanking Plugins: report & study)
+        const isHorizontal = p.width >= 1024;
+        const pluginConfigs: { id: PluginId; defaultSide: 'left' | 'right'; color: string }[] = [
+          { id: 'casebook', defaultSide: 'left', color: '#D94322' },
+          { id: 'video-digest', defaultSide: 'right', color: '#235789' },
+        ];
+
+        const hubTopY = hubRect.top - cRect.top;
+        const hubBottomY = hubRect.bottom - cRect.top;
+        const hubHalfW = Math.max(1, hubRect.width * 0.5);
+        const hubHalfH = Math.max(1, hubRect.height * 0.5);
+
+        pluginConfigs.forEach((cfg, idx) => {
+          const cardEl = containerEl.querySelector(`[data-socket-plugin="${cfg.id}"]`);
+          if (!cardEl) return;
+          const cardRect = cardEl.getBoundingClientRect();
+          const mounted = st.activePlugins.includes(cfg.id);
+
+          const isDragged = Boolean(
+            st.dragVisual?.kind === 'plugin' && st.dragVisual.pluginId === cfg.id
+          );
+
+          const cardLeft = cardRect.left - cRect.left;
+          const cardRight = cardRect.right - cRect.left;
+          const cardTop = cardRect.top - cRect.top;
+          const cardBottom = cardRect.bottom - cRect.top;
+          const cardCenterX = cardLeft + cardRect.width * 0.5;
+          const cardCenterY = cardTop + cardRect.height * 0.5;
+
+          const normX = (cardCenterX - hubCenterX) / hubHalfW;
+          const normY = (cardCenterY - hubCenterY) / hubHalfH;
+          const connectVertical = isHorizontal && Math.abs(normY) > Math.abs(normX);
+          const onLeft = isHorizontal ? cardCenterX < hubCenterX : cfg.defaultSide === 'left';
+          const onBottom = cardCenterY >= hubCenterY;
+
+          let startX: number;
+          let startY: number;
+          let endX: number;
+          let endY: number;
+
+          if (connectVertical) {
+            startX = cardCenterX;
+            startY = onBottom ? cardTop : cardBottom;
+            const dynamicXOff = Math.max(
+              -hubHalfW + 44,
+              Math.min(hubHalfW - 44, (cardCenterX - hubCenterX) * 0.45)
+            );
+            endX = hubCenterX + dynamicXOff;
+            endY = onBottom ? hubBottomY : hubTopY;
+          } else if (isHorizontal) {
+            startX = onLeft ? cardRight : cardLeft;
+            startY = cardCenterY;
+            endX = onLeft ? hubLeftX : hubRightX;
+            const dynamicYOff = Math.max(-72, Math.min(72, (cardCenterY - hubCenterY) * 0.42));
+            endY = hubCenterY + dynamicYOff;
+          } else {
+            startX = onLeft ? cardLeft : cardRight;
+            startY = cardCenterY;
+            endX = onLeft ? hubLeftX : hubRightX;
+            endY = hubCenterY + (onLeft ? -24 : 24);
+          }
+
+          // Trigger plug / unplug shockwaves & recoil FX when mount state changes
+          const wasMountedBefore = prevMountedSet.has(cfg.id);
+          if (mounted !== wasMountedBefore) {
+            if (mounted) {
+              prevMountedSet.add(cfg.id);
+              recoilEnergy[cfg.id] = 1;
+              spawnBurst(endX, endY, cfg.color, 22);
+              shockwaves.push({
+                x: endX,
+                y: endY,
+                r: 8,
+                maxR: 62,
+                life: 0,
+                maxLife: 24,
+                color: cfg.color,
+                mode: 'plug',
+              });
+            } else {
+              prevMountedSet.delete(cfg.id);
+              recoilEnergy[cfg.id] = -1;
+              spawnBurst(endX, endY, '#1C1B18', 16);
+              shockwaves.push({
+                x: endX,
+                y: endY,
+                r: 10,
+                maxR: 48,
+                life: 0,
+                maxLife: 20,
+                color: '#5A554C',
+                mode: 'unplug',
+              });
+            }
+          }
+
+          recoilEnergy[cfg.id] *= 0.86;
+          const edgeDist = Math.hypot(endX - startX, endY - startY);
+          const dragProx = isDragged
+            ? Math.max(0.08, Math.min(1, st.dragVisual?.proximity ?? 1 - edgeDist / 250))
+            : 0;
+
+          // Proximity-reactive curvature + jitter when dragging near the Core
+          const activeRecoil = recoilEnergy[cfg.id];
+          const vibCurveBow = isDragged
+            ? Math.sin(p.frameCount * (0.28 + dragProx * 0.5) + idx) * (8 + dragProx * 30)
+            : activeRecoil * Math.sin(p.frameCount * 0.7) * 24;
+          const slackSag = mounted ? 0 : 12;
+
+          let cx1: number;
+          let cy1: number;
+          let cx2: number;
+          let cy2: number;
+          if (connectVertical) {
+            cx1 = startX + vibCurveBow * 0.65;
+            cy1 = startY + (endY - startY) * 0.45;
+            cx2 = endX - vibCurveBow * 0.5;
+            cy2 = startY + (endY - startY) * 0.55;
+          } else {
+            const railOffset = isHorizontal ? 0 : onLeft ? -8 : 8;
+            cx1 = isHorizontal ? startX + (endX - startX) * 0.48 : startX + railOffset;
+            cy1 = isHorizontal
+              ? startY + vibCurveBow * 0.75 + slackSag
+              : startY + (endY - startY) * 0.35;
+            cx2 = isHorizontal ? startX + (endX - startX) * 0.52 : endX + railOffset;
+            cy2 = isHorizontal
+              ? endY - vibCurveBow * 0.55 + slackSag * 0.4
+              : startY + (endY - startY) * 0.7;
+          }
+
+          const wireWobbleAmp = isDragged ? 5 + dragProx * 16 : 4.4 + Math.abs(activeRecoil) * 10;
+          const wireVibAmp = isDragged ? dragProx * 11 : Math.abs(activeRecoil) * 6;
+
+          if (connectVertical) {
+            drawPlugConnector(
+              endX,
+              endY,
+              onBottom ? 1 : -1,
+              mounted,
+              cfg.color,
+              isDragged ? dragProx * 9 : 0,
+              true
+            );
+          } else if (isHorizontal) {
+            drawPlugConnector(
+              endX,
+              endY,
+              onLeft ? -1 : 1,
+              mounted,
+              cfg.color,
+              isDragged ? dragProx * 9 : 0,
+              false
+            );
+          }
+
+          if (isDragged && dragProx > 0.25 && !prefersReducedMotion) {
+            const haloCol = p.color(dragProx > 0.72 ? '#D94322' : cfg.color);
+            haloCol.setAlpha(Math.round(55 + dragProx * 120));
+            p.stroke(haloCol);
+            p.strokeWeight(5.5 + dragProx * 3);
+            drawWobblyCurve(
+              startX,
+              startY,
+              cx1,
+              cy1,
+              cx2,
+              cy2,
+              endX,
+              endY,
+              boilStep,
+              idx * 11,
+              false,
+              wireWobbleAmp,
+              wireVibAmp
+            );
+          }
+
+          if (mounted) {
+            p.stroke('#1C1B18');
+            p.strokeWeight(isDragged ? 2.6 : 2.2);
+            drawWobblyCurve(
+              startX,
+              startY,
+              cx1,
+              cy1,
+              cx2,
+              cy2,
+              endX,
+              endY,
+              boilStep,
+              idx * 11,
+              false,
+              wireWobbleAmp,
+              wireVibAmp
+            );
+
+            if (!prefersReducedMotion && (st.isRunning || p.frameCount % 48 === idx * 16)) {
+              if (packets.length < 18) {
+                packets.push({
+                  t: 0,
+                  speed: st.isRunning ? 0.04 : 0.018,
+                  route: 'in',
+                  pluginId: cfg.id,
+                  color: cfg.color,
+                });
+              }
+            }
+          } else {
+            const ghostStroke = p.color(isDragged ? cfg.color : '#1C1B18');
+            ghostStroke.setAlpha(isDragged ? Math.round(130 + dragProx * 115) : 65);
+            p.stroke(ghostStroke);
+            p.strokeWeight(isDragged ? 2.1 : 1.4);
+            const unpluggedEndX = connectVertical
+              ? endX
+              : endX + (isHorizontal ? (onLeft ? -14 : 14) : 0);
+            const unpluggedEndY = connectVertical ? endY + (onBottom ? 14 : -14) : endY;
+            drawWobblyCurve(
+              startX,
+              startY,
+              cx1,
+              cy1,
+              cx2,
+              cy2,
+              unpluggedEndX,
+              unpluggedEndY,
+              boilStep,
+              idx * 11,
+              !isDragged,
+              wireWobbleAmp,
+              wireVibAmp
+            );
+          }
+
+          for (let k = packets.length - 1; k >= 0; k--) {
+            const pkt = packets[k];
+            if (pkt.route === 'in' && pkt.pluginId === cfg.id) {
+              pkt.t += pkt.speed;
+              if (pkt.t >= 1) {
+                packets.splice(k, 1);
+                if (!prefersReducedMotion) {
+                  spawnBurst(endX, endY, pkt.color, 4);
+                }
+              } else {
+                const px = p.bezierPoint(startX, cx1, cx2, endX, pkt.t);
+                const py = p.bezierPoint(startY, cy1, cy2, endY, pkt.t);
+                p.fill(pkt.color);
+                p.stroke('#1C1B18');
+                p.strokeWeight(1.2);
+                p.circle(px, py, 8);
+              }
+            }
+          }
+        });
+
+        // 5. Active Drag-and-Drop Feedback:
+        //    - Plugins: ONLY magnetic snap bay silhouette + Core reticle (NO second duplicate cable!)
+        //    - Preset Stamps: Dashed targeting arc + Core reticle
+        if (st.dragVisual) {
+          drawDropReticle(
+            hubLeftX,
+            hubRect.top - cRect.top,
+            hubRect.width,
+            hubRect.height,
+            st.dragVisual.overDropZone
+          );
+
+          if (st.dragVisual.kind === 'plugin') {
+            if (st.dragVisual.overDropZone && st.dragVisual.snapDockOffset) {
+              drawMagneticSnapBay(
+                cRect.width * 0.5 + st.dragVisual.snapDockOffset.x,
+                cRect.height * 0.5 + st.dragVisual.snapDockOffset.y,
+                272,
+                114
+              );
+            }
+          } else {
+            const dragLocalX = st.dragVisual.x - cRect.left;
+            const dragLocalY = st.dragVisual.y - cRect.top;
+
+            p.stroke('#D94322');
+            p.strokeWeight(2);
+            drawWobblyCurve(
+              dragLocalX,
+              dragLocalY,
+              (dragLocalX + hubCenterX) * 0.5,
+              dragLocalY - 24,
+              (dragLocalX + hubCenterX) * 0.5,
+              hubCenterY - 24,
+              hubCenterX,
+              hubCenterY,
+              boilStep,
+              99,
+              true
+            );
+
+            p.fill('#D94322');
+            p.noStroke();
+            p.circle(hubCenterX, hubCenterY, 9);
+          }
+        }
+
+        // 6. Plug / Unplug Radial Shockwaves & Ink sparks
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.life += 1;
+          if (sw.life >= sw.maxLife) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          const t = sw.life / sw.maxLife;
+          const rad = p.lerp(sw.r, sw.maxR, 1 - Math.pow(1 - t, 2));
+          const col = p.color(sw.color);
+          col.setAlpha((1 - t) * 210);
+          p.noFill();
+          p.stroke(col);
+          p.strokeWeight(sw.mode === 'plug' ? 2.6 : 1.8);
+          if (sw.mode === 'unplug') {
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 5) {
+              p.arc(sw.x, sw.y, rad * 2, rad * 2, a, a + Math.PI / 10);
+            }
+          } else {
+            p.circle(sw.x, sw.y, rad * 2);
+          }
+        }
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vx *= 0.92;
+          sp.vy *= 0.92;
+          sp.life += 1;
+          if (sp.life >= sp.maxLife) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          const alpha = (1 - sp.life / sp.maxLife) * 255;
+          const col = p.color(sp.color);
+          col.setAlpha(alpha);
+          p.stroke(col);
+          p.strokeWeight(1.8);
+          p.line(sp.x, sp.y, sp.x - sp.vx * 2.4, sp.y - sp.vy * 2.4);
+        }
+      };
+    };
+
+    instance = new p5(sketch, host);
+
+    let resizeTimer: number | null = null;
+    observer = new ResizeObserver(() => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (instance && host) {
+          instance.resizeCanvas(host.clientWidth || 1200, host.clientHeight || 680);
+        }
+      }, 45);
+    });
+    observer.observe(host);
+
+    visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        if (!instance) return;
+        const visible = entries[0]?.isIntersecting ?? true;
+        if (visible) {
+          instance.loop();
+        } else {
+          instance.noLoop();
+        }
+      },
+      { threshold: 0.05 }
+    );
+    visibilityObserver.observe(host);
+
+    return () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      observer?.disconnect();
+      visibilityObserver?.disconnect();
+      instance?.remove();
+    };
+  }, [containerRef]);
+
+  return (
+    <div
+      ref={hostRef}
+      data-testid="p5-sketch-stage"
+      aria-hidden="true"
+      className="pointer-events-auto absolute inset-0 z-0 overflow-hidden"
+    />
+  );
+}
