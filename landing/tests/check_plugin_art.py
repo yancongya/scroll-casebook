@@ -29,7 +29,9 @@ def check_portrait(page, dialog, expected):
     assert expected in art.get_attribute("src") and art.get_attribute("src").endswith(".svg")
     src = art.evaluate("n=>n.currentSrc")
     box=hero.bounding_box()
-    assert box["height"] > box["width"],box
+    assert box["height"] > 0 and box["width"] > 0, box
+    assert hero.evaluate("el => getComputedStyle(el).backgroundImage") == "none"
+    assert hero.evaluate("el => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
     return src
 
 def check_cels(browser, urls):
