@@ -1,0 +1,11 @@
+{
+  "name": "scroll-casebook-workspace",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix landing run dev",
+    "build": "npm --prefix landing run build",
+    "preview": "npm --prefix landing run preview",
+    "lint": "npm --prefix landing run lint",
+    "test": "npm --prefix landing test"
+  }
+}

@@ -1,0 +1,683 @@
+@import "tailwindcss";
+
+:root {
+  --paper-bg: #faf6ee;
+  --paper-surface: #f4eee1;
+  --paper-card: #fffdf8;
+  --ink-primary: #1c1b18;
+  --ink-muted: #5a554c;
+  --ink-subtle: #8c8578;
+  --accent-vermilion: #d94322;
+  --accent-ochre: #c77d18;
+  --accent-forest: #1d6f42;
+  --accent-cobalt: #235789;
+  --ink-border: #1c1b18;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--paper-bg);
+    color: var(--ink-primary);
+    font-family: "Plus Jakarta Sans", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--paper-bg);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Hand-drawn double-offset ink card matching iSparta-next/dev aesthetic */
+  .ink-box {
+    border: 1.5px solid var(--ink-border);
+    box-shadow: 3px 3px 0px var(--ink-border);
+    background-color: var(--paper-card);
+  }
+
+  .ink-box-sm {
+    border: 1.5px solid var(--ink-border);
+    box-shadow: 2px 2px 0px var(--ink-border);
+    background-color: var(--paper-card);
+  }
+
+  .ink-box-interactive {
+    border: 1.5px solid var(--ink-border);
+    box-shadow: 3px 3px 0px var(--ink-border);
+    background-color: var(--paper-card);
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 160ms ease;
+  }
+
+  .ink-box-interactive:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px var(--ink-border);
+  }
+
+  .ink-box-interactive:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px var(--ink-border);
+  }
+}
+
+/* Subtle drafting paper dot grid */
+.drafting-paper {
+  background-image: radial-gradient(rgba(28, 27, 24, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Hand-drawn dashed divider */
+.ink-dashed-divider {
+  border-top: 1.5px dashed rgba(28, 27, 24, 0.28);
+}
+
+/* Vermilion underline highlight */
+.ink-underline-red {
+  border-bottom: 2px dashed var(--accent-vermilion);
+}
+
+@keyframes scaffoldDrawIn {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(-7px); }
+}
+
+@layer utilities {
+  .animate-scaffold-draw {
+    animation: scaffoldDrawIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-scaffold-draw {
+    animation: none;
+  }
+}
+
+/* Opening choreography:
+   Phase 1 (0–920ms): Middle Bot (Grokbot, col 3 of 5) appears enlarged & centered like a playful loading mascot.
+   Phase 2 (920ms+): Middle Bot shrinks cleanly into the center slot while the other 4 teammates pop in around it.
+   Intro dock: 5 Bots -> Slogan (with cel FX) -> Centered Command Bar below Slogan; clicking Install glides bar up under Bots. */
+:root {
+  --land-in: cubic-bezier(.18,.83,.24,1);
+  --land-spring: cubic-bezier(.22,1.16,.36,1);
+  --land-glide: cubic-bezier(.22,1,.36,1);
+  --land-move: cubic-bezier(.62,0,.22,1);
+  --land-out: cubic-bezier(.4,0,1,1);
+}
+[data-landing-stage] { min-height: calc(100svh - 52px); }
+[data-landing-stage="intro"] [data-landing-lineup] { column-gap: 0; align-items: start; }
+[data-landing-stage="intro"] [data-agent-option] {
+  translate: none;
+  scale: none;
+}
+
+/* Middle Lead Bot (col 3 of 5): centered & enlarged in viewport during loading, then adaptively shrinks into center slot after teammates appear */
+[data-landing-stage="intro"] [data-landing-lead] {
+  transform: translate(0, 0);
+  transition: transform 640ms var(--land-glide) 140ms;
+}
+[data-landing-stage="intro"] [data-landing-lead] [data-landing-figure] {
+  transform-origin: center;
+  transform: scale(1);
+  transition: transform 640ms var(--land-glide) 140ms;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-lead] {
+  transform: translate(0, clamp(112px, 24svh, 224px));
+  transition: none;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-lead] [data-landing-figure] {
+  transform: scale(2.65);
+  transition: none;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-lead] [data-landing-bob] {
+  animation: landing-lead-in 340ms var(--land-spring) both, landing-lead-float 920ms ease-in-out 340ms infinite;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-landing-lead] [data-landing-bob] {
+  animation: none;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-loader] {
+  transform: translateY(66px);
+}
+
+/* Loading ink dots beneath solo middle Bot */
+.landing-loader-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #235789;
+  border: 1.5px solid #1C1B18;
+  animation: landing-dot-pulse 680ms ease-in-out infinite;
+}
+
+/* Hide teammates, nameplates, command strip, nav, and slogan cleanly until loading finishes */
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-bot]:not([data-landing-lead]),
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] :is([data-landing-bot-label], [data-agent-speech-hub], [data-landing-scenarios]),
+body:has([data-landing-stage="intro"] [data-landing-lineup-ready="false"]) :is([data-landing-nav], [data-landing-mobile-tools], [data-landing-slogan]) {
+  visibility: hidden;
+}
+
+/* Teammates hop in one-by-one symmetrically around the middle Bot */
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-landing-bot]:not([data-landing-lead]) [data-landing-bob] {
+  animation: landing-bot 380ms var(--land-spring) var(--wing-delay, 40ms) both;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-landing-bot-label] {
+  animation: landing-strip 280ms var(--land-in) var(--plate-delay, 460ms) both;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-agent-speech-hub] {
+  animation: landing-strip 340ms var(--land-spring) 820ms both;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-landing-scenarios],
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) [data-landing-mobile-tools] {
+  animation: landing-strip 300ms var(--land-in) 900ms both;
+}
+body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-landing-nav] {
+  animation: landing-nav 280ms var(--land-in) 540ms both;
+}
+
+[data-landing-hub] {
+  margin-top: clamp(10px, 6svh, 52px);
+  transition: margin-top 520ms var(--land-move), top 520ms var(--land-move);
+}
+[data-landing-stage="workbench"] [data-landing-hub] { margin-top: 0; }
+
+/* Hide speech-bubble upward pointer while bar sits below slogan; fade it in once bar glides up under bots */
+[data-landing-stage="intro"] [data-speech-pointer] {
+  opacity: 0;
+}
+[data-landing-stage="workbench"] [data-speech-pointer] {
+  opacity: 1;
+}
+
+/* Slogan sits centered between the 5 Bots and the Command Bar on intro; collapses smoothly on Start */
+[data-landing-slogan] {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: clamp(14px, 3svh, 28px);
+  margin-bottom: clamp(10px, 2svh, 20px);
+  opacity: 1;
+  transition: opacity 240ms var(--land-out), grid-template-rows 380ms var(--land-move), margin 380ms var(--land-move);
+}
+[data-landing-slogan] > div { min-height: 0; overflow: hidden; }
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) .slogan-cel-inner {
+  animation: slogan-cel-in 420ms steps(6, end) 560ms both;
+}
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) .slogan-cel-jitter {
+  animation: slogan-cel-step 2.2s steps(1, end) 1000ms infinite;
+}
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) .slogan-cel-underline {
+  transform-origin: center;
+  animation: slogan-line-boil 1.2s steps(1, end) 900ms infinite;
+}
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) .slogan-cel-underline path {
+  stroke-dasharray: 420;
+  animation: slogan-underline-draw 420ms steps(7, end) 680ms both;
+}
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) .slogan-cel-spark {
+  display: inline-block;
+  animation: slogan-spark-cel 1.6s steps(1, end) 900ms infinite;
+}
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) .slogan-cel-spark-alt {
+  animation-delay: 1300ms;
+}
+[data-landing-stage="workbench"] [data-landing-slogan] {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  margin-bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-landing-canvas] { opacity: 1; transition: opacity 260ms var(--land-in); }
+[data-landing-stage="intro"] [data-landing-canvas] { opacity: 0; }
+[data-landing-stage="intro"] [data-landing-scaffold] { display: none; }
+
+/* Draft the stable-size scaffold in layers. Only the SVG stroke and masks
+   move; the panel itself never scales or fades. */
+[data-landing-scaffold] { --draft-delay: 260ms; }
+[data-blueprint-outline] { visibility: hidden; }
+[data-landing-stage="workbench"] [data-blueprint-outline] {
+  animation: blueprint-outline-window 390ms steps(1,end) var(--draft-delay) both;
+}
+[data-blueprint-outline] rect {
+  stroke-dasharray: 1;
+  animation: blueprint-stroke 310ms var(--land-in) calc(var(--draft-delay) + 60ms) both;
+}
+[data-landing-stage="workbench"] [data-blueprint-shell] {
+  animation: blueprint-paper 390ms steps(1,end) var(--draft-delay) backwards;
+}
+[data-blueprint-header] {
+  animation: blueprint-unmask 285ms var(--land-in) calc(var(--draft-delay) + 235ms) backwards;
+}
+[data-blueprint-header]::after {
+  content: ''; position: absolute; pointer-events: none;
+  left: 4px; right: 4px; bottom: -4px;
+  border-bottom: 1px dashed #1c1b1838;
+  transform-origin: left; animation: blueprint-rail 310ms var(--land-in) calc(var(--draft-delay) + 210ms) both;
+}
+[data-blueprint-bay] {
+  animation: blueprint-unmask 280ms var(--land-in) calc(var(--draft-delay) + 315ms) backwards;
+}
+[data-blueprint-part] {
+  animation: blueprint-ink-svg 200ms var(--land-in) calc(var(--draft-delay) + var(--draw-start)) backwards;
+}
+[data-blueprint-part="axis"] { --draw-start: 390ms; }
+[data-blueprint-part="track"] { --draw-start: 430ms; }
+[data-blueprint-part="belt"] { --draw-start: 495ms; }
+[data-blueprint-part="left-gear"] { --draw-start: 520ms; }
+[data-blueprint-part="center-gear"] { --draw-start: 560ms; }
+[data-blueprint-part="right-gear"] { --draw-start: 600ms; }
+[data-blueprint-part="pinion"] { --draw-start: 630ms; }
+[data-blueprint-part="dial"] { --draw-start: 660ms; }
+[data-blueprint-part="driver"] { --draw-start: 690ms; }
+[data-blueprint-part="callout"] { --draw-start: 720ms; }
+
+[data-blueprint-trace] {
+  stroke-dasharray: 1;
+  animation: blueprint-stroke 245ms var(--land-in) calc(var(--draft-delay) + 430ms) backwards;
+}
+@keyframes blueprint-ink-svg {
+  from { clip-path: inset(0 100% 0 0) fill-box; }
+  to { clip-path: inset(-6px) fill-box; }
+}
+
+@keyframes blueprint-paper {
+  from { border-color: transparent; box-shadow: none; background-color: transparent; }
+  to {}
+}
+@keyframes blueprint-outline-window { from { visibility: visible; } to { visibility: hidden; } }
+@keyframes blueprint-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes blueprint-unmask { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-6px); } }
+@keyframes blueprint-rail { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (min-width: 1024px) {
+  [data-landing-stage] { height: max(690px, calc(100svh - 52px), var(--landing-min-canvas, 0px)); }
+  [data-landing-hub] { margin-top: 0; top: 8px; }
+  [data-landing-stage="intro"] [data-landing-hub] { top: clamp(32px, 11svh, 116px); }
+}
+@keyframes landing-lead-in {
+  from { opacity: 0; transform: translateY(20px) scale(.82); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes landing-lead-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes landing-dot-pulse {
+  0%, 100% { transform: scale(0.75); opacity: 0.45; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+@keyframes landing-bot {
+  from { opacity: 0; transform: translateY(34px) scale(.86); }
+  70% { opacity: 1; transform: translateY(-4px) scale(1.03); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes landing-strip {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes landing-nav {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slogan-cel-in {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateY(8px) rotate(-0.8deg); }
+  65% { opacity: 1; clip-path: inset(0 14% 0 0); transform: translateY(-2px) rotate(0.4deg); }
+  to { opacity: 1; clip-path: inset(-8px); transform: translateY(0) rotate(0deg); }
+}
+@keyframes slogan-cel-step {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-1px, -1px) rotate(-0.35deg); }
+  50% { transform: translate(1px, 0.5px) rotate(0.3deg); }
+  75% { transform: translate(0, -1px) rotate(-0.2deg); }
+}
+@keyframes slogan-underline-draw {
+  from { stroke-dashoffset: 420; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes slogan-line-boil {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  33% { transform: translateY(-1px) scaleY(1.08) skewX(-2deg); }
+  66% { transform: translateY(1px) scaleY(0.94) skewX(2deg); }
+}
+@keyframes slogan-spark-cel {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  33% { transform: scale(1.24) rotate(18deg); opacity: 0.72; }
+  66% { transform: scale(0.82) rotate(-14deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-landing-nav], [data-landing-stage] *, [data-blueprint-header]::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 639px) {
+  [data-landing-stage="intro"] [data-agent-bar] > [role="group"] { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  [data-landing-stage="intro"] [data-landing-bot] svg { width: clamp(37px,12.2vw,64px); height: clamp(37px,12.2vw,64px); }
+  [data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-loader] { transform: translateY(46px); }
+  [data-landing-stage="intro"] [data-landing-bot-label] > span:first-child { font-size: clamp(8px,2.3vw,11px); }
+  [data-landing-stage="intro"] [data-landing-bot] input { max-width: 100%; }
+}
+
+/* Plugin cartridges: global full-card paper-and-ink interactive stage. */
+.plugin-card-preview {
+  position: relative;
+  height: 78px;
+  overflow: hidden;
+  isolation: isolate;
+  margin-top: 4px;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.plugin-card-caption {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  margin-top: 2px;
+  font: 700 8.5px/1.3 ui-monospace, monospace;
+  letter-spacing: .06em;
+  color: #5A554C;
+  border-left: 2px solid #D94322;
+  padding-left: 5px;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+[data-socket-plugin="video-digest"] .plugin-card-caption {
+  border-left-color: #235789;
+}
+.plugin-skill-card:is(:hover, :focus-within) .plugin-card-caption {
+  color: #1C1B18;
+}
+.plugin-art-svg { display:block; width:100%; height:100%; overflow:visible; }
+.plugin-card-preview .plugin-art-svg {
+  position: absolute;
+  width: 98%;
+  height: 76px;
+  right: -2px;
+  bottom: -2px;
+}
+.plugin-card-preview .plugin-scout-svg {
+  height: 78px;
+  bottom: 0;
+  right: 0;
+  width: 98%;
+}
+.scout-far, .scout-mid, .scout-body, .scout-near, .scout-pupils {
+  transition: transform 150ms cubic-bezier(.2,.65,.27,1);
+}
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-far {
+  transform: translate(calc(var(--scout-x,0) * -4px), calc(var(--scout-y,0) * -2.5px));
+}
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-mid {
+  transform: translate(calc(var(--scout-x,0) * 3.5px), calc(var(--scout-y,0) * 2px));
+}
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-body {
+  transform: translate(calc(var(--scout-x,0) * 6px), calc(var(--scout-y,0) * 3px));
+}
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-near {
+  transform: translate(calc(var(--scout-x,0) * 10px), calc(var(--scout-y,0) * 5px));
+}
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-pupils {
+  transform: translate(calc(var(--scout-x,0) * 3.5px), calc(var(--scout-y,0) * 2.2px));
+}
+
+/* Casebook card: duck & "盯——" are hidden below the ledge at rest; peek up & cel-loop on hover */
+.plugin-card-preview .scout-lift {
+  transform-origin: center bottom;
+  transform: translateY(112px);
+  opacity: 0;
+  transition: transform 300ms cubic-bezier(.22,1.16,.36,1), opacity 180ms ease;
+}
+.plugin-card-preview .scout-stare {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+[data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-lift {
+  transform: translateY(0);
+  opacity: 1;
+}
+[data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-stare {
+  opacity: 1;
+}
+[data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-body {
+  transform-origin: 158px 80px;
+  animation: scout-peek-cel 1.4s steps(1,end) infinite;
+}
+[data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-stare-dash {
+  transform-origin: 119px 52px;
+  animation: scout-stare-cel 1.2s steps(1,end) infinite;
+}
+
+/* Video Digest card: quiet at rest; thinking Scallion Duck + looping stop-motion scan on hover */
+.study-pixel { opacity:.2; }
+.study-scan-beam { opacity:0; }
+.study-progress { stroke-dasharray:1; stroke-dashoffset:1; }
+.study-output { opacity:1; }
+.plugin-card-preview .study-output { opacity:0; }
+.plugin-card-preview .study-duck-think {
+  opacity: 0;
+  transform: translateY(96px);
+  transition: transform 300ms cubic-bezier(.22,1.16,.36,1), opacity 200ms ease;
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-duck-think {
+  opacity: 1;
+  transform: translateY(0);
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-duck-bob {
+  transform-origin: 192px 84px;
+  animation: study-duck-cel 1.5s steps(1,end) infinite;
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-thought-spark {
+  transform-origin: 235px 20px;
+  animation: study-spark-cel 1.5s steps(1,end) infinite;
+}
+.study-card-scan {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.study-full-beam {
+  opacity: 0;
+  transform: translateX(-44px);
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-card-scan {
+  opacity: 1;
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-full-beam {
+  animation: study-full-sweep 1.8s steps(14,end) infinite;
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-pixel,
+.plugin-feature-hero[data-plugin-art="study"] .study-pixel {
+  animation: study-tile 1.8s steps(4,end) var(--pixel-delay) infinite;
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-scan-beam,
+.plugin-feature-hero[data-plugin-art="study"] .study-scan-beam {
+  animation: study-sweep 1.8s steps(10,end) infinite;
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-progress,
+.plugin-feature-hero[data-plugin-art="study"] .study-progress {
+  animation: study-progress 1.8s steps(14,end) infinite;
+}
+[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-output,
+.plugin-feature-hero[data-plugin-art="study"] .study-output {
+  animation: study-result 1.8s steps(1,end) infinite;
+}
+
+/* Unified Plugin Modal Hero: transparent-background loose-ink SVG integrated into the paper modal */
+[data-plugin-dialog="casebook"] { --plugin-ink:#D94322; }
+[data-plugin-dialog="video-digest"] { --plugin-ink:#235789; }
+
+.plugin-feature-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 0 0 14px;
+  position: relative;
+  border: 0;
+  border-bottom: 1.5px dashed rgba(28, 27, 24, 0.2);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #1C1B18;
+  isolation: isolate;
+}
+@media (min-width: 640px) {
+  .plugin-feature-hero {
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+.plugin-feature-kicker {
+  position: relative;
+  margin: 0 0 4px;
+  letter-spacing: .12em;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  text-transform: uppercase;
+  font: 700 10.5px/1.2 ui-monospace, monospace;
+  color: var(--plugin-ink);
+}
+.plugin-feature-kicker span {
+  border-radius: 4px;
+  border: 1.5px solid #1C1B18;
+  padding: 2px 5px;
+  background: #FFFDF8;
+  color: #1C1B18;
+  font: 800 10px/1 ui-monospace, monospace;
+}
+.plugin-feature-illustration {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  width: min(100%, 168px);
+  margin: 0 auto;
+}
+.plugin-original-img {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  aspect-ratio: 1;
+  object-fit: contain;
+  display: block;
+}
+.plugin-feature-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+.plugin-feature-copy h3 {
+  font-size: clamp(18px, 3.2vw, 24px);
+  font-weight: 900;
+  line-height: 1.22;
+  letter-spacing: -.025em;
+  color: #1C1B18;
+  margin-bottom: 6px;
+}
+.plugin-feature-copy > p:not(.plugin-feature-kicker) {
+  color: #5A554C;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.plugin-feature-copy ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.plugin-feature-copy li {
+  border: 1px solid rgba(28, 27, 24, 0.25);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1C1B18;
+  background: #FFFDF8;
+}
+
+@media (max-width: 420px) {
+  .plugin-feature-illustration { width: min(100%, 144px); }
+}
+
+.study-timeline > div { border-left: 3px solid #235789; background: #FFFDF8; }
+
+[data-plugin-dialog="casebook"] .plugin-feature-hero { animation: landing-strip 240ms var(--land-in) both; }
+[data-plugin-dialog="video-digest"] .plugin-feature-hero { animation: landing-strip 240ms var(--land-in) both; }
+
+@keyframes scout-peek-cel {
+  0%,100% { rotate: 0deg; scale: 1; }
+  25% { rotate: -2deg; scale: 1.02; }
+  50% { rotate: 1.5deg; scale: 0.99; }
+  75% { rotate: -1deg; scale: 1.03; }
+}
+@keyframes scout-stare-cel {
+  0%,100% { transform: scaleX(1); opacity: 1; }
+  33% { transform: scaleX(1.04); opacity: 0.92; }
+  66% { transform: scaleX(0.96); opacity: 1; }
+}
+@keyframes study-duck-cel {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-2px) rotate(-2.5deg); }
+  50% { transform: translateY(1px) rotate(1.5deg); }
+  75% { transform: translateY(-1.5px) rotate(-1deg); }
+}
+@keyframes study-spark-cel {
+  0%,100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  30% { transform: scale(1.16) rotate(8deg); opacity: 1; }
+  60% { transform: scale(0.86) rotate(-6deg); opacity: 0.45; }
+}
+@keyframes study-tile {
+  0%,100% { opacity:.24; }
+  35%,60% { opacity:1; }
+}
+@keyframes study-full-sweep {
+  0% { opacity:.95; transform:translateX(-40px); }
+  58% { opacity:.95; transform:translateX(292px); }
+  66%,100% { opacity:0; transform:translateX(292px); }
+}
+@keyframes study-sweep {
+  0% { opacity:.9; transform:translateX(0); }
+  45% { opacity:.9; transform:translateX(124px); }
+  55%,100% { opacity:0; transform:translateX(124px); }
+}
+@keyframes study-progress {
+  0% { stroke-dashoffset: 1; }
+  78%,92% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 1; }
+}
+@keyframes study-result {
+  0%,32% { opacity:0; clip-path:inset(0 100% 0 0); }
+  38%,90% { opacity:1; clip-path:inset(-5px); }
+  96%,100% { opacity:0; clip-path:inset(0 100% 0 0); }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .plugin-card-preview *, .study-card-scan *, .plugin-feature-hero *, [data-plugin-dialog] .plugin-feature-hero {
+    animation:none !important; transition:none !important;
+  }
+  [data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-card-scan,
+  [data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-output,
+  [data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-duck-think { opacity:1; transform:none; }
+  [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-lift,
+  [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-stare { opacity:1; transform:none; }
+}

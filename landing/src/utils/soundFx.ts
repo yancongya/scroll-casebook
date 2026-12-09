@@ -1,0 +1,327 @@
+// Synthesized mechanical foley effects via Web Audio API (zero external asset fetches)
+
+let sharedCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioCtor =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtor) return null;
+
+  if (!sharedCtx) {
+    sharedCtx = new AudioCtor();
+  }
+  if (sharedCtx.state === 'suspended') {
+    sharedCtx.resume().catch(() => {
+      // Ignore autoplay errors outside user gesture
+    });
+  }
+  return sharedCtx;
+}
+
+/** Crisp two-stage mechanical socket latch + spring thump */
+export function playPlugSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  // Stage 1: Heavy mechanical socket seating thump
+  const thump = ctx.createOscillator();
+  const thumpGain = ctx.createGain();
+  thump.type = 'triangle';
+  thump.frequency.setValueAtTime(165, now);
+  thump.frequency.exponentialRampToValueAtTime(68, now + 0.09);
+  thumpGain.gain.setValueAtTime(0.22, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  thump.connect(thumpGain);
+  thumpGain.connect(ctx.destination);
+  thump.start(now);
+  thump.stop(now + 0.12);
+
+  // Stage 2: Crisp copper-prong lock click
+  const click = ctx.createOscillator();
+  const clickGain = ctx.createGain();
+  click.type = 'square';
+  click.frequency.setValueAtTime(880, now + 0.028);
+  click.frequency.exponentialRampToValueAtTime(1420, now + 0.068);
+  clickGain.gain.setValueAtTime(0.08, now + 0.028);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+  click.connect(clickGain);
+  clickGain.connect(ctx.destination);
+  click.start(now + 0.028);
+  click.stop(now + 0.08);
+}
+
+/** Spring release + downward pneumatic unplug pop */
+export function playUnplugSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  const pop = ctx.createOscillator();
+  const popGain = ctx.createGain();
+  pop.type = 'sine';
+  pop.frequency.setValueAtTime(390, now);
+  pop.frequency.exponentialRampToValueAtTime(110, now + 0.12);
+  popGain.gain.setValueAtTime(0.18, now);
+  popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  pop.connect(popGain);
+  popGain.connect(ctx.destination);
+  pop.start(now);
+  pop.stop(now + 0.14);
+
+  const latch = ctx.createOscillator();
+  const latchGain = ctx.createGain();
+  latch.type = 'triangle';
+  latch.frequency.setValueAtTime(520, now);
+  latch.frequency.exponentialRampToValueAtTime(210, now + 0.045);
+  latchGain.gain.setValueAtTime(0.09, now);
+  latchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+  latch.connect(latchGain);
+  latchGain.connect(ctx.destination);
+  latch.start(now);
+  latch.stop(now + 0.055);
+}
+
+/** Subtle magnetic relay detent click when nearing Core adsorption zone */
+export function playMagneticTick(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const tick = ctx.createOscillator();
+  const tickGain = ctx.createGain();
+  tick.type = 'sine';
+  tick.frequency.setValueAtTime(660, now);
+  tick.frequency.exponentialRampToValueAtTime(920, now + 0.02);
+  tickGain.gain.setValueAtTime(0.045, now);
+  tickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+  tick.connect(tickGain);
+  tickGain.connect(ctx.destination);
+  tick.start(now);
+  tick.stop(now + 0.03);
+}
+
+/** Tactile ink-stamp thud when pressing/dropping a preset seal */
+export function playStampSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(240, now);
+  osc.frequency.exponentialRampToValueAtTime(95, now + 0.055);
+  gain.gain.setValueAtTime(0.11, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.065);
+}
+
+/** Playful two-syllable duck quack + crisp trike bell when interacting with the IP mascot */
+export function playDuckHonkSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  // Quack chirp 1 & 2
+  [0, 0.095].forEach((offset, idx) => {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    const baseFreq = idx === 0 ? 390 : 455;
+    osc.frequency.setValueAtTime(baseFreq, now + offset);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.68, now + offset + 0.068);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1150, now + offset);
+    filter.Q.setValueAtTime(3.2, now + offset);
+
+    gain.gain.setValueAtTime(0.001, now + offset);
+    gain.gain.linearRampToValueAtTime(0.14, now + offset + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.075);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + offset);
+    osc.stop(now + offset + 0.08);
+  });
+
+  // Crisp metallic trike bell ping
+  const bell = ctx.createOscillator();
+  const bellGain = ctx.createGain();
+  bell.type = 'sine';
+  bell.frequency.setValueAtTime(1960, now + 0.16);
+  bellGain.gain.setValueAtTime(0.06, now + 0.16);
+  bellGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+  bell.connect(bellGain);
+  bellGain.connect(ctx.destination);
+  bell.start(now + 0.16);
+  bell.stop(now + 0.31);
+}
+
+/** Crisp stop-motion frame shutter tick when stepping cels */
+export function playStepClickSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(1120, now);
+  osc.frequency.exponentialRampToValueAtTime(420, now + 0.025);
+  gain.gain.setValueAtTime(0.05, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.032);
+}
+
+/** Upward pneumatic relay pulse when Agent dispatches CLI packet into Core */
+export function playDispatchSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  [360, 540, 760].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + i * 0.045);
+    gain.gain.setValueAtTime(0.08, now + i * 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.075);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.045);
+    osc.stop(now + i * 0.045 + 0.08);
+  });
+}
+
+/** Warm two-tone ink-stamp confirmation bell on task or install completion */
+export function playDoneChime(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  [587.33, 880].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + i * 0.08);
+    gain.gain.setValueAtTime(0.09, now + i * 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.08);
+    osc.stop(now + i * 0.08 + 0.24);
+  });
+}
+
+let unlockHooked = false;
+
+/** Unlock Web Audio on first user interaction so replay/entrance audio always plays cleanly */
+export function installAudioGestureUnlock(): void {
+  if (typeof window === 'undefined' || unlockHooked) return;
+  unlockHooked = true;
+  const unlock = () => {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {
+        // Ignore
+      });
+    }
+  };
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock, { passive: true });
+}
+
+function runIfAudioLive(fn: (ctx: AudioContext) => void): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'running') {
+    fn(ctx);
+    return;
+  }
+  const requestedAt = performance.now();
+  ctx
+    .resume()
+    .then(() => {
+      if (ctx.state === 'running' && performance.now() - requestedAt < 180) {
+        fn(ctx);
+      }
+    })
+    .catch(() => {
+      // Blocked by browser autoplay policy before user gesture; do not queue stale audio
+    });
+}
+
+/** Playful rising spring-boot chime when the centered middle robot loads in */
+export function playIntroLeadSound(): void {
+  runIfAudioLive((ctx) => {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  });
+}
+
+const INTRO_HOP_NOTES = [440, 523.25, 587.33, 659.25, 783.99];
+
+/** Crisp marimba-like pop when each wing robot hops into the lineup */
+export function playIntroPopSound(slotIndex: number): void {
+  runIfAudioLive((ctx) => {
+    const now = ctx.currentTime;
+    const baseFreq = INTRO_HOP_NOTES[Math.max(0, Math.min(INTRO_HOP_NOTES.length - 1, slotIndex))];
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(baseFreq * 0.85, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.045);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  });
+}
+
+/** Gentle two-note sparkle chord when the Slogan and command bar appear */
+export function playIntroSloganChime(): void {
+  runIfAudioLive((ctx) => {
+    const now = ctx.currentTime;
+    [523.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.055);
+      gain.gain.setValueAtTime(0.06, now + i * 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.055);
+      osc.stop(now + i * 0.055 + 0.19);
+    });
+  });
+}
+
