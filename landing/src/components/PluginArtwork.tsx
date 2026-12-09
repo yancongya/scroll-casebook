@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 import type { Lang, PluginId } from '../data/casebookData';
 
@@ -18,38 +17,35 @@ export function resetScout(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.removeProperty('--scout-y');
 }
 
-// New themed illustrations based on the canonical report mascot reference.
-const REPORT_ART = new URL('../assets/report-scout.webp', import.meta.url).href;
-const STUDY_ART = new URL('../assets/study-scout.webp', import.meta.url).href;
+// Standalone vector cels: same scout and paper-and-ink language as the landing page.
+const REPORT_ART = new URL('../assets/report-scout.svg', import.meta.url).href;
+const STUDY_ART = new URL('../assets/study-scout.svg', import.meta.url).href;
 
 export function CasebookScout() {
-  const eyeClipId = useId();
-  return <svg viewBox="170 200 670 540" className="plugin-art-svg plugin-scout-svg" aria-hidden="true">
-    <defs>
-      <clipPath id={eyeClipId}>
-        <path d="M344 471 Q416 444 473 464 L484 526 L347 529 Z M534 427 Q591 412 646 427 L653 489 L530 487 Z"/>
-      </clipPath>
-    </defs>
-    <g className="scout-far" fill="#5e9bc8"><ellipse cx="280" cy="641" rx="100" ry="14" opacity=".16" /></g>
-    <g className="scout-mid" fill="#f5bf48"><path d="M750 368l10 22 22 10-22 10-10 22-10-22-22-10 22-10z" /></g>
-    <g className="scout-lift">
-      <g className="scout-body">
-        <image href={REPORT_ART} width="1122" height="1402" />
-        <g className="scout-tracking">
-          <path d="M344 471 Q416 444 473 464 L484 526 L347 529 Z M534 427 Q591 412 646 427 L653 489 L530 487 Z" fill="#FCEBCC"/>
-          <g className="scout-pupils">
-            <image href={REPORT_ART} width="1122" height="1402" clipPath={`url(#${eyeClipId})`} />
-          </g>
-        </g>
-      </g>
+  return <svg viewBox="0 0 230 133" className="plugin-art-svg plugin-scout-svg" aria-hidden="true">
+    <g stroke="#292928" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <g className="scout-far"><path d="M37 75l44-8 9 43-46 12z" fill="#ead0a0" /><path d="M43 84l35-7m-29 18 12-3m4-1 10-2" fill="none" stroke="#a07c4c" strokeWidth="1.5" /></g>
+      <g className="scout-mid"><path d="M171 61l4 8 9 3-9 3-4 8-3-8-8-3 8-3z" fill="#dfaa52" /></g>
+      <g className="scout-lift"><g className="scout-body">
+        <path d="M99 112l-9 22h55l-7-24z" fill="#d85a3e"/>
+        <path d="M106 108l8 15 6-7 8 5 2-12z" fill="#edbe62" />
+        <path d="M102 73l-7-17m38 15 9-17" fill="none" strokeWidth="3.8" />
+        <circle cx="93" cy="54" r="4.8" fill="#6389a9" /><circle cx="144" cy="53" r="4.8" fill="#6389a9" />
+        <path d="M97 71q19-8 41-2 10 3 10 14l-1 17q-1 11-13 12l-32 1q-12-1-12-12l-1-16q0-11 8-14z" fill="#628db3" />
+        <path d="M102 78q15-6 32-3 8 1 8 11l-1 11q-1 9-10 9l-26 1q-9-1-9-9v-10q0-8 6-10z" fill="#fff1d4" />
+        <g className="scout-pupils" fill="#292928" stroke="none"><ellipse cx="110" cy="91" rx="2.5" ry="3.6"/><ellipse cx="128" cy="90" rx="2.5" ry="3.6"/></g>
+        <path d="M114 97q4 5 9 0" fill="none" strokeWidth="1.7" />
+        <path d="M86 76q-3-3 7-8 3-14 23-14 14-2 24 11 12 3 14 9-1 5-12 1-24-12-48 1-6 3-8 0z" fill="#dfa449"/>
+        <ellipse cx="108" cy="63" rx="6.5" ry="3.7" fill="#92bfc0" strokeWidth="1.6"/><ellipse cx="125" cy="61" rx="6.5" ry="3.7" fill="#92bfc0" strokeWidth="1.6"/>
+      </g></g>
+      <g className="scout-near" fill="none" stroke="#b35036" strokeWidth="1.8"><path d="M154 108l9-6m-3 13 12-2" /></g>
     </g>
-    <g className="scout-near" fill="none" stroke="#dd719f" strokeWidth="4"><path d="M685 669q61-22 111-9" strokeDasharray="6 10" /></g>
   </svg>;
 }
 
 export function OriginalPluginScene({ report }: { report: boolean }) {
   return <img className="plugin-original-img" src={report ? REPORT_ART : STUDY_ART}
-    alt={report ? '刷案簿探员用放大镜查看报告图表，旁边是日历和案卷' : '刷案簿探员在看片台核对胶片，把关键帧整理成笔记'} />;
+    alt={report ? '刷案簿探员用放大镜查看报告图表，旁边是日历和案卷' : '刷案簿探员对照胶片，把关键帧写进笔记'} />;
 }
 
 const MOSAIC = Array.from({ length: 40 }, (_, i) => ({

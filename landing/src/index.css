@@ -284,7 +284,7 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 :is([data-socket-plugin="casebook"],.plugin-feature-hero) .scout-body { transform:translate(calc(var(--scout-x,0) * 7px), calc(var(--scout-y,0) * 3px)); }
 :is([data-socket-plugin="casebook"],.plugin-feature-hero) .scout-near { transform:translate(calc(var(--scout-x,0) * 12px), calc(var(--scout-y,0) * 6px)); }
 :is([data-socket-plugin="casebook"],.plugin-feature-hero) .scout-pupils { transform:translate(calc(var(--scout-x,0) * 4px), calc(var(--scout-y,0) * 2.5px)); }
-.plugin-card-preview .scout-lift { transform:translateY(105px); transition:transform 350ms cubic-bezier(.2,.85,.29,1.1); }
+.plugin-card-preview .scout-lift { transform:translateY(105px); transition:transform 300ms steps(5,end); }
 [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-lift { transform:translateY(0); }
 
 .study-pixel { opacity:.26; }
@@ -391,8 +391,6 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 .plugin-feature-copy li:nth-child(3) { color:#79551e; border-color:#a9824b; background:#fff0ca; }
 .plugin-card-preview .plugin-scout-svg { height:106px; bottom:-25px; right:0; width:73%; }
 .plugin-card-preview .scout-lift { transform:translateY(116px); }
-.scout-tracking { visibility:hidden; }
-[data-socket-plugin="casebook"]:hover .scout-tracking { visibility:visible; }
 [data-socket-plugin="casebook"] .scout-pupils { transform:translate(calc(var(--scout-x,0) * 4px), calc(var(--scout-y,0) * 2.5px)); }
 @media (max-width:420px) {
   .plugin-feature-hero, .plugin-feature-hero[data-plugin-art="study"] { padding:12px; aspect-ratio:auto; }
@@ -401,3 +399,13 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 @media (prefers-reduced-motion:reduce) {
   [data-socket-plugin="casebook"]:hover .scout-tracking { visibility:hidden; }
 }
+
+/* Ink and recycled-paper finishes shared with the workbench linework. */
+.plugin-feature-hero,
+.plugin-feature-hero[data-plugin-art="study"] {
+  border-color:#403931;
+  box-shadow:3px 3px #40393125;
+  background-color:#fff4de;
+}
+.plugin-feature-hero[data-plugin-art="study"] { background-color:#f3f3e5; }
+.plugin-feature-copy { border-top-color:#64544078; }

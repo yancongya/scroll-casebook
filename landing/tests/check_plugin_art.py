@@ -25,10 +25,30 @@ def check_portrait(page, dialog, expected):
     hero = dialog.locator(".plugin-feature-hero")
     art = hero.locator("img")
     expect(art).to_be_visible()
-    page.wait_for_function("el => el.complete && el.naturalHeight > el.naturalWidth",arg=art.element_handle())
-    assert expected in art.get_attribute("src")
+    page.wait_for_function("el => el.complete && el.naturalHeight === el.naturalWidth && el.naturalWidth > 0",arg=art.element_handle())
+    assert expected in art.get_attribute("src") and art.get_attribute("src").endswith(".svg")
+    src = art.evaluate("n=>n.currentSrc")
     box=hero.bounding_box()
     assert box["height"] > box["width"],box
+    return src
+
+def check_cels(browser, urls):
+    page = browser.new_page()
+    for url in urls:
+        page.goto(url)
+        assert page.locator("svg image").count() == 0
+        work = page.locator("svg .work")
+        pose = work.evaluate("""n=>{
+          const a=n.getAnimations()[0];
+          a.pause();
+          const at=t=>{a.currentTime=t; return getComputedStyle(n).transform};
+          return [at(480), at(900), at(1100), a.effect.getTiming().duration];
+        }""")
+        assert pose[0] == pose[1] and pose[1] != pose[2] and pose[3] == 3600, pose
+        page.emulate_media(reduced_motion="reduce")
+        assert work.evaluate("n=>getComputedStyle(n).animationName") == "none"
+        page.emulate_media(reduced_motion="no-preference")
+    page.close()
 
 def desktop(browser):
     page = open_workbench(browser, 1440, 900, False)
@@ -50,7 +70,7 @@ def desktop(browser):
     dialog = page.locator('[data-plugin-dialog="casebook"]')
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("button", name="关闭弹窗")).to_be_focused()
-    check_portrait(page, dialog, "report-scout")
+    report_svg = check_portrait(page, dialog, "report-scout")
     if DOCS:
         page.wait_for_timeout(430)
         dialog.locator(".plugin-feature-hero").screenshot(path=str(Path(DOCS)/"plugin-report-portrait-preview.png"))
@@ -64,7 +84,7 @@ def desktop(browser):
     clicked_title(study, "视频总结 · 结构化切片")
     dialog = study_dialog(page)
     expect(dialog).to_be_visible()
-    check_portrait(page, dialog, "study-scout")
+    study_svg = check_portrait(page, dialog, "study-scout")
     first = dialog.locator("h3").last.inner_text()
     dialog.locator("select").select_option(index=1)
     assert dialog.locator("h3").last.inner_text() != first
@@ -75,6 +95,7 @@ def desktop(browser):
     expect(dialog).to_have_count(0)
     assert not errors,errors
     page.close()
+    check_cels(browser, [report_svg, study_svg])
 
 def mobile(browser):
     page = open_workbench(browser, 390, 844, True)
