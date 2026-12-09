@@ -133,8 +133,8 @@ export function AgentCharacterSvg({
               strokeLinecap="round"
             />
 
-            {/* Cozy Pill Body */}
-            <rect
+            {/* Cozy Pill Body: the optical center used by the opening shot. */}
+            <rect data-dot-body
               x="22"
               y="21"
               width="44"

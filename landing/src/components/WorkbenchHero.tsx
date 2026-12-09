@@ -902,11 +902,11 @@ export function WorkbenchHero({
         />
       </div>
 
-      <div data-landing-slogan aria-hidden={workbenchOpen} className="relative z-10 mx-auto max-w-[620px] px-4 text-center lg:absolute lg:left-1/2 lg:w-full lg:-translate-x-1/2">
+      <div data-landing-slogan aria-hidden={workbenchOpen} className="relative z-10 mx-auto max-w-[910px] px-4 text-center lg:absolute lg:left-1/2 lg:w-full lg:-translate-x-1/2">
         <div className="break-words">
           <p className="mb-2 font-mono text-[11px] font-bold tracking-[0.25em] text-[#A63B24]">{lang === 'zh' ? '刷案簿 / AGENT WORKBENCH' : 'SCROLL CASEBOOK / AGENT WORKBENCH'}</p>
-          <h2 className="text-[clamp(1.9rem,5vw,3.4rem)] font-black leading-tight tracking-tight">{lang === 'zh' ? '一个底座，两种玩法。' : 'One workbench. Two ways to use it.'}</h2>
-          <p className="mx-auto mt-3 max-w-[470px] text-sm leading-relaxed text-[#5A554C] sm:text-base">{lang === 'zh' ? '日报插件，把刷过的 B 站整理成图表；视频研读插件，把想学的教程拆成带截图和原片定位的笔记。两个插件共用一套工具、环境和账号配置，交给你的 Bot 跑。' : 'The report plugin turns your watch history into charts. The study plugin turns tutorials into illustrated notes with timestamps. Both use the same tools, environment and account setup on your bot.'}</p>
+          <h2 className="text-[clamp(1.9rem,5vw,3.4rem)] font-black leading-tight tracking-tight">{lang === 'zh' ? '能力你定义，24 小时替你盯。' : 'Build your bot’s skills. Let it keep watch 24/7.'}</h2>
+          <p className="mx-auto mt-3 max-w-[470px] text-sm leading-relaxed text-[#5A554C] sm:text-base">{lang === 'zh' ? '按需装插件，也能开发自己的。让 Bot 追踪你关心的动态、定时汇报，或把视频整理成笔记。交给支持后台调度的云端宿主，关掉电脑也能按计划跑。' : 'Choose plugins or build your own. Track what matters, get scheduled reports, or turn videos into study notes. Use a cloud host with scheduling to keep it running when your computer is off.'}</p>
           <p className="mt-3 font-mono text-[10px] tracking-wider text-[#5A554C]">{lang === 'zh' ? '浏览器内演示 · 不登录账号，不执行命令' : 'Browser demo · no sign-in or command execution'}</p>
         </div>
       </div>

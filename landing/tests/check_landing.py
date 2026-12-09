@@ -15,38 +15,53 @@ def check_center(stage, hub, scaffold, width):
     else:
         assert b['y'] >= a['y'] + a['height'], (c,a,b)
 
-def check_entrance(browser, width):
+def check_entrance(browser, width, slow=False):
     page = browser.new_page(viewport={"width": width, "height": 810}, reduced_motion="no-preference")
     page.clock.install()
     page.clock.pause_at(page.evaluate("Date.now()") + 15)
+    page.add_init_script("""Object.defineProperty(document.fonts, 'ready', {
+        configurable: true, value: new Promise(resolve => window.readyForTest = resolve)
+    })""")
     page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
     page.goto(base, wait_until="domcontentloaded")
-    expect(page.locator("[data-landing-bot]")).to_have_count(5)
-    assert page.locator('[data-landing-entered="true"]').count() == 0
-    lineup = page.locator("[data-landing-lineup]")
-    widths = []
-    for n in range(1, 6):
-        page.clock.run_for(85 if n == 1 else 345)
-        expect(page.locator('[data-landing-entered="true"]')).to_have_count(n)
-        metrics = lineup.evaluate("""el => {
-            void el.offsetWidth;
-            for (const a of el.getAnimations({subtree: true})) a.finish();
-            const rect = el.getBoundingClientRect();
-            const bots = [...el.querySelectorAll('[data-landing-entered="true"] [data-landing-figure]')]
-               .map(bot => bot.getBoundingClientRect());
-            return {
-              x: rect.x + rect.width / 2,
-              bots: bots.map(b => ({x: b.x + b.width/2, y: b.y + b.height/2, width: b.width})),
-            };
+    bar = page.locator("[data-agent-bar]")
+    lead = page.locator("[data-landing-lead]")
+    expect(bar).to_have_attribute("data-landing-lineup-ready", "false")
+    for t in (35, 65, 125):
+        page.clock.run_for(t)
+        coords = lead.evaluate("""e => {
+            const rect = e.querySelector('[data-dot-body]').getBoundingClientRect();
+            return [rect.x + rect.width/2, innerWidth/2, e.querySelector('svg').getBoundingClientRect().width];
         }""")
-        bots = metrics['bots']
-        center = (bots[0]['x'] + bots[-1]['x']) / 2
-        assert abs(center - metrics['x']) <= 1.5, (width,n,metrics)
-        assert max(b['y'] for b in bots)-min(b['y'] for b in bots) <= 1, (width,n,metrics)
-        widths.append(bots[0]['width'])
-    assert all(a>b for a,b in zip(widths,widths[1:])),widths
-    assert widths[0] > widths[-1]*1.75,widths
-    print(f"{width}px: 1→5 centered; Bot width {widths[0]:.0f}→{widths[-1]:.0f}px",flush=True)
+        assert abs(coords[0]-coords[1]) < 1.5, (width,coords)
+    expect(page.locator("[data-landing-bot]").nth(1)).to_be_hidden()
+    expect(page.get_by_role("heading", name="能力你定义，24 小时替你盯。")).to_be_hidden()
+    if not slow:
+        page.clock.run_for(200)
+        expect(bar).to_have_attribute("data-landing-lineup-ready", "false")
+        page.evaluate("window.readyForTest()")
+    else:
+        page.clock.run_for(600)
+    expect(bar).to_have_attribute("data-landing-lineup-ready", "true")
+    metrics = page.locator("[data-landing-lineup]").evaluate("""el => {
+        void el.offsetWidth;
+        const bots = [...el.querySelectorAll('[data-landing-bot]')];
+        const timings = bots.slice(1).map(b => b.querySelector('[data-landing-bob]').getAnimations()
+            .find(a => a.animationName === 'landing-bot').effect.getTiming());
+        for (const a of el.getAnimations({subtree:true})) a.finish();
+        return {timings, centers:bots.map(b => {
+            const r=b.querySelector('svg').getBoundingClientRect();
+            return [r.x+r.width/2,r.y+r.height/2,r.width];
+        }), mid:innerWidth/2};
+    }""")
+    delays = [m["delay"] for m in metrics["timings"]]
+    assert delays == [0,72,144,216],metrics
+    assert all(t["duration"] > 72 for t in metrics["timings"]), metrics
+    centers = metrics["centers"]
+    assert abs((centers[0][0]+centers[-1][0])/2-metrics["mid"]) < 1.5,metrics
+    assert max(v[1] for v in centers)-min(v[1] for v in centers) <= 1,metrics
+    assert coords[2] > centers[0][2]*1.6,(coords,centers)
+    print(f"{width}px: solo optically centered; 72ms overlapping sweep; font fallback={slow}",flush=True)
     page.close()
 
 def check(browser, width, height, reduced=False):
@@ -68,11 +83,12 @@ def check(browser, width, height, reduced=False):
     expect(scaffold).to_be_hidden()
     expect(page.locator("[data-agent-scenario]").nth(1)).to_be_disabled()
     if not reduced:
-        page.wait_for_timeout(3010)
+        page.wait_for_timeout(1880)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     t0 = hub.bounding_box()["y"]
     if images and not reduced:
         page.screenshot(path=f"{images}/intro-{width}.png", animations="allow")
+    install.evaluate("el => el.addEventListener(\'click\', () => window.demoStarted = performance.now(), {once:true})")
     install.click()
     expect(stage).to_have_attribute("data-landing-stage","workbench")
     expect(scaffold).to_be_visible()
@@ -86,10 +102,9 @@ def check(browser, width, height, reduced=False):
     check_center(stage, hub, scaffold, width)
     if images and not reduced:
         page.screenshot(path=f"{images}/standby-{width}.png", animations="allow")
-    page.wait_for_timeout(2600)
-    assert rows.count()==0
-    expect(page.get_by_role("status")).to_contain_text("等待启动")
-    expect(rows.first).to_be_visible(timeout=2300)
+    expect(rows.first).to_be_visible(timeout=5600)
+    elapsed = page.evaluate("performance.now() - window.demoStarted")
+    assert elapsed >= 4000, (width,reduced,elapsed)
     expect(rows).to_have_count(6,timeout=2900)
     expect(page.get_by_role("status")).to_contain_text("安装体检通过",timeout=2800)
     expect(run).to_be_enabled()
@@ -120,7 +135,7 @@ if __name__=="__main__":
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--no-sandbox"])
         check_entrance(browser,1440)
-        check_entrance(browser,390)
+        check_entrance(browser,390,slow=True)
         check(browser,1440,900)
         check(browser,390,844)
         check(browser,1024,640)

@@ -120,43 +120,60 @@
   --land-move: cubic-bezier(.62,0,.22,1);
   --land-out: cubic-bezier(.4,0,1,1);
 }
-[data-landing-nav] { animation: landing-nav 380ms var(--land-in) 2240ms both; }
 [data-landing-stage] { min-height: calc(100svh - 52px); }
 [data-landing-stage="intro"] [data-landing-lineup] { column-gap: 0; align-items: start; }
 [data-landing-stage="intro"] [data-agent-option] {
-  /* Keep the SVGs on one centerline, independent of selected state and label height. */
   translate: none;
   scale: none;
 }
-[data-landing-stage="intro"] [data-landing-bot] {
-  transform: translateX(var(--lineup-shift, 0%));
-  transition: transform 300ms var(--land-move);
+[data-landing-stage="intro"] [data-landing-lead] {
+  transform: translateX(0);
+  transition: transform 460ms var(--land-in);
 }
-[data-landing-stage="intro"] [data-landing-bot][data-landing-entered="false"] {
+[data-landing-stage="intro"] [data-landing-lead] [data-landing-figure] {
+  transform-origin: center;
+  transform: scale(1);
+  transition: transform 460ms var(--land-in);
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-lead] {
+  /* Equal-width grid, no gap: move the first slot's art center straight
+     to the middle before it paints. No animation in the horizontal axis yet. */
+  transform: translateX(200%);
+  transition: none;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-lead] [data-landing-figure] {
+  transform: scale(1.82);
+  transition: none;
+}
+[data-landing-stage="intro"] [data-landing-lead] [data-landing-bob] {
+  animation: landing-bot 195ms var(--land-in) both;
+}
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-bot]:not([data-landing-lead]),
+[data-landing-stage="intro"] [data-landing-lineup-ready="false"] :is([data-landing-bot-label], [data-agent-speech-hub], [data-landing-scenarios]),
+body:has([data-landing-stage="intro"] [data-landing-lineup-ready="false"]) :is([data-landing-nav], [data-landing-mobile-tools], [data-landing-slogan]) {
   visibility: hidden;
-  pointer-events: none;
 }
-[data-landing-stage="intro"] [data-landing-bot][data-landing-entered="true"] [data-landing-bob] {
-  animation: landing-bot 315ms var(--land-in) both;
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-landing-bot]:not([data-landing-lead]) [data-landing-bob] {
+  animation: landing-bot 245ms var(--land-in) var(--wing-delay, 0ms) both;
 }
-[data-landing-stage="intro"] [data-landing-figure] {
-  transform-origin: 50% 50%;
-  transform: scale(var(--lineup-scale,1));
-  transition: transform 300ms var(--land-move);
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-landing-bot-label] {
+  animation: landing-strip 245ms var(--land-in) var(--plate-delay,390ms) both;
 }
-[data-landing-stage="intro"] [data-landing-bot-label] {
-  animation: landing-strip 290ms var(--land-in) var(--plate-enter-at, 1780ms) both;
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-agent-speech-hub] {
+  animation: landing-strip 280ms var(--land-in) 560ms both;
 }
-[data-landing-stage="intro"] [data-agent-speech-hub] {
-  animation: landing-strip 340ms var(--land-in) 2160ms both;
+[data-landing-stage="intro"] [data-landing-lineup-ready="true"] [data-landing-scenarios],
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) [data-landing-mobile-tools] {
+  animation: landing-strip 280ms var(--land-in) 640ms both;
 }
-[data-landing-stage="intro"] [data-landing-scenarios],
-[data-landing-mobile-tools] { animation: landing-strip 340ms var(--land-in) 2330ms both; }
+body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-landing-nav] {
+  animation: landing-nav 280ms var(--land-in) 610ms both;
+}
 [data-landing-hub] { margin-top: clamp(10px, 10svh, 96px); transition: margin-top 650ms var(--land-move), top 650ms var(--land-move); }
 [data-landing-stage="workbench"] [data-landing-hub] { margin-top: 0; }
 [data-landing-slogan] { display: grid; grid-template-rows: 1fr; opacity: 1; transition: opacity 200ms var(--land-out), grid-template-rows 420ms var(--land-move); }
 [data-landing-slogan] > div { min-height: 0; overflow: hidden; }
-[data-landing-stage="intro"] [data-landing-slogan] > div { animation: landing-strip 420ms var(--land-in) 2460ms both; }
+[data-landing-stage="intro"]:has([data-landing-lineup-ready="true"]) [data-landing-slogan] > div { animation: landing-strip 330ms var(--land-in) 730ms both; }
 [data-landing-stage="workbench"] [data-landing-slogan] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
 [data-landing-canvas] { opacity: 1; transition: opacity 450ms var(--land-in); }
 [data-landing-stage="intro"] [data-landing-canvas] { opacity: 0; }

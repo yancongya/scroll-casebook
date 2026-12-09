@@ -46,32 +46,47 @@ export function AgentPipelineBar({
   onDispatchPrompt,
   onClearStatus,
 }: AgentPipelineBarProps) {
-  const totalBots = AGENT_ADAPTERS.length;
-  const [introCount, setIntroCount] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? totalBots : 0
+  const [lineupReady, setLineupReady] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
   useEffect(() => {
     if (!introActive) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let timers: number[] = [];
+    let earliest = 0;
+    let deadline = 0;
+    let sequence = 0;
     const play = () => {
-      timers.forEach(window.clearTimeout);
-      setIntroCount(motion.matches ? totalBots : 0);
-      if (!motion.matches) {
-        timers = AGENT_ADAPTERS.map((_, i) => window.setTimeout(() => setIntroCount(i + 1), 70 + i * 345));
-      }
+      const run = ++sequence;
+      window.clearTimeout(earliest);
+      window.clearTimeout(deadline);
+      setLineupReady(motion.matches);
+      if (motion.matches) return;
+      let minimumHeld = false;
+      let assetsReady = false;
+      const reveal = () => {
+        if (run === sequence && minimumHeld && assetsReady) {
+          window.clearTimeout(deadline);
+          setLineupReady(true);
+        }
+      };
+      // Character art is inline SVG. Fonts can finish in the background; never
+      // let a slow or blocked network request hold the rest of the entrance.
+      earliest = window.setTimeout(() => { minimumHeld = true; reveal(); }, 360);
+      deadline = window.setTimeout(() => { if (run === sequence) setLineupReady(true); }, 740);
+      Promise.resolve(document.fonts?.ready).then(() => { assetsReady = true; reveal(); });
     };
     play();
     motion.addEventListener('change', play);
     return () => {
-      timers.forEach(window.clearTimeout);
+      sequence += 1;
+      window.clearTimeout(earliest);
+      window.clearTimeout(deadline);
       motion.removeEventListener('change', play);
     };
-  }, [introActive, totalBots]);
+  }, [introActive]);
 
-  const visibleCount = introActive ? introCount : totalBots;
-  const groupScale = [1.82, 1.54, 1.30, 1.14, 1][Math.max(0, visibleCount - 1)] ?? 1;
+  const showLineup = !introActive || lineupReady;
   const activeIndex = Math.max(
     0,
     AGENT_ADAPTERS.findIndex((a) => a.id === agentId)
@@ -108,6 +123,7 @@ export function AgentPipelineBar({
   return (
     <section
       data-agent-bar
+      data-landing-lineup-ready={showLineup}
       aria-label={lang === 'zh' ? 'Agent 角色驱动舞台' : 'Agent Character Stage'}
       className="relative flex flex-col items-center bg-transparent"
     >
@@ -124,13 +140,11 @@ export function AgentPipelineBar({
             <div
               key={ag.id}
               data-landing-bot
-              data-landing-entered={i < visibleCount}
-              inert={i >= visibleCount}
+              data-landing-lead={i === 0 ? '' : undefined}
+              inert={!showLineup && i > 0}
               style={{
-                // With five equal slots, each absent Bot shifts the visible row by half a slot.
-                '--lineup-shift': introActive ? ((totalBots - visibleCount) * 50) + '%' : '0%',
-                '--lineup-scale': groupScale,
-                '--plate-enter-at': (1780 + i * 65) + 'ms',
+                '--wing-delay': Math.max(0, i - 1) * 72 + 'ms',
+                '--plate-delay': (390 + i * 38) + 'ms',
               } as CSSProperties}
               className="flex w-full min-w-0 flex-col items-center"
             >
@@ -149,7 +163,7 @@ export function AgentPipelineBar({
               {/* Hand-drawn Character Mascot Figure */}
               <div data-landing-bob><div data-landing-figure><AgentCharacterSvg
                 agentId={ag.id}
-                selected={selected}
+                selected={selected && showLineup}
                 phase={taskPhase}
                 customName={ag.id === 'custom' ? customAgentName : undefined}
               /></div></div>
