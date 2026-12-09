@@ -794,7 +794,7 @@ export function WorkbenchHero({
       className="drafting-paper relative flex flex-col gap-4 px-4 py-4 sm:px-6 lg:block lg:overflow-hidden"
     >
       {/* Full-bleed Procedural p5.js Mechanical Drafting Layer */}
-      <div data-landing-canvas aria-hidden="true"><SketchCanvasStage
+      <div data-landing-canvas aria-hidden="true">{workbenchOpen && <SketchCanvasStage
         activePlugins={activePlugins}
         isRunning={isRunning}
         speedMode={speedMode}
@@ -807,7 +807,7 @@ export function WorkbenchHero({
           color: activeAdapter.color,
         }}
         containerRef={stageContainerRef}
-      /></div>
+      />}</div>
 
       {/* Mobile / Tablet Compact Header & Controls (placed above Agent bar so vertical conduit stays clear) */}
       <div data-landing-mobile-tools className="relative z-20 flex flex-col gap-2 lg:hidden">
@@ -876,6 +876,8 @@ export function WorkbenchHero({
       {/* TOP HUB: Agnostic CLI / Cloud Agent Character Stage */}
       <div ref={landingHubRef} data-landing-hub className="relative z-20 lg:absolute lg:left-1/2 lg:w-[700px] xl:w-[760px] lg:-translate-x-1/2">
         <AgentPipelineBar
+          key={resetSignal}
+          introActive={!workbenchOpen}
           lang={lang}
           agentId={agentId}
           customAgentName={customAgentName}

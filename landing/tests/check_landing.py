@@ -15,21 +15,39 @@ def check_center(stage, hub, scaffold, width):
     else:
         assert b['y'] >= a['y'] + a['height'], (c,a,b)
 
-def check_entrance(page):
-    result = page.locator("[data-landing-bot]").evaluate_all("""bots => {
-        const animations = bots.map(bot => bot.getAnimations().find(a => a.animationName === 'landing-bot'));
-        const timings = animations.map(a => a.effect.getTiming());
-        const counts = timings.map((timing, i) => {
-          const checkpoint = timing.delay + timing.duration - 1;
-          animations.forEach(a => { a.pause(); a.currentTime = checkpoint; });
-          return bots.filter(bot => Number(getComputedStyle(bot).opacity) > .99).length;
-        });
-        animations.forEach(a => a.play());
-        return {counts, timings};
-    }""")
-    assert result['counts']==[1,2,3,4,5],result
-    for a,b in zip(result['timings'],result['timings'][1:]):
-        assert a['delay'] + a['duration'] < b['delay'], result
+def check_entrance(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 810}, reduced_motion="no-preference")
+    page.clock.install()
+    page.clock.pause_at(page.evaluate("Date.now()") + 15)
+    page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+    page.goto(base, wait_until="domcontentloaded")
+    expect(page.locator("[data-landing-bot]")).to_have_count(5)
+    assert page.locator('[data-landing-entered="true"]').count() == 0
+    lineup = page.locator("[data-landing-lineup]")
+    widths = []
+    for n in range(1, 6):
+        page.clock.run_for(85 if n == 1 else 345)
+        expect(page.locator('[data-landing-entered="true"]')).to_have_count(n)
+        metrics = lineup.evaluate("""el => {
+            void el.offsetWidth;
+            for (const a of el.getAnimations({subtree: true})) a.finish();
+            const rect = el.getBoundingClientRect();
+            const bots = [...el.querySelectorAll('[data-landing-entered="true"] [data-landing-figure]')]
+               .map(bot => bot.getBoundingClientRect());
+            return {
+              x: rect.x + rect.width / 2,
+              bots: bots.map(b => ({x: b.x + b.width/2, y: b.y + b.height/2, width: b.width})),
+            };
+        }""")
+        bots = metrics['bots']
+        center = (bots[0]['x'] + bots[-1]['x']) / 2
+        assert abs(center - metrics['x']) <= 1.5, (width,n,metrics)
+        assert max(b['y'] for b in bots)-min(b['y'] for b in bots) <= 1, (width,n,metrics)
+        widths.append(bots[0]['width'])
+    assert all(a>b for a,b in zip(widths,widths[1:])),widths
+    assert widths[0] > widths[-1]*1.75,widths
+    print(f"{width}px: 1→5 centered; Bot width {widths[0]:.0f}→{widths[-1]:.0f}px",flush=True)
+    page.close()
 
 def check(browser, width, height, reduced=False):
     page = browser.new_page(viewport={"width":width,"height":height},
@@ -50,7 +68,6 @@ def check(browser, width, height, reduced=False):
     expect(scaffold).to_be_hidden()
     expect(page.locator("[data-agent-scenario]").nth(1)).to_be_disabled()
     if not reduced:
-        check_entrance(page)
         page.wait_for_timeout(3010)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     t0 = hub.bounding_box()["y"]
@@ -102,6 +119,8 @@ def reset_check(browser):
 if __name__=="__main__":
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--no-sandbox"])
+        check_entrance(browser,1440)
+        check_entrance(browser,390)
         check(browser,1440,900)
         check(browser,390,844)
         check(browser,1024,640)

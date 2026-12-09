@@ -1,4 +1,4 @@
-import { CSSProperties, FormEvent } from 'react';
+import { CSSProperties, FormEvent, useEffect, useState } from 'react';
 import { CheckCircle2, Download, Loader2, Play, RotateCcw, Terminal } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import {
@@ -18,6 +18,7 @@ interface AgentPipelineBarProps {
   promptText: string;
   taskPhase: AgentTaskPhase;
   installReady: boolean;
+  introActive: boolean;
   statusMessage: string;
   compiledCli: string;
   onSelectAgent: (id: AgentId) => void;
@@ -35,6 +36,7 @@ export function AgentPipelineBar({
   promptText,
   taskPhase,
   installReady,
+  introActive,
   statusMessage,
   compiledCli,
   onSelectAgent,
@@ -44,6 +46,32 @@ export function AgentPipelineBar({
   onDispatchPrompt,
   onClearStatus,
 }: AgentPipelineBarProps) {
+  const totalBots = AGENT_ADAPTERS.length;
+  const [introCount, setIntroCount] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? totalBots : 0
+  );
+
+  useEffect(() => {
+    if (!introActive) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timers: number[] = [];
+    const play = () => {
+      timers.forEach(window.clearTimeout);
+      setIntroCount(motion.matches ? totalBots : 0);
+      if (!motion.matches) {
+        timers = AGENT_ADAPTERS.map((_, i) => window.setTimeout(() => setIntroCount(i + 1), 70 + i * 345));
+      }
+    };
+    play();
+    motion.addEventListener('change', play);
+    return () => {
+      timers.forEach(window.clearTimeout);
+      motion.removeEventListener('change', play);
+    };
+  }, [introActive, totalBots]);
+
+  const visibleCount = introActive ? introCount : totalBots;
+  const groupScale = [1.82, 1.54, 1.30, 1.14, 1][Math.max(0, visibleCount - 1)] ?? 1;
   const activeIndex = Math.max(
     0,
     AGENT_ADAPTERS.findIndex((a) => a.id === agentId)
@@ -86,13 +114,26 @@ export function AgentPipelineBar({
       {/* Open-Paper Character Lineup (No enclosing panel card!) */}
       <div
         role="group"
+        data-landing-lineup
         aria-label={lang === 'zh' ? '选择任意 CLI 或云端 Agent 角色' : 'Select CLI or Cloud Agent Character'}
         className="grid w-full grid-cols-3 sm:grid-cols-5 items-end justify-items-center gap-1 sm:gap-2 pb-1.5 border-b border-dashed border-[#1C1B18]/25"
       >
         {AGENT_ADAPTERS.map((ag, i) => {
           const selected = agentId === ag.id;
           return (
-            <div key={ag.id} data-landing-bot style={{ '--bot-enter-at': (70 + i * 345) + 'ms', '--plate-enter-at': (1780 + i * 65) + 'ms' } as CSSProperties} className="flex min-w-0 flex-col items-center">
+            <div
+              key={ag.id}
+              data-landing-bot
+              data-landing-entered={i < visibleCount}
+              inert={i >= visibleCount}
+              style={{
+                // With five equal slots, each absent Bot shifts the visible row by half a slot.
+                '--lineup-shift': introActive ? ((totalBots - visibleCount) * 50) + '%' : '0%',
+                '--lineup-scale': groupScale,
+                '--plate-enter-at': (1780 + i * 65) + 'ms',
+              } as CSSProperties}
+              className="flex w-full min-w-0 flex-col items-center"
+            >
             <button
               type="button"
               data-agent-option={ag.id}
@@ -106,12 +147,12 @@ export function AgentPipelineBar({
               }`}
             >
               {/* Hand-drawn Character Mascot Figure */}
-              <AgentCharacterSvg
+              <div data-landing-bob><div data-landing-figure><AgentCharacterSvg
                 agentId={ag.id}
                 selected={selected}
                 phase={taskPhase}
                 customName={ag.id === 'custom' ? customAgentName : undefined}
-              />
+              /></div></div>
 
               <div data-landing-bot-label className="mt-0.5 flex min-w-0 flex-col items-center rounded-sm bg-[#FFFDF8]/85 px-1.5 py-0.5">
               <span

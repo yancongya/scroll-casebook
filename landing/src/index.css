@@ -122,8 +122,27 @@
 }
 [data-landing-nav] { animation: landing-nav 380ms var(--land-in) 2240ms both; }
 [data-landing-stage] { min-height: calc(100svh - 52px); }
+[data-landing-stage="intro"] [data-landing-lineup] { column-gap: 0; align-items: start; }
+[data-landing-stage="intro"] [data-agent-option] {
+  /* Keep the SVGs on one centerline, independent of selected state and label height. */
+  translate: none;
+  scale: none;
+}
 [data-landing-stage="intro"] [data-landing-bot] {
-  animation: landing-bot 315ms var(--land-in) var(--bot-enter-at, 70ms) both;
+  transform: translateX(var(--lineup-shift, 0%));
+  transition: transform 300ms var(--land-move);
+}
+[data-landing-stage="intro"] [data-landing-bot][data-landing-entered="false"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+[data-landing-stage="intro"] [data-landing-bot][data-landing-entered="true"] [data-landing-bob] {
+  animation: landing-bot 315ms var(--land-in) both;
+}
+[data-landing-stage="intro"] [data-landing-figure] {
+  transform-origin: 50% 50%;
+  transform: scale(var(--lineup-scale,1));
+  transition: transform 300ms var(--land-move);
 }
 [data-landing-stage="intro"] [data-landing-bot-label] {
   animation: landing-strip 290ms var(--land-in) var(--plate-enter-at, 1780ms) both;
@@ -153,8 +172,8 @@
   [data-landing-slogan] { top: clamp(306px, calc(26% + 218px), 500px); }
 }
 @keyframes landing-bot {
-  from { opacity: 0; transform: translateY(48px) scale(1.27); }
-  72% { opacity: 1; transform: translateY(-3px) scale(.98); }
+  from { opacity: 0; transform: translateY(38px) scale(.86); }
+  72% { opacity: 1; transform: translateY(-3px) scale(1.02); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes landing-strip {
