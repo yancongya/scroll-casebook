@@ -355,13 +355,13 @@ export function ScallionDuckStage({
         </defs>
 
         {/* Background Blueprint Construction Guides */}
-        <g opacity="0.2" stroke="#1C1B18" strokeWidth="1" strokeDasharray="3 4">
+        <g data-blueprint-part="axis" opacity="0.2" stroke="#1C1B18" strokeWidth="1" strokeDasharray="3 4">
           <line x1="20" y1="98" x2="460" y2="98" />
           <line x1="240" y1="12" x2="240" y2="174" />
         </g>
 
         {/* COUPLED MECHANICAL DRIVE BELTS & CHAIN LINKING DUCK DYNO ROLLERS TO GEARS */}
-        <g>
+        <g data-blueprint-part="belt">
           {/* Lower Belt Span: Under-Duck Dyno Roller Bed (204,162) <-> Center Flywheel (150,88) <-> Right Gear (368,100) */}
           <path
             d="M 104 104 L 150 88 L 368 100 L 296 161 L 204 161 Z"
@@ -401,6 +401,7 @@ export function ScallionDuckStage({
         <g>
           {/* Left Bay Sprocket (Casebook / report) — Physically Meshed with Center Flywheel! */}
           <g
+            data-blueprint-part="left-gear"
             data-gear-zone="left"
             transform={`translate(104, 104)`}
             className="cursor-pointer"
@@ -434,6 +435,7 @@ export function ScallionDuckStage({
 
           {/* Center-Left Main Flywheel (Shared Core Power Hub) — Meshes Teeth-to-Teeth with Left Gear */}
           <g
+            data-blueprint-part="center-gear"
             data-gear-zone="center"
             transform="translate(150, 88)"
             className="cursor-pointer"
@@ -477,6 +479,7 @@ export function ScallionDuckStage({
 
           {/* Right Bay Gear (Video Digest / study) — Belt-Driven & Meshes with Cron Pinion */}
           <g
+            data-blueprint-part="right-gear"
             data-gear-zone="right"
             transform="translate(368, 100)"
             className="cursor-pointer"
@@ -512,12 +515,12 @@ export function ScallionDuckStage({
         </g>
 
         {/* Cron Escapement Pinion & Right-Side Bot.dot Analog Dial */}
-        <g transform={`translate(399, 78) rotate(${gearTrain.cronPinionDeg})`} opacity="0.9">
+        <g data-blueprint-part="pinion" transform={`translate(399, 78) rotate(${gearTrain.cronPinionDeg})`} opacity="0.9">
           <path d={cronPinionPath} fill="#F4EEE1" stroke="#1C1B18" strokeWidth="1.4" />
           <circle cx="0" cy="0" r="4.5" fill="#FFFDF8" stroke="#1C1B18" strokeWidth="1.1" />
         </g>
 
-        <g transform="translate(432, 54)">
+        <g data-blueprint-part="dial" transform="translate(432, 54)">
           {isNight && <circle cx="0" cy="0" r="24" fill="#FDE8C8" opacity="0.55" />}
           <circle
             cx="0"
@@ -558,8 +561,8 @@ export function ScallionDuckStage({
         </g>
 
         {/* Under-Wheel Conveyor Track + Spinning Dyno Idler Rollers (Driven Directly by Duck Tires!) */}
-        <g>
-          <line x1="24" y1="158" x2="456" y2="158" stroke="#1C1B18" strokeWidth="1.8" />
+        <g data-blueprint-part="track">
+          <line data-blueprint-trace pathLength="1" x1="24" y1="158" x2="456" y2="158" stroke="#1C1B18" strokeWidth="1.8" />
           {/* Moving Conveyor Gear Rack Ticks */}
           <line
             x1="30"
@@ -611,6 +614,7 @@ export function ScallionDuckStage({
 
         {/* HERO MASCOT: DUAL STOP-MOTION SCALLION DUCK (Commander pre-install -> Untouched Original Tricycle post-install!) */}
         <g
+          data-blueprint-part="driver"
           data-duck-mascot="true"
           data-mascot-form={mascotForm}
           data-turbo-active={turboActive ? 'true' : 'false'}
@@ -1090,7 +1094,7 @@ export function ScallionDuckStage({
 
         {/* Speech Bubble Overlay (outside mascot hitbox & bounded clear of Cron Clock x=415) */}
         {showBubble && (
-          <g
+          <g data-blueprint-part="callout"
             transform={`translate(${duckBaseX + (duckBaseX > 230 ? -178 : 26)}, ${isTricycle ? 46 : 36})`}
             className="pointer-events-none"
           >

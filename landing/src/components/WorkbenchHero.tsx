@@ -183,6 +183,21 @@ export function WorkbenchHero({
   const [customAgentName, setCustomAgentName] = useState<string>('OpenClaw');
   const [promptText, setPromptText] = useState<string>('');
   const [workbenchOpen, setWorkbenchOpen] = useState(false);
+  const [showDraftingCanvas, setShowDraftingCanvas] = useState(false);
+  const blueprintTimelineMs = 1340;
+
+  useEffect(() => {
+    if (!workbenchOpen) {
+      setShowDraftingCanvas(false);
+      return;
+    }
+    // p5 boot can be expensive on a cold load. Start it after the SVG
+    // blueprint has finished so the internal drawing beats stay smooth.
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : blueprintTimelineMs;
+    const timer = window.setTimeout(() => setShowDraftingCanvas(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [workbenchOpen]);
+
   const [installReady, setInstallReady] = useState(false);
   const [taskPhase, setTaskPhase] = useState<AgentTaskPhase>('idle');
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -356,7 +371,7 @@ export function WorkbenchHero({
 
     playDispatchSound();
     onBumpPulse();
-    const settleMs = workbenchOpen || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 680;
+    const settleMs = workbenchOpen || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : blueprintTimelineMs;
     const installStart = settleMs + 4000;
     setWorkbenchOpen(true);
     setInstallReady(false);
@@ -794,7 +809,7 @@ export function WorkbenchHero({
       className="drafting-paper relative flex flex-col gap-4 px-4 py-4 sm:px-6 lg:block lg:overflow-hidden"
     >
       {/* Full-bleed Procedural p5.js Mechanical Drafting Layer */}
-      <div data-landing-canvas aria-hidden="true">{workbenchOpen && <SketchCanvasStage
+      <div data-landing-canvas aria-hidden="true">{workbenchOpen && showDraftingCanvas && <SketchCanvasStage
         activePlugins={activePlugins}
         isRunning={isRunning}
         speedMode={speedMode}
@@ -918,6 +933,7 @@ export function WorkbenchHero({
           ref={coreDropRef}
           data-drop-zone="skills-core"
           data-socket-hub
+          data-blueprint-shell
           onPointerDown={handleCorePointerDown}
           onPointerMove={handleCorePointerMove}
           onPointerUp={handleCorePointerUp}
@@ -932,8 +948,11 @@ export function WorkbenchHero({
               : 'border-[#1C1B18]/85 shadow-[3px_3px_0px_#1C1B18]'
           }`}
         >
+          <svg data-blueprint-outline className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <rect x=".25" y=".35" width="99.5" height="99.3" rx="2" pathLength="1" fill="none" stroke="#1C1B18" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          </svg>
           {/* Core Header Row: Shared Scaffold Title + Bot.dot Cron Clock + 2-Skill Counter */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div data-blueprint-header className="relative flex flex-wrap items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-1.5 min-w-0">
               <Cog className="h-4 w-4 text-[#D94322] shrink-0" />
               <h2 className="text-sm font-extrabold text-[#1C1B18] truncate">
@@ -977,6 +996,7 @@ export function WorkbenchHero({
           {/* Adaptive-Squeeze Mechanical Gearbox: Full-Panel by Default, Squeezes Smoothly as Rows Draw In */}
           <div
             data-mechanical-gearbox
+            data-blueprint-bay
             className={`mt-2 rounded-lg border border-dashed border-[#1C1B18]/35 bg-[#FFFDF8]/45 transition-[height] duration-300 ease-out ${
               revealedScaffoldCount === 0
                 ? 'h-[304px] sm:h-[322px]'

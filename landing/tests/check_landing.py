@@ -92,6 +92,29 @@ def check(browser, width, height, reduced=False):
     install.click()
     expect(stage).to_have_attribute("data-landing-stage","workbench")
     expect(scaffold).to_be_visible()
+    if not reduced:
+        plan = scaffold.evaluate("""el => {
+            const timing = (selector, name) => {
+                const css = getComputedStyle(el.querySelector(selector));
+                if (css.animationName !== name) throw new Error(selector + ': ' + css.animationName);
+                return {delay: Number.parseFloat(css.animationDelay)*1000};
+            };
+            const t = [
+                timing('[data-blueprint-outline] rect','blueprint-stroke'),
+                timing('[data-blueprint-header]','blueprint-unmask'),
+                timing('[data-blueprint-part="axis"]','blueprint-ink-svg'),
+                timing('[data-blueprint-part="belt"]','blueprint-ink-svg'),
+                timing('[data-blueprint-part="left-gear"]','blueprint-ink-svg'),
+                timing('[data-blueprint-part="center-gear"]','blueprint-ink-svg'),
+                timing('[data-blueprint-part="right-gear"]','blueprint-ink-svg'),
+                timing('[data-blueprint-part="driver"]','blueprint-ink-svg'),
+            ];
+            const shell = el.querySelector('[data-blueprint-shell]');
+            return { delays:t.map(row => row.delay), opacity: getComputedStyle(shell).opacity,
+                wholeFade: shell.getAnimations().some(a => a.effect.getKeyframes().some(f => 'opacity' in f)) };
+        }""")
+        assert plan['delays'] == sorted(set(plan['delays'])),plan
+        assert plan['opacity'] == '1' and not plan['wholeFade'],plan
     expect(run).to_be_disabled()
     expect(install).to_be_disabled()
     expect(page.get_by_role("status")).to_contain_text("等待启动")
@@ -104,7 +127,7 @@ def check(browser, width, height, reduced=False):
         page.screenshot(path=f"{images}/standby-{width}.png", animations="allow")
     expect(rows.first).to_be_visible(timeout=5600)
     elapsed = page.evaluate("performance.now() - window.demoStarted")
-    assert elapsed >= 4000, (width,reduced,elapsed)
+    assert elapsed >= (4000 if reduced else 5300), (width,reduced,elapsed)
     expect(rows).to_have_count(6,timeout=2900)
     expect(page.get_by_role("status")).to_contain_text("安装体检通过",timeout=2800)
     expect(run).to_be_enabled()

@@ -89,14 +89,8 @@
 }
 
 @keyframes scaffoldDrawIn {
-  0% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(-7px); }
 }
 
 @layer utilities {
@@ -178,10 +172,64 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 [data-landing-canvas] { opacity: 1; transition: opacity 450ms var(--land-in); }
 [data-landing-stage="intro"] [data-landing-canvas] { opacity: 0; }
 [data-landing-stage="intro"] [data-landing-scaffold] { display: none; }
-[data-landing-stage="workbench"] [data-landing-scaffold] > div {
-  transform-origin: 50% 12%;
-  animation: landing-scaffold 440ms var(--land-in) 220ms both;
+/* Draft the stable-size scaffold in layers. Only the SVG stroke and masks
+   move; the panel itself never scales or fades. */
+[data-landing-scaffold] { --draft-delay: 420ms; }
+[data-blueprint-outline] { visibility: hidden; }
+[data-landing-stage="workbench"] [data-blueprint-outline] {
+  animation: blueprint-outline-window 390ms steps(1,end) var(--draft-delay) both;
 }
+[data-blueprint-outline] rect {
+  stroke-dasharray: 1;
+  animation: blueprint-stroke 310ms var(--land-in) calc(var(--draft-delay) + 60ms) both;
+}
+[data-landing-stage="workbench"] [data-blueprint-shell] {
+  animation: blueprint-paper 390ms steps(1,end) var(--draft-delay) backwards;
+}
+[data-blueprint-header] {
+  animation: blueprint-unmask 285ms var(--land-in) calc(var(--draft-delay) + 235ms) backwards;
+}
+[data-blueprint-header]::after {
+  content: ''; position: absolute; pointer-events: none;
+  left: 4px; right: 4px; bottom: -4px;
+  border-bottom: 1px dashed #1c1b1838;
+  transform-origin: left; animation: blueprint-rail 310ms var(--land-in) calc(var(--draft-delay) + 210ms) both;
+}
+[data-blueprint-bay] {
+  animation: blueprint-unmask 280ms var(--land-in) calc(var(--draft-delay) + 315ms) backwards;
+}
+[data-blueprint-part] {
+  animation: blueprint-ink-svg 200ms var(--land-in) calc(var(--draft-delay) + var(--draw-start)) backwards;
+}
+[data-blueprint-part="axis"] { --draw-start: 390ms; }
+[data-blueprint-part="track"] { --draw-start: 430ms; }
+[data-blueprint-part="belt"] { --draw-start: 495ms; }
+[data-blueprint-part="left-gear"] { --draw-start: 520ms; }
+[data-blueprint-part="center-gear"] { --draw-start: 560ms; }
+[data-blueprint-part="right-gear"] { --draw-start: 600ms; }
+[data-blueprint-part="pinion"] { --draw-start: 630ms; }
+[data-blueprint-part="dial"] { --draw-start: 660ms; }
+[data-blueprint-part="driver"] { --draw-start: 690ms; }
+[data-blueprint-part="callout"] { --draw-start: 720ms; }
+
+[data-blueprint-trace] {
+  stroke-dasharray: 1;
+  animation: blueprint-stroke 245ms var(--land-in) calc(var(--draft-delay) + 430ms) backwards;
+}
+@keyframes blueprint-ink-svg {
+  from { clip-path: inset(0 100% 0 0) fill-box; }
+  to { clip-path: inset(-6px) fill-box; }
+}
+
+@keyframes blueprint-paper {
+  from { border-color: transparent; box-shadow: none; background-color: transparent; }
+  to {}
+}
+@keyframes blueprint-outline-window { from { visibility: visible; } to { visibility: hidden; } }
+@keyframes blueprint-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes blueprint-unmask { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-6px); } }
+@keyframes blueprint-rail { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
 @media (min-width: 1024px) {
   [data-landing-stage] { height: max(690px, calc(100svh - 52px), var(--landing-min-canvas, 0px)); }
   [data-landing-hub] { margin-top: 0; top: 8px; }
@@ -201,12 +249,8 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
   from { opacity: 0; transform: translateY(-12px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes landing-scaffold {
-  from { opacity: 0; scale: .86 .68; translate: 0 20px; }
-  to { opacity: 1; scale: 1; translate: 0 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  [data-landing-nav], [data-landing-stage] *, [data-landing-stage="workbench"] [data-landing-scaffold] > div {
+  [data-landing-nav], [data-landing-stage] *, [data-blueprint-header]::after {
     animation: none !important;
     transition: none !important;
   }
