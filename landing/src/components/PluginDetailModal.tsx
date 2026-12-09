@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Plug, X } from 'lucide-react';
 import {
   DeliveryFormat,
@@ -13,6 +13,7 @@ import {
   VideoPreset,
 } from '../data/casebookData';
 import { getCopy } from '../data/i18n';
+import { PluginFeatureHero } from './PluginArtwork';
 
 interface PluginDetailModalProps {
   pluginId: PluginId | null;
@@ -53,14 +54,36 @@ export function PluginDetailModal({
   const [bundleTab, setBundleTab] = useState<DeliveryFormat>('png');
   const [sampleIdx, setSampleIdx] = useState<number>(0);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const closeAction = useRef(onClose);
+  closeAction.current = onClose;
+
   useEffect(() => {
     if (!pluginId) return;
+    const returnFocus = document.activeElement;
+    closeRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeAction.current();
+      if (e.key !== 'Tab') return;
+      const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"]'
+      ) ?? []).filter(el => el.getClientRects().length > 0);
+      if (!controls.length) return;
+      if (e.shiftKey && document.activeElement === controls[0]) {
+        e.preventDefault();
+        controls.at(-1)?.focus();
+      } else if (!e.shiftKey && document.activeElement === controls.at(-1)) {
+        e.preventDefault();
+        controls[0].focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pluginId, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (returnFocus instanceof HTMLElement) returnFocus.focus({ preventScroll: true });
+    };
+  }, [pluginId]);
 
   if (!pluginId) return null;
 
@@ -109,6 +132,8 @@ export function PluginDetailModal({
       }}
     >
       <div
+        ref={dialogRef}
+        data-plugin-dialog={pluginId}
         role="dialog"
         aria-modal="true"
         aria-label={modalTitle}
@@ -147,6 +172,7 @@ export function PluginDetailModal({
 
             <button
               type="button"
+              ref={closeRef}
               onClick={onClose}
               aria-label={lang === 'zh' ? '关闭弹窗' : 'Close dialog'}
               className="ink-box-interactive rounded-md bg-[#FFFDF8] p-1.5 text-[#1C1B18] cursor-pointer"
@@ -155,6 +181,8 @@ export function PluginDetailModal({
             </button>
           </div>
         </div>
+
+        <PluginFeatureHero id={pluginId} lang={lang} />
 
         {/* CASEBOOK MODAL CONTENT */}
         {pluginId === 'casebook' && (
@@ -362,11 +390,13 @@ export function PluginDetailModal({
         {pluginId === 'video-digest' && (
           <div className="mt-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-bold text-[#235789]">
-                  BV1xK4y1Z7qA · 视频摘要引擎
-                </span>
-              </div>
+              <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 font-mono text-xs font-bold text-[#235789]">
+                {lang === 'zh' ? '合成样例' : 'Synthetic sample'}
+                <select value={sampleIdx} onChange={e => setSampleIdx(Number(e.target.value))}
+                  className="min-w-0 max-w-full rounded border border-[#235789]/35 bg-[#FFFDF8] px-2 py-1 text-xs">
+                  {VIDEO_SAMPLES.map((v,i) => <option key={v.bvid} value={i}>{lang === 'zh' ? v.titleZh : v.titleEn}</option>)}
+                </select>
+              </label>
 
               <div className="flex items-center gap-1 rounded-md border border-[#1C1B18]/25 bg-[#F4EEE1] p-0.5">
                 {(['timeline', 'deep-read', 'mindmap'] as VideoPreset[]).map((preset) => (
@@ -388,14 +418,14 @@ export function PluginDetailModal({
 
             <div className="rounded-lg border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] p-4">
               <div className="text-xs font-mono text-[#5A554C]">
-                {sample.bvid} · {sample.author} · {sample.duration}
+                {lang === 'zh' ? '示例片源' : 'Demo footage'} · {sample.duration}
               </div>
               <h3 className="mt-1 text-base font-bold text-[#1C1B18]">
                 {lang === 'zh' ? sample.titleZh : sample.titleEn}
               </h3>
 
               {videoPreset === 'timeline' && (
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="study-timeline mt-4 grid grid-cols-1 gap-2">
                   {sample.timeline.map((item) => (
                     <div
                       key={item.time}
@@ -457,8 +487,8 @@ export function PluginDetailModal({
             </div>
             <div className="rounded-lg border border-dashed border-[#1C1B18]/25 bg-[#F4EEE1]/80 px-3.5 py-2 text-[11px] text-[#5A554C]">
               {lang === 'zh'
-                ? '底层调用共有脚手架：优先复用 bili-cli 官方字幕轨，缺失时降级至 faster-whisper int8 本地 ASR + ffmpeg 关键帧 / tesseract OCR 联合提取证据。'
-                : 'Shared host scaffolding: uses bili-cli captions first, falling back to local faster-whisper int8 ASR + ffmpeg keyframes & tesseract OCR.'}
+                ? '实跑时优先用可获取的原片字幕；缺字幕时可接本地听写，再按需用 FFmpeg 截图、OCR 读界面。弹窗是合成演示，不会下载或分析视频。'
+                : 'The live CLI prefers available source captions and can use local ASR, FFmpeg keyframes and OCR. This synthetic demo does not download or analyze a video.'}
             </div>
           </div>
         )}

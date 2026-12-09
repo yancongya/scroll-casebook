@@ -54,6 +54,7 @@ import {
   getAgentAdapter,
 } from '../utils/agentPipeline';
 import { AgentPipelineBar } from './AgentPipelineBar';
+import { moveScout, PluginCardPreview, resetScout } from './PluginArtwork';
 import { ScallionDuckStage } from './ScallionDuckStage';
 import { DragVisualState, SketchCanvasStage } from './SketchCanvasStage';
 
@@ -1237,6 +1238,8 @@ export function WorkbenchHero({
       {installedPlugins.includes('casebook') && (
       <article
         data-socket-plugin="casebook"
+        onPointerMoveCapture={moveScout}
+        onPointerLeave={resetScout}
         style={
           isDesktop
             ? spawningPlugin === 'casebook'
@@ -1334,6 +1337,8 @@ export function WorkbenchHero({
         <p className="mt-1 text-[11px] leading-snug text-[#5A554C]">
           {t.colPlugins.casebookDesc}
         </p>
+
+        <PluginCardPreview id="casebook" lang={lang} />
 
         {/* Tucked Casebook Period Presets */}
         <div className="mt-2 flex items-center justify-between border-t border-dashed border-[#1C1B18]/18 pt-1.5">
@@ -1469,6 +1474,8 @@ export function WorkbenchHero({
         </div>
 
         <p className="mt-1 text-[11px] leading-snug text-[#5A554C]">{t.colPlugins.videoDesc}</p>
+
+        <PluginCardPreview id="video-digest" lang={lang} />
 
         {/* Tucked Video Presets */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-dashed border-[#1C1B18]/18 pt-1.5">
