@@ -1,6 +1,7 @@
 """Editorial daily layout: illustrated cover above, varied data panels below."""
 from datetime import datetime
 from bili_daily_charts import run_segments, category_slices
+from draw_panel_illustrations import paste
 
 NAVY="#243455"; BLUE="#284FD0"; PINK="#BA4279"; PURPLE="#6852B9"
 MINT="#137565"; MUTED="#546482"; PAPER="#FFFAEE"; BG="#E8F0FF"
@@ -8,7 +9,7 @@ ICE="#E2ECFF"; PEA="#F7E4EE"; LILAC="#EBE5FC"; CREAM="#FEF0C8"; SEA="#DFF3EA"
 DARK="#2144B3"; WHITE="#FFFFFF"
 CHAPTER=[(ICE,BLUE),(PEA,PINK),(LILAC,PURPLE),(SEA,MINT)]
 
-def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
+def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None,raster=None,Ink=None):
     if region:region(730,"当日观看手账","dates")
     e=model["agent_evidence"]; daily=model["daily_focus"]; charts=model["charts"]
     checkin=model.get("daily_checkin") or {}; data=charts["timeline"]
@@ -20,6 +21,11 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
     hmax=max((v["count"] or 0 for v in data),default=0)
     top=e["category_leaders"]; found=[v["label"] for v in data if hmax and v["count"]==hmax]
     X0=58; W=984
+    def video_title(x,a,text,size,bold=False):
+        if Ink:Ink(x,a,text,size,bold,whole=True)
+        else:T(x,a,text,size,NAVY,bold)
+    def artwork(kind,x,a,width,opacity,clip,angle=0):
+        if raster is not None:paste(raster,kind,(x,a),width,opacity,clip,angle)
     def dots(x,y,x2,color,pitch=12):
         for k in range(x,x2,pitch):line(k,y,min(k+5,x2),y,color,2)
     def badge(x,y,word,width,bg,fg=PAPER):
@@ -99,6 +105,7 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
     sparkle(839,y+83,10,"#AFBFF0");sparkle(871,y+82,6,"#BADEF2")
     T(93,y+84,"横轴是两小时档的起点，纵轴是历史记录条数。",19,MUTED)
     rr(93,y+120,910,194,"#E9EFFF",16)
+    artwork("tape",650,y+56,385,.20,(520,y+119,1001,y+313),-8)
     base=y+279; X=lambda n:126+76*n; Y=lambda n:base-round(n/max(hmax,1)*103)
     for height in (0,34,69,103):line(116,base-height,982,base-height,"#C7D5F7")
     for j,v in enumerate(data):
@@ -135,17 +142,17 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
     base=(527 if stations or series_by_range else 474) if picks else 222
     if picks and scene_notes:base-=51
     sizes=[81+28*max(0,len(wrap(v["reason"],19,856))-1) for v in reviewed]
-    h=base+(138+sum(sizes) if reviewed or deepest else 0)
+    h=base+59+(138+sum(sizes) if reviewed or deepest else 0)
     ticket(X0,y,W,h,"#FFF8E6","#CAD6F0","#E1D2B3","#F3E1B9")
-    title(91,y+27,"02","今天在 B 站逛了哪几站？",PURPLE,"THE VIEWING ROUTE")
+    title(91,y+27,"02","今天各时段看了什么？",PURPLE,"THE VIEWING ROUTE")
     tape(820,y-13,106,23,"#FBE7AF","#F3D58E")
-    orbit_mark(884,y+94,32,"#D7B474",19);sparkle(925,y+90,7,"#DAAF62")
-    T(93,y+84,"看主题怎么换；下方还挑了几条适合回看的内容。" if scene_notes else
+    artwork("map",795,y+55,245,.84,(744,y+57,1040,y+186),-5)
+    T(93,y+84,"按时段归纳看过的题材和系列，不推测转场动机。卡片宽度不表示观看时长。" if scene_notes else
       "从左到右看记录较多的时段。卡片宽度不表示时长。",19,MUTED)
     if picks:
         a=112; span=875
         xx=lambda h:a+span*h/24
-        by=y+153
+        by=y+212
         rail_end=xx(display_hour)
         line(a,by,987,by,"#D7D6E9",5)
         line(a,by,rail_end,by,"#A8AAD1",5)
@@ -161,7 +168,7 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
         d.polygon([(987,by-6),(998,by),(987,by+6)],fill="#959CBB")
         cols=len(picks); pad=11; card_w=min(264,(914-(cols-1)*pad)//cols)
         margin=93 if cols==4 else 93+(914-(card_w*cols+(cols-1)*pad))//2
-        strip=y+205
+        strip=y+264
         for j,p0 in enumerate(picks):
             sx=margin+j*(card_w+pad); mid=sx+card_w/2
             tint,accent=CHAPTER[j]
@@ -171,11 +178,11 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
             d.ellipse((mid-13,strip-13,mid+13,strip+13),fill=accent,outline=PAPER,width=2)
             T(mid,strip-8,str(j+1),14,WHITE,True,"mt")
             line(mid,strip+13,mid,strip+26,"#B4AACD",2)
-            whimsical=bool(stations or series_by_range)
+            whimsical=bool(scene_notes or series_by_range)
             rr(sx,strip+26,card_w,208 if scene_notes else 264 if whimsical else 213,tint,12)
             sparkle(sx+card_w-16,strip+36,6,"#ADB3CE")
             stop=p0["range"]
-            headline=stations.get(stop) or "时段 "+stop[:5]
+            headline=(stations.get(stop) if scene_notes.get(stop) else None) or "时段 "+stop[:5]
             if whimsical:
                 T(sx+12,strip+39,fit(headline,21,card_w-22,True),21,accent,True)
                 T(sx+12,strip+72,stop,16,NAVY,True)
@@ -200,14 +207,14 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
                 badge(sx+12,strip+(196 if scene_notes else 249),f"同系列 ×{one['count']}  ·  标题识别",min(card_w-23,178),PAPER,accent)
     else:T(93,y+130,"本次没有可展示的时间片段。",21,MUTED)
     if reviewed or deepest:
-        yy=y+base
+        yy=y+base+59
         dots(94,yy,1005,"#DBCBAC")
         badge(94,yy+16,"回看精选",105,PURPLE)
         T(217,yy+21,"每条说清为什么值得回去看。",18,MUTED)
         zz=yy+57
         for v,rh in zip(reviewed,sizes):
             rr(95,zz,908,rh-8,"#FFF2D7",10)
-            T(110,zz+8,fit(v["display_title"],20,521,True),20,NAVY,True)
+            video_title(110,zz+8,fit(v["display_title"],20,521,True),20,True)
             T(985,zz+10,fit(position_line(v),17,358),17,PURPLE,True,"rt")
             multi(110,zz+38,v["reason"],19,856,NAVY,step=28)
             zz+=rh
@@ -226,6 +233,7 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
     sparkle(356,y+140,10,"#C3A6EB");sparkle(365,y+161,5,"#C3A6EB")
     T(93,y+79,f"{e['top_tags_labelled']} / {count} 条有平台标签。标题词另列，不代替分区。",19,MUTED)
     rr(93,y+112,290,231,"#E8DFFF",18)
+    artwork("desk",78,y+103,944,.29,(84,y+107,1011,y+351))
     cx=117;cy=y+121;side=210
     if slices:
         a=-90
@@ -263,23 +271,24 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
         row_h=[87+27*max(0,len(wrap(v["reason"],19,856))-1) for v in posts]
         h=172+sum(row_h)+(20+34*len(wrap(expl,20,880)) if expl else 0)
     else:h=175+max(1,(len(posts)+1)//2)*94
+    h+=59
     ticket(X0,y,W,h,"#EDF8F2","#C6D9E4","#BBDDD0","#D6EDDF")
     title(91,y+24,"04","关注更新｜我会先点开这几条" if radar_picks else "关注 UP 今天发了什么？",MINT,"FOLLOWING / NEW POSTS")
     tape(835,y-12,119,22,"#D8EFE3","#BFE3D1")
-    postmark(942,y+84,"#88B49F")
+    artwork("pocket",831,y+48,211,.86,(818,y+52,1041,y+170),-4)
     stamp=radar.get("observed_at")
     subtitle=(f"核实 {radar['count']} 条当日投稿，"+(f"按相关度挑 {len(posts)} 条。" if radar_picks else
               f"列出最新 {len(posts)} 条。")+(f" 截至 {datetime.fromisoformat(stamp):%H:%M}。" if stamp else "")
               if radar.get("state")=="sample" else "这次没取得可核实的投稿，不能说没有更新。")
     T(93,y+80,fit(subtitle,19,813),19,MUTED)
     if radar_picks:
-        zz=y+117
+        zz=y+176
         if expl:zz=multi(94,zz,expl,20,877,MUTED,step=34)+12
         for i,(post,rh) in enumerate(zip(posts,row_h)):
             shade,ink=("#D7F0E6",MINT) if i%2==0 else ("#E2EBFC",BLUE)
             rr(94,zz,909,rh-9,shade,12)
             badge(109,zz+9,post["time"],66,ink)
-            T(188,zz+11,fit(post["display_title"],20,533,True),20,NAVY,True)
+            video_title(188,zz+11,fit(post["display_title"],20,533,True),20,True)
             by=post.get("author") or ""
             if post.get("duration"):by+=f" · 片长 {mmss(post['duration'])}"
             T(985,zz+12,fit(by,16,277),16,ink,True,"rt")
@@ -287,37 +296,48 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None):
             zz+=rh
     else:
         for i,post in enumerate(posts):
-            x=93+i%2*462; yy=y+112+(i//2)*94; tint="#D7F0E6" if i%2==0 else "#E1EAFB"; accent=MINT if i%2==0 else BLUE
+            x=93+i%2*462; yy=y+171+(i//2)*94; tint="#D7F0E6" if i%2==0 else "#E1EAFB"; accent=MINT if i%2==0 else BLUE
             rr(x,yy,444,82,tint,11); badge(x+11,yy+10,post["time"],67,accent)
             dots(x+87,yy+15,x+431,"#AAC7C6")
-            T(x+11,yy+46,fit(post["title"],17,423,True),17,NAVY,True)
+            video_title(x+11,yy+46,fit(post["title"],17,423,True),17,True)
             T(x+84,yy+17,fit(post["author"],15,310),15,MUTED)
             if post["seen_in_today_history"]:T(x+431,yy+17,"今日已留痕",15,MINT,True,"rt")
-        if not posts:T(93,y+129,"本次暂无可列出的投稿条目。",21,MUTED)
+        if not posts:
+            status=("已核实的动态中没有当日视频投稿。" if radar.get("state")=="sample" and radar.get("crossed_start") else "未取得足够动态，不能判断当天有没有投稿。")
+            T(93,y+188,status,21,MUTED)
     T(93,y+h-38,"账号合集、追番及订阅更新，本次未取得可核实数据。",17,MUTED)
     y+=h+42
 
-    # Receipt stubs for snapshot figures; visually and semantically split.
-    op=e["operations"];more=checkin.get("operations") or {};diff=more.get("diff");entries=more.get("favorite_entries")
-    h=355 if more.get("queue_snapshot_complete") else 328;ticket(X0,y,W,h,"#FFF4F2","#D4D8EF","#EDCCCE","#F6DADF")
+    # Render operational evidence, not inventory totals; the receipt below lists real changes.
+    ops_source=(model.get("source_status") or {}).get("activity") or {}
+    rows={v["kind"]:v for v in (model.get("period_extra") or {}).get("activity_changes",[])}
+    h=308;ticket(X0,y,W,h,"#FFF4F2","#D4D8EF","#EDCCCE","#F6DADF")
     title(91,y+24,"05","今天的操作记录",PINK,"ACTIVITY RECEIPT")
     tape(221,y-10,108,22,"#F5DDE5","#ECBCCF")
     sparkle(919,y+79,10,"#DB95AE");sparkle(944,y+83,6,"#DCA6B7")
-    T(93,y+83,fit(section_notes.get("operations") or "只汇报已核实的快照。统计数字不是今天的新增。",19,817),19,MUTED)
-    for x,label,n,desc,tint,acc in [
-        (93,"收藏夹",op["favorite_folders"],f"{entries} 项合计，未跨夹去重" if entries is not None else "没有可比期初清单",PEA,PINK),
-        (550,"稍后再看",op["queue"],"已逐页核对并保存基线" if more.get("queue_snapshot_complete") else "未取得完整的可比清单",ICE,BLUE)]:
-        rr(x,y+120,440,101,tint,13);T(x+16,y+132,label,17,acc,True)
-        T(x+17,y+159,str(n) if type(n) is int else "暂无",36,acc,True)
-        T(x+424,y+166,fit(desc,17,280),17,NAVY,False,"rt")
+    acquisition="只列有证据的变化；读取失败或缺期初清单不算零操作。"
+    T(93,y+83,fit(section_notes.get("operations") or acquisition,19,817),19,MUTED)
+    from bili_activity_diff import summary
+    for x,kind,label,tint,acc in [(93,"favorites","收藏",PEA,PINK),(550,"queue","稍后再看",ICE,BLUE)]:
+        state=ops_source.get(kind)
+        if row:=rows.get(kind):
+            value=summary(row)
+            desc=("已核实覆盖的收藏记录" if kind=="favorites" and not row.get("partial") else
+                  "仅核实部分收藏" if kind=="favorites" else "按清单实际采集时间比较，见明细")
+        elif state in ("verified","comparable"):
+            value="已核对"
+            desc="未发现可核实的新增" if kind=="favorites" else "两份清单无变化"
+        elif state in ("sample","snapshot"):
+            value="部分覆盖" if kind=="favorites" else "缺期初清单"
+            desc="未扫完收藏夹，不能判断全天" if kind=="favorites" else "已存完整快照，下期可作对照"
+        else:
+            value="采集未完成"
+            desc="暂不能判断新增或移出"
+        rr(x,y+120,440,101,tint,13);T(x+16,y+131,label,17,acc,True)
+        T(x+17,y+152,fit(value,24,405),24,acc,True)
+        T(x+17,y+188,fit(desc,16,404),16,NAVY)
+    artwork("scroll",668,y+226,401,.30,(671,y+225,1041,y+h-10),-4)
     dots(93,y+239,1000,"#C99CAB")
-    if diff:
-        a=datetime.fromisoformat(diff["from"]); b=datetime.fromisoformat(diff["to"])
-        change=f"{a:%m/%d %H:%M} → {b:%m/%d %H:%M} 清单差异：新增 {diff['added']} 条、移出 {diff['removed']} 条。"
-    else:change="今天新增与移出未知；收藏和待看没有可比的期初清单。"
-    T(93,y+257,fit(change,18,910),18,NAVY)
-    if more.get("queue_snapshot_complete"):
-        T(93,y+285,f"待看与本次观看历史重合 {more['history_overlap']} 条，不代表已看完。",17,MINT)
     T(93,y+h-40,"点赞、投币、分享、评论和弹幕：本次没有取得个人操作日志。",18,MUTED)
     y+=h+38
     dots(60,y,1041,"#9FB5E6")
