@@ -1,7 +1,8 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Cpu, Layers, Sparkles, X } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import { playStampSound } from '../utils/soundFx';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface GuidedTutorialModalProps {
   open: boolean;
@@ -18,7 +19,10 @@ interface SpotlightRect {
 
 export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModalProps) {
   const [stepIdx, setStepIdx] = useState(0);
+  useBodyScrollLock(open);
   const [targetRects, setTargetRects] = useState<SpotlightRect[]>([]);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const maskId = `spotlight-mask-${useId().replace(/:/g, '')}`;
 
   // Always start from Step 1 whenever the guide is opened
@@ -36,6 +40,46 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  // Keep keyboard focus inside the guide card while it is open
+  useEffect(() => {
+    if (!open) {
+      restoreFocusRef.current?.focus?.();
+      restoreFocusRef.current = null;
+      return;
+    }
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+    const card = cardRef.current;
+    if (!card) return;
+
+    const focusables = () =>
+      Array.from(
+        card.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+
+    focusables()[0]?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const list = focusables();
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey && (active === first || !card.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !card.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   // Measure target element positions for spotlight cutout highlight
   useEffect(() => {
@@ -173,7 +217,7 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
       )}
 
       {/* Bottom-anchored guide card */}
-      <div className="absolute bottom-6 left-1/2 z-50 w-[min(94vw,650px)] -translate-x-1/2 pointer-events-auto">
+      <div ref={cardRef} className="absolute bottom-6 left-1/2 z-50 w-[min(94vw,650px)] -translate-x-1/2 pointer-events-auto">
         <div className="ink-box relative rounded-2xl border-[2.5px] border-[#1C1B18] bg-[#FFFDF8] p-5 sm:p-6 shadow-[8px_8px_0px_#1C1B18] ring-4 ring-[#D94322]/50 text-[#1C1B18] animate-slide-up">
           {/* Header row */}
           <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-dashed border-[#1C1B18]/25 pb-3">
@@ -225,11 +269,15 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
                     playStampSound();
                     setStepIdx(idx);
                   }}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                    stepIdx === idx ? 'w-6 bg-[#D94322]' : 'w-2 bg-[#D94322]/30 hover:bg-[#D94322]/60'
-                  }`}
+                  className="flex h-7 min-w-6 items-center justify-center px-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
                   aria-label={`Go to step ${idx + 1}`}
-                />
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all ${
+                      stepIdx === idx ? 'w-6 bg-[#D94322]' : 'w-2 bg-[#D94322]/30 hover:bg-[#D94322]/60'
+                    }`}
+                  />
+                </button>
               ))}
               <span className="ml-1 font-mono text-[11px] font-bold text-[#8C8578]">
                 0{stepIdx + 1} / 03

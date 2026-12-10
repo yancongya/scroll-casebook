@@ -1,6 +1,8 @@
-import { Check, Copy, HelpCircle, Languages, RotateCcw } from 'lucide-react';
+import { Check, Copy, Github, HelpCircle, Languages, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import { getCopy } from '../data/i18n';
+
+const REPO_URL = 'https://github.com/yancongya/scroll-casebook';
 
 interface TopBarProps {
   lang: Lang;
@@ -12,6 +14,8 @@ interface TopBarProps {
   onCopyPrompt: () => void;
   onOpenTutorial: () => void;
   onCloseModals: () => void;
+  soundMuted: boolean;
+  onToggleSound: () => void;
 }
 
 export function TopBar({
@@ -24,6 +28,8 @@ export function TopBar({
   onCopyPrompt,
   onOpenTutorial,
   onCloseModals,
+  soundMuted,
+  onToggleSound,
 }: TopBarProps) {
   const t = getCopy(lang);
 
@@ -35,10 +41,11 @@ export function TopBar({
           <button
             type="button"
             onClick={onCloseModals}
-            className="text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+            className="min-w-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
           >
-            <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-[#1C1B18] whitespace-nowrap shrink-0">
-              {t.brand}
+            <h1 className="truncate text-sm sm:text-base font-extrabold tracking-tight text-[#1C1B18]">
+              <span className="sm:hidden">{t.brandShort}</span>
+              <span className="hidden sm:inline">{t.brand}</span>
             </h1>
           </button>
           <span aria-hidden="true" className="hidden xl:inline-block h-4 w-px bg-[#1C1B18]/20" />
@@ -119,10 +126,36 @@ export function TopBar({
 
           <button
             type="button"
+            onClick={onToggleSound}
+            aria-pressed={soundMuted}
+            aria-label={soundMuted ? t.toolbar.soundOff : t.toolbar.soundOn}
+            title={soundMuted ? t.toolbar.soundOff : t.toolbar.soundOn}
+            className={`ink-box-interactive hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#FFFDF8] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322] ${
+              soundMuted
+                ? 'text-[#8C8578] hover:border-[#1C1B18] hover:text-[#1C1B18]'
+                : 'text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322]'
+            }`}
+          >
+            {soundMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+          </button>
+
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label={t.toolbar.github}
+            title={t.toolbar.github}
+            className="ink-box-interactive inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+          >
+            <Github className="h-3.5 w-3.5" />
+          </a>
+
+          <button
+            type="button"
             onClick={onOpenTutorial}
-            aria-label={lang === 'zh' ? '打开架构导览' : 'Open architecture guide'}
-            title={lang === 'zh' ? '架构导览' : 'Architecture guide'}
-            className="ink-box-interactive inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+            aria-label={t.toolbar.guide}
+            title={t.toolbar.guide}
+            className="ink-box-interactive inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
           >
             <HelpCircle className="h-3.5 w-3.5" />
           </button>
@@ -133,7 +166,10 @@ export function TopBar({
             className="ink-box-interactive inline-flex items-center gap-2 rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-semibold text-[#FAF6EE] hover:bg-[#D94322] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
           >
             {copiedPrompt ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copiedPrompt ? t.ctaCopied : t.ctaCopyAgent}</span>
+            <span className="hidden sm:inline">
+              {copiedPrompt ? t.ctaCopied : t.ctaCopyAgent}
+            </span>
+            <span className="sm:hidden">{copiedPrompt ? t.ctaCopiedShort : t.ctaCopyShort}</span>
           </button>
         </div>
       </div>

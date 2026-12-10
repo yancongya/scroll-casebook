@@ -39,6 +39,7 @@ import {
   VideoPreset,
 } from '../data/casebookData';
 import { getCopy } from '../data/i18n';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { PluginFeatureHero } from './PluginArtwork';
 
 interface PluginDetailModalProps {
@@ -180,6 +181,7 @@ export function PluginDetailModal({
   onClose,
 }: PluginDetailModalProps) {
   const t = getCopy(lang);
+  useBodyScrollLock(Boolean(pluginId));
 
   // Modular active tab states
   const [casebookTab, setCasebookTab] = useState<CasebookTabId>('heatmap');
@@ -398,7 +400,9 @@ export function PluginDetailModal({
                     {lang === 'zh' ? '四步运行流水线（点击看每步分工）' : '4-Step Workflow'}
                   </span>
                   <span className="text-[11px] font-mono font-bold text-[#5A554C]">
-                    {PERIOD_CRON_MAP[casebookPeriod].scheduleZh}
+                    {lang === 'zh'
+                      ? PERIOD_CRON_MAP[casebookPeriod].scheduleZh
+                      : PERIOD_CRON_MAP[casebookPeriod].scheduleEn}
                   </span>
                 </div>
 
@@ -418,7 +422,7 @@ export function PluginDetailModal({
                           : 'border-[#1C1B18]/25 bg-[#FFFDF8] text-[#1C1B18]'
                       }`}
                     >
-                      {p}
+                      {t.periods[p]}
                     </button>
                   ))}
                 </div>
@@ -444,7 +448,7 @@ export function PluginDetailModal({
                           {stage.step}
                         </span>
                         <span className="inline-flex items-center gap-1 text-[9.5px] text-[#5A554C] truncate">
-                          {stage.artifact}
+                          {lang === 'zh' ? stage.artifact : stage.artifactEn}
                           {idx < REPORT_RELIABILITY_STAGES.length - 1 && (
                             <ArrowRight className="hidden md:inline h-2.5 w-2.5 text-[#5A554C]" />
                           )}
@@ -773,7 +777,7 @@ export function PluginDetailModal({
                           {stage.step}
                         </span>
                         <span className="inline-flex items-center gap-1 text-[9.5px] text-[#5A554C] truncate">
-                          {stage.artifact}
+                          {lang === 'zh' ? stage.artifact : stage.artifactEn}
                           {idx < STUDY_PIPELINE_STAGES.length - 1 && (
                             <ArrowRight className="hidden md:inline h-2.5 w-2.5 text-[#5A554C]" />
                           )}

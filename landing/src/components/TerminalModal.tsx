@@ -3,6 +3,7 @@ import { Check, Copy, Feather, Play, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DeliveryFormat, Lang, PluginId } from '../data/casebookData';
 import { getCopy } from '../data/i18n';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { PipelineBuildResult } from '../utils/pipelineBuilder';
 
 interface TerminalModalProps {
@@ -31,6 +32,7 @@ export function TerminalModal({
   onClose,
 }: TerminalModalProps) {
   const t = getCopy(lang);
+  useBodyScrollLock(open);
   const [tab, setTab] = useState<TerminalTab>('cli');
   const [copied, setCopied] = useState(false);
 

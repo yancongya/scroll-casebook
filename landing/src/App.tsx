@@ -10,8 +10,9 @@ import {
 } from './data/casebookData';
 import { getCopy } from './data/i18n';
 import { buildPipelineOutput } from './utils/pipelineBuilder';
-import { playPlugSound, playStampSound, playUnplugSound } from './utils/soundFx';
+import { playPlugSound, playStampSound, playUnplugSound, setSoundMuted as applySoundMuted } from './utils/soundFx';
 import { TopBar } from './components/TopBar';
+import { SkyBackdrop } from './components/SkyBackdrop';
 import { WorkbenchHero } from './components/WorkbenchHero';
 import { PluginDetailModal } from './components/PluginDetailModal';
 import { ScaffoldModal } from './components/ScaffoldModal';
@@ -30,18 +31,37 @@ const DEFAULT_CUSTOM_SKILL: CustomSkillConfig = {
   cronExpr: '15 9 * * *',
   sourceType: 'rss',
 };
+const LANG_KEY = 'scroll-casebook:lang-v1';
+const SOUND_KEY = 'scroll-casebook:sound-muted-v1';
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>('zh');
+  const [lang, setLang] = useState<Lang>(() => {
+    try {
+      const saved = window.localStorage.getItem(LANG_KEY);
+      if (saved === 'zh' || saved === 'en') return saved;
+    } catch {
+      // Ignore storage access errors (private mode / disabled cookies)
+    }
+    return 'zh';
+  });
+  const [soundMuted, setSoundMuted] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(SOUND_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [activePlugins, setActivePlugins] = useState<PluginId[]>(DEFAULT_PLUGINS);
   const [casebookPeriod, setCasebookPeriod] = useState<PeriodPreset>('季');
   const [videoPreset, setVideoPreset] = useState<VideoPreset>('timeline');
   const [scaffold, setScaffold] = useState<ScaffoldOptions>(DEFAULT_SCAFFOLD);
   const [customSkill, setCustomSkill] = useState<CustomSkillConfig>(DEFAULT_CUSTOM_SKILL);
 
-  const [speedMode, setSpeedMode] = useState<'1x' | '60x'>('1x');
+  const [speedMode, setSpeedMode] = useState<'1x' | '60x'>('60x');
   const [simulatedMinutes, setSimulatedMinutes] = useState<number>(8 * 60 + 30);
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  // Sky stays hidden through the intro + assembly flow; a finished install fades it in.
+  const [skyRevealed, setSkyRevealed] = useState<boolean>(false);
   const [revealedLogCount, setRevealedLogCount] = useState<number>(8);
   const [pulseNonce, setPulseNonce] = useState<number>(0);
   const [resetSignal, setResetSignal] = useState<number>(0);
@@ -74,6 +94,26 @@ export default function App() {
       }),
     [activePlugins, casebookPeriod, videoPreset, scaffold, customSkill, lang]
   );
+
+  // Persist language & sound preference so a refresh keeps the reader's setup
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LANG_KEY, lang);
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.title = getCopy(lang).metaTitle;
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    applySoundMuted(soundMuted);
+    try {
+      window.localStorage.setItem(SOUND_KEY, soundMuted ? '1' : '0');
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [soundMuted]);
 
   // 24h Bot.dot simulated clock timer
   useEffect(() => {
@@ -207,9 +247,10 @@ export default function App() {
     setVideoPreset('timeline');
     setScaffold(DEFAULT_SCAFFOLD);
     setCustomSkill(DEFAULT_CUSTOM_SKILL);
-    setSpeedMode('1x');
+    setSpeedMode('60x');
     setSimulatedMinutes(8 * 60 + 30);
     setIsRunning(false);
+    setSkyRevealed(false);
     setRevealedLogCount(8);
     setTutorialOpen(false);
     setResetSignal((n) => n + 1);
@@ -287,7 +328,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6EE] text-[#1C1B18]">
+    <div className="relative min-h-screen bg-[#FAF6EE] text-[#1C1B18]">
+      <SkyBackdrop simulatedMinutes={simulatedMinutes} active={skyRevealed} />
       <TopBar
         lang={lang}
         onChangeLang={setLang}
@@ -298,8 +340,10 @@ export default function App() {
         onCopyPrompt={handleCopyPrompt}
         onOpenTutorial={handleOpenTutorial}
         onCloseModals={handleCloseModals}
+        soundMuted={soundMuted}
+        onToggleSound={() => setSoundMuted((prev) => !prev)}
       />
-      <main>
+      <main className="relative z-10">
         <WorkbenchHero
           lang={lang}
           onChangeLang={setLang}
@@ -322,6 +366,7 @@ export default function App() {
           isRunning={isRunning}
           pulseNonce={pulseNonce}
           onBumpPulse={bumpPulse}
+          onInstallComplete={() => setSkyRevealed(true)}
           pipeline={pipeline}
           resetSignal={resetSignal}
           onReset={handleReset}

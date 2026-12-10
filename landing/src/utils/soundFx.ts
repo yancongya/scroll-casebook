@@ -1,8 +1,19 @@
 // Synthesized mechanical foley effects via Web Audio API (zero external asset fetches)
 
 let sharedCtx: AudioContext | null = null;
+/** Global mute flag: every synthesized cue bails out early when true. */
+let soundMuted = false;
+
+export function setSoundMuted(muted: boolean): void {
+  soundMuted = muted;
+}
+
+export function isSoundMuted(): boolean {
+  return soundMuted;
+}
 
 function getAudioContext(): AudioContext | null {
+  if (soundMuted) return null;
   if (typeof window === 'undefined') return null;
   const AudioCtor =
     window.AudioContext ||
@@ -54,6 +65,60 @@ export function playPlugSound(): void {
   click.stop(now + 0.08);
 }
 
+/**
+ * Heavy structural seating when the 6-module shared scaffold finishes building:
+ * low bolted base thud + three ascending ratchet notches + a final bolt-lock tick.
+ * Deliberately unlike `playPlugSound` (single socket thump + one copper click).
+ */
+export function playScaffoldBuiltSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  // Bolted base plate sub thud
+  const sub = ctx.createOscillator();
+  const subGain = ctx.createGain();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(92, now);
+  sub.frequency.exponentialRampToValueAtTime(52, now + 0.16);
+  subGain.gain.setValueAtTime(0.2, now);
+  subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  sub.connect(subGain);
+  subGain.connect(ctx.destination);
+  sub.start(now);
+  sub.stop(now + 0.21);
+
+  // Three ratchet notches as module clamps seat in
+  [0, 0.075, 0.15].forEach((offset, idx) => {
+    const notch = ctx.createOscillator();
+    const notchGain = ctx.createGain();
+    notch.type = 'square';
+    const baseFreq = 300 + idx * 120;
+    notch.frequency.setValueAtTime(baseFreq, now + offset);
+    notch.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + offset + 0.04);
+    notchGain.gain.setValueAtTime(0.055, now + offset);
+    notchGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.05);
+    notch.connect(notchGain);
+    notchGain.connect(ctx.destination);
+    notch.start(now + offset);
+    notch.stop(now + offset + 0.055);
+  });
+
+  // Final bolt-lock tick (ascending, brighter than a socket click)
+  const lock = ctx.createOscillator();
+  const lockGain = ctx.createGain();
+  lock.type = 'triangle';
+  lock.frequency.setValueAtTime(720, now + 0.21);
+  lock.frequency.exponentialRampToValueAtTime(1180, now + 0.25);
+  lockGain.gain.setValueAtTime(0.06, now + 0.21);
+  lockGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+  lock.connect(lockGain);
+  lockGain.connect(ctx.destination);
+  lock.start(now + 0.21);
+  lock.stop(now + 0.29);
+}
+
 /** Spring release + downward pneumatic unplug pop */
 export function playUnplugSound(): void {
   const ctx = getAudioContext();
@@ -84,6 +149,46 @@ export function playUnplugSound(): void {
   latchGain.connect(ctx.destination);
   latch.start(now);
   latch.stop(now + 0.055);
+}
+
+/**
+ * Nylon cable snap + spring recoil twang when a plugin is dragged past the
+ * cord's max reach: short high transient, then a damped low twang.
+ */
+export function playCableSnapSound(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  // Stage 1: taut cable snap (fast noise-ish square transient)
+  const snap = ctx.createOscillator();
+  const snapGain = ctx.createGain();
+  snap.type = 'square';
+  snap.frequency.setValueAtTime(1680, now);
+  snap.frequency.exponentialRampToValueAtTime(520, now + 0.035);
+  snapGain.gain.setValueAtTime(0.07, now);
+  snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+  snap.connect(snapGain);
+  snapGain.connect(ctx.destination);
+  snap.start(now);
+  snap.stop(now + 0.055);
+
+  // Stage 2: spring whip-back with two decaying pitch bounces
+  const twang = ctx.createOscillator();
+  const twangGain = ctx.createGain();
+  twang.type = 'triangle';
+  twang.frequency.setValueAtTime(248, now + 0.03);
+  twang.frequency.exponentialRampToValueAtTime(146, now + 0.14);
+  twang.frequency.setValueAtTime(188, now + 0.16);
+  twang.frequency.exponentialRampToValueAtTime(96, now + 0.3);
+  twangGain.gain.setValueAtTime(0.001, now + 0.03);
+  twangGain.gain.linearRampToValueAtTime(0.15, now + 0.05);
+  twangGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+  twang.connect(twangGain);
+  twangGain.connect(ctx.destination);
+  twang.start(now + 0.03);
+  twang.stop(now + 0.33);
 }
 
 /** Subtle magnetic relay detent click when nearing Core adsorption zone */

@@ -5,6 +5,7 @@ import {
   Braces,
   Clock,
   Cog,
+  Download,
   FileImage,
   FileText,
   Film,
@@ -14,10 +15,12 @@ import {
   Layers,
   Loader2,
   Mic,
+  Play,
   Plug,
   RotateCcw,
   Terminal,
   TerminalSquare,
+  Zap,
 } from 'lucide-react';
 import {
   Lang,
@@ -36,6 +39,9 @@ import { getCopy } from '../data/i18n';
 import {
   clampOffset2D,
   computeEdgeGapToCore,
+  CORD_EDGE_TOLERANCE,
+  CORD_MIN_STRETCH,
+  CORD_SNAP_HOLD_MS,
   DEFAULT_PLUGIN_OFFSETS,
   DragSession,
   DragToken,
@@ -43,6 +49,7 @@ import {
   isPointInDropZone,
   Offset2D,
   resolvePluginDrop,
+  SNAP_ACCEPT_GAP,
 } from '../utils/dragDropHelpers';
 import {
   formatSimulatedClock,
@@ -50,11 +57,13 @@ import {
   PipelineBuildResult,
 } from '../utils/pipelineBuilder';
 import {
+  playCableSnapSound,
   playDispatchSound,
   playDoneChime,
   playDuckHonkSound,
   playMagneticTick,
   playPlugSound,
+  playScaffoldBuiltSound,
   playStampSound,
 } from '../utils/soundFx';
 import {
@@ -68,6 +77,7 @@ import { ArtifactPreviewModal } from './ArtifactPreviewModal';
 import { GuidedTutorialModal } from './GuidedTutorialModal';
 import { moveScout, PluginCardPreview, resetScout, StudyCardScanOverlay } from './PluginArtwork';
 import { ScallionDuckStage } from './ScallionDuckStage';
+import type { PanelMode } from './ScallionDuckStage';
 import type { DragVisualState } from './SketchCanvasStage';
 
 const SketchCanvasStage = lazy(() =>
@@ -96,6 +106,8 @@ interface WorkbenchHeroProps {
   isRunning: boolean;
   pulseNonce: number;
   onBumpPulse: () => void;
+  /** Fires once the assembly + hot-plug flow has fully settled. */
+  onInstallComplete: () => void;
   pipeline: PipelineBuildResult;
   resetSignal: number;
   onReset: () => void;
@@ -106,6 +118,34 @@ interface WorkbenchHeroProps {
 
 const PERIODS: PeriodPreset[] = ['日', '周', '月', '季', '年'];
 const VIDEO_PRESETS: VideoPreset[] = ['timeline', 'deep-read', 'mindmap', 'blender'];
+const PANEL_MODE_ORDER: PanelMode[] = ['install', 'run', 'turbo'];
+const GUIDE_SEEN_KEY = 'scroll-casebook:guide-seen-v1';
+
+/**
+ * The side-rail workbench (hit-testing, free 2D drag, absolute cartridges) only
+ * makes sense on a wide *and* landscape stage. A portrait window stays on the
+ * tray layout even when it is 1024px+ wide, mirroring the CSS media query.
+ */
+const isRailLayout = (): boolean =>
+  typeof window === 'undefined'
+    ? true
+    : window.innerWidth >= 1024 && window.innerWidth > window.innerHeight;
+
+function hasSeenGuide(): boolean {
+  try {
+    return window.localStorage.getItem(GUIDE_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markGuideSeen(): void {
+  try {
+    window.localStorage.setItem(GUIDE_SEEN_KEY, '1');
+  } catch {
+    // Private mode or blocked storage: fall back to always showing the guide
+  }
+}
 const ARTIFACT_FORMAT_ICONS: Record<ArtifactFormat, typeof FileImage> = {
   png: FileImage,
   html: Globe,
@@ -135,6 +175,7 @@ export function WorkbenchHero({
   isRunning,
   pulseNonce,
   onBumpPulse,
+  onInstallComplete,
   resetSignal,
   onReset,
   tutorialOpen,
@@ -153,9 +194,7 @@ export function WorkbenchHero({
   const isCasebookMounted = activePlugins.includes('casebook');
   const isVideoMounted = activePlugins.includes('video-digest');
 
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => isRailLayout());
   const [stageBounds, setStageBounds] = useState<{ maxX: number; maxY: number }>({
     maxX: 540,
     maxY: 280,
@@ -167,6 +206,8 @@ export function WorkbenchHero({
   const [dragSession, setDragSession] = useState<DragSession | null>(null);
   const [overCore, setOverCore] = useState(false);
   const [frontPlugin, setFrontPlugin] = useState<PluginId>('casebook');
+  /** 0 → cable relaxed, 1 → cable fully strained and about to give way. */
+  const [cordStrain, setCordStrain] = useState(0);
 
   const [coreDragOffset, setCoreDragOffset] = useState<Offset2D>({ x: 0, y: 0 });
   const [isCoreDragging, setIsCoreDragging] = useState<boolean>(false);
@@ -218,6 +259,18 @@ export function WorkbenchHero({
   const [customAgentName, setCustomAgentName] = useState<string>('OpenClaw');
   const [promptText, setPromptText] = useState<string>(() => getCopy(lang).deploySection.agentPrompt);
   const [workbenchOpen, setWorkbenchOpen] = useState(false);
+  // Defaults to turbo because the page now boots at 60x (see App's speedMode).
+  const [panelMode, setPanelMode] = useState<PanelMode>('turbo');
+  /**
+   * Live mirror of panelMode. The mode dial cycles off this ref instead of the
+   * render closure: a burst of clicks inside one frame would otherwise all read
+   * the same stale value and land on the same next mode.
+   */
+  const panelModeRef = useRef<PanelMode>('turbo');
+  const applyPanelMode = (mode: PanelMode) => {
+    panelModeRef.current = mode;
+    setPanelMode(mode);
+  };
   const blueprintTimelineMs = 1200;
 
   // Quietly preload p5 workbench canvas after landing paints so clicking Install
@@ -276,6 +329,13 @@ export function WorkbenchHero({
   } | null>(null);
   const agentTimersRef = useRef<number[]>([]);
   const prevSnapActiveRef = useRef(false);
+  const cordSnappedRef = useRef(false);
+  /** Guards against a single pointerup being served by two live listeners (duplicate plug sound / toasts). */
+  const dropHandledRef = useRef(false);
+  /** Cable-strain dwell: the cord only gives way after being pinned at the edge. */
+  const cordHoldTimerRef = useRef<number | null>(null);
+  const cordStrainTickerRef = useRef<number | null>(null);
+  const cordHoldStartRef = useRef(0);
   const suppressNextClickRef = useRef(false);
 
   const [statusMessage, setStatusMessage] = useState<string>(
@@ -304,7 +364,7 @@ export function WorkbenchHero({
 
   useEffect(() => {
     const updateBounds = () => {
-      const desktop = window.innerWidth >= 1024;
+      const desktop = isRailLayout();
       setIsDesktop(desktop);
       const container = stageContainerRef.current;
       if (container) {
@@ -357,8 +417,22 @@ export function WorkbenchHero({
       setRevealedArtifacts({});
       setSeenArtifactIds({});
       setArtifactPreview(null);
+      applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
     }
-  }, [resetSignal, lang]);
+  }, [resetSignal, lang, speedMode]);
+
+  // Keep the header speed dial and the panel mode dial in sync. Reading the ref
+  // (not panelMode) keeps this effect keyed to speedMode only, so the burst path
+  // above can never be overwritten by a lagging render.
+  useEffect(() => {
+    const current = panelModeRef.current;
+    if (speedMode === '60x' && current !== 'turbo') {
+      applyPanelMode('turbo');
+    } else if (speedMode === '1x' && current === 'turbo') {
+      applyPanelMode('run');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speedMode]);
 
   const activeAdapter = getAgentAdapter(agentId);
   const agentDisplayLabel =
@@ -370,7 +444,6 @@ export function WorkbenchHero({
 
   const spawnPluginWithPop = (id: PluginId, targetList: PluginId[]) => {
     setSpawningPlugin(id);
-    playPlugSound();
     onSetPlugins(targetList);
     setInstalledPlugins((prev) => Array.from(new Set([...prev, id])));
     const tid = window.setTimeout(() => setSpawningPlugin((curr) => (curr === id ? null : curr)), 500);
@@ -418,6 +491,7 @@ export function WorkbenchHero({
     setRevealedArtifacts({});
     setSeenArtifactIds({});
     setArtifactPreview(null);
+    applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
   };
 
   const handleSimulateInstall = (overridePrompt?: string) => {
@@ -486,6 +560,8 @@ export function WorkbenchHero({
     const scaffoldFinishTime = installStart + compiled.installSteps.length * scaffoldStepMs + 180;
     agentTimersRef.current.push(
       window.setTimeout(() => {
+        playScaffoldBuiltSound();
+        onBumpPulse();
         addToast(
           lang === 'zh' ? '共有脚手架安装完成' : 'Shared Scaffold Installed',
           lang === 'zh' ? '6 大底座模块、状态隔离与运行工具已通电就绪' : '6 core modules & state isolation ready'
@@ -532,6 +608,7 @@ export function WorkbenchHero({
       setHighlightedScaffold(null);
       setTaskPhase('done');
       setInstallReady(true);
+      applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
       playDoneChime();
       onBumpPulse();
       setStatusMessage(
@@ -540,17 +617,93 @@ export function WorkbenchHero({
           : `${agentDisplayLabel} setup verified · 6 scaffolds & plugins ready`
       );
       setDuckBubbleText(lang === 'zh' ? '出发巡航！双插件与底座已就位' : 'Scaffolds & plugins online!');
+      const guideAlreadySeen = hasSeenGuide();
       addToast(
         lang === 'zh' ? '全部安装与热插拔就绪！' : 'Full Installation & Hot-Plugging Complete!',
-        lang === 'zh' ? '正在为您展开三步架构指导说明…' : 'Opening 3-step architecture tour…'
+        guideAlreadySeen
+          ? lang === 'zh'
+            ? '需要复盘架构可随时点右上角「?」重开导览'
+            : 'Re-open the architecture tour anytime from the “?” button'
+          : lang === 'zh'
+            ? '正在为您展开三步架构指导说明…'
+            : 'Opening 3-step architecture tour…'
       );
-      const tutorialTid = window.setTimeout(() => onChangeTutorialOpen(true), 650);
-      agentTimersRef.current.push(tutorialTid);
+      if (!guideAlreadySeen) {
+        markGuideSeen();
+        const tutorialTid = window.setTimeout(() => onChangeTutorialOpen(true), 650);
+        agentTimersRef.current.push(tutorialTid);
+      }
       const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2000);
       agentTimersRef.current.push(clearBubbleId);
+      // Let the finished assembly read for a beat, then fade the day/night sky in.
+      const skyRevealId = window.setTimeout(() => onInstallComplete(), 600);
+      agentTimersRef.current.push(skyRevealId);
     }, plugin2Start + 850);
     agentTimersRef.current.push(finishId);
   };
+
+  /** Panel mode dial: install (assembly pose, no auto-replay) → run (1x) → turbo (60x default). */
+  const selectPanelMode = (mode: PanelMode) => {
+    applyPanelMode(mode);
+    onChangeSpeedMode(mode === 'turbo' ? '60x' : '1x');
+    playStampSound();
+    onBumpPulse();
+    if (mode === 'install') {
+      // Mode switch only parks the panel in the assembly pose — running the build
+      // stays an explicit action via the Install button.
+      setStatusMessage(
+        lang === 'zh'
+          ? '安装态 · 面板停在装配姿态，点「模拟安装」才会真跑一遍'
+          : 'Install mode · bay parked at the assembly pose; hit Install to run the build'
+      );
+      addToast(
+        lang === 'zh' ? '已切至安装态' : 'Switched to Install',
+        lang === 'zh'
+          ? '仅切换面板姿态，不会自动重跑装配流程'
+          : 'Pose only — the assembly flow is not replayed',
+        '#B45309'
+      );
+      return;
+    }
+    setStatusMessage(
+      mode === 'turbo'
+        ? lang === 'zh'
+          ? '加速态 · 60x 昼夜推演，脚手架满负荷跑动'
+          : 'Turbo · 60x day/night simulation at full load'
+        : lang === 'zh'
+          ? '默认运行态 · 1x 实时巡逻，插件按需热插拔'
+          : 'Default run · 1x live patrol, hot-plug on demand'
+    );
+    addToast(
+      mode === 'turbo'
+        ? lang === 'zh'
+          ? '已切至加速态'
+          : 'Switched to Turbo'
+        : lang === 'zh'
+          ? '已切至默认运行态'
+          : 'Switched to Default Run',
+      mode === 'turbo'
+        ? lang === 'zh'
+          ? '挂机时钟已提至 60x，齿轮组全速咬合'
+          : 'Clock boosted to 60x; gear train at full mesh'
+        : lang === 'zh'
+          ? '挂机时钟回到 1x，等待下一次热插拔'
+          : 'Clock back to 1x, standing by for hot-plug',
+      mode === 'turbo' ? '#23627F' : '#1D6F42'
+    );
+  };
+
+  const cyclePanelMode = () => {
+    // Read the live ref, not the closure: rapid clicks land in one frame and
+    // would otherwise all compute the same successor.
+    const idx = PANEL_MODE_ORDER.indexOf(panelModeRef.current);
+    selectPanelMode(PANEL_MODE_ORDER[(idx + 1) % PANEL_MODE_ORDER.length]);
+  };
+
+  /** Current mode dial glyph (single cycling button, no text label). */
+  const ModeIcon = panelMode === 'install' ? Download : panelMode === 'run' ? Play : Zap;
+  /** Install mode is a stance, not a re-run: show it on the core only when no build is active. */
+  const installPose = panelMode === 'install' && !['preparing', 'installing'].includes(taskPhase);
 
   const handleDispatchPrompt = (overridePrompt?: string) => {
     if (!installReady || ['preparing', 'installing', 'dispatching', 'running'].includes(taskPhase)) return;
@@ -706,6 +859,9 @@ export function WorkbenchHero({
   const startDrag = (token: DragToken, e: React.PointerEvent) => {
     if (e.button !== 0) return;
     prevSnapActiveRef.current = false;
+    cordSnappedRef.current = false;
+    dropHandledRef.current = false;
+    cancelCordHold(true);
     if (token.kind === 'plugin') {
       setFrontPlugin(token.id);
     }
@@ -719,8 +875,77 @@ export function WorkbenchHero({
     });
   };
 
-  const getCoreHalfWidth = () =>
-    typeof window !== 'undefined' && window.innerWidth >= 1280 ? 300 : 260;
+  /** Stop the cable-strain dwell (and reset its progress unless the cord already broke). */
+  const cancelCordHold = (force = false) => {
+    if (cordHoldTimerRef.current !== null) {
+      window.clearTimeout(cordHoldTimerRef.current);
+      cordHoldTimerRef.current = null;
+    }
+    if (cordStrainTickerRef.current !== null) {
+      window.clearInterval(cordStrainTickerRef.current);
+      cordStrainTickerRef.current = null;
+    }
+    cordHoldStartRef.current = 0;
+    if (force || !cordSnappedRef.current) setCordStrain(0);
+  };
+
+  /** Start (or keep) straining the cable while the cartridge is pinned at the drag boundary. */
+  const armCordHold = () => {
+    if (cordHoldTimerRef.current !== null || cordSnappedRef.current) return;
+    cordHoldStartRef.current = performance.now();
+    cordHoldTimerRef.current = window.setTimeout(() => {
+      cordHoldTimerRef.current = null;
+      if (cordStrainTickerRef.current !== null) {
+        window.clearInterval(cordStrainTickerRef.current);
+        cordStrainTickerRef.current = null;
+      }
+      cordSnappedRef.current = true;
+      setCordStrain(1);
+      setOverCore(false);
+      playCableSnapSound();
+    }, CORD_SNAP_HOLD_MS);
+    if (cordStrainTickerRef.current === null) {
+      cordStrainTickerRef.current = window.setInterval(() => {
+        const started = cordHoldStartRef.current;
+        const progress = started > 0 ? (performance.now() - started) / CORD_SNAP_HOLD_MS : 0;
+        setCordStrain(Math.min(1, Math.max(0, progress)));
+        if (progress >= 1 && cordStrainTickerRef.current !== null) {
+          window.clearInterval(cordStrainTickerRef.current);
+          cordStrainTickerRef.current = null;
+        }
+      }, 40);
+    }
+  };
+
+  useEffect(
+    () => () => {
+      if (cordHoldTimerRef.current !== null) window.clearTimeout(cordHoldTimerRef.current);
+      if (cordStrainTickerRef.current !== null) window.clearInterval(cordStrainTickerRef.current);
+    },
+    []
+  );
+
+  const getCoreHalfWidth = () => {
+    const rect = coreDropRef.current?.getBoundingClientRect();
+    if (rect && rect.width > 0) return rect.width / 2;
+    return typeof window !== 'undefined' && window.innerWidth >= 1280 ? 300 : 260;
+  };
+
+  /** Live half-height of the Core, so gap maths matches the rendered box. */
+  const getCoreHalfHeight = () => {
+    const rect = coreDropRef.current?.getBoundingClientRect();
+    return rect && rect.height > 0 ? rect.height / 2 : 250;
+  };
+
+  /** Live half-extents of a plugin card (cards change height with content). */
+  const getPluginHalfSize = (id: PluginId) => {
+    const el = document.querySelector<HTMLElement>(`[data-socket-plugin="${id}"]`);
+    const rect = el?.getBoundingClientRect();
+    return {
+      halfW: rect && rect.width > 0 ? rect.width / 2 : 148,
+      halfH: rect && rect.height > 0 ? rect.height / 2 : 140,
+    };
+  };
 
   const getCoreCenterOffsetY = () => {
     const cEl = stageContainerRef.current;
@@ -745,11 +970,12 @@ export function WorkbenchHero({
 
       const coreEl = coreDropRef.current;
       let snapHot = false;
+      let liveOff: Offset2D | null = null;
       if (coreEl && movedEnough) {
         const rect = coreEl.getBoundingClientRect();
         const pointerInsideCore = isPointInDropZone(ev.clientX, ev.clientY, rect, 20);
         if (dragSession.token.kind === 'plugin') {
-          const liveOff = clampOffset2D(
+          liveOff = clampOffset2D(
             {
               x: dragSession.token.originOffset.x + dx,
               y: dragSession.token.originOffset.y + dy,
@@ -757,17 +983,36 @@ export function WorkbenchHero({
             stageBounds.maxX,
             stageBounds.maxY
           );
+          const pluginHalf = getPluginHalfSize(dragSession.token.id);
           const edgeGap = computeEdgeGapToCore(
             liveOff,
             getCoreHalfWidth(),
-            136,
-            210,
-            56,
+            pluginHalf.halfW,
+            getCoreHalfHeight(),
+            pluginHalf.halfH,
             getCoreCenterOffsetY()
           );
-          snapHot = pointerInsideCore || edgeGap <= 34;
+          snapHot = pointerInsideCore || edgeGap <= SNAP_ACCEPT_GAP;
         } else {
           snapHot = pointerInsideCore;
+        }
+      }
+
+      // Cable strain: a mounted cartridge must be pushed all the way to the drag
+      // boundary and *held* there before the cord gives way (CORD_SNAP_HOLD_MS).
+      if (dragSession.token.kind === 'plugin' && movedEnough) {
+        const tok = dragSession.token;
+        const canStrain = tok.currentlyMounted && !snapHot && !cordSnappedRef.current;
+        const pinnedAtEdge =
+          liveOff !== null &&
+          ((Math.abs(liveOff.x) >= stageBounds.maxX - CORD_EDGE_TOLERANCE &&
+            Math.abs(liveOff.x) - Math.abs(tok.originOffset.x) >= CORD_MIN_STRETCH) ||
+            (Math.abs(liveOff.y) >= stageBounds.maxY - CORD_EDGE_TOLERANCE &&
+              Math.abs(liveOff.y) - Math.abs(tok.originOffset.y) >= CORD_MIN_STRETCH));
+        if (canStrain && pinnedAtEdge) {
+          armCordHold();
+        } else if (!cordSnappedRef.current) {
+          cancelCordHold();
         }
       }
 
@@ -790,6 +1035,8 @@ export function WorkbenchHero({
     };
 
     const handleUp = (ev: PointerEvent) => {
+      if (dropHandledRef.current) return;
+      dropHandledRef.current = true;
       if (dragSession.isDragging) {
         const coreEl = coreDropRef.current;
         const coreRect = coreEl?.getBoundingClientRect();
@@ -808,10 +1055,18 @@ export function WorkbenchHero({
           );
           const coreHalf = getCoreHalfWidth();
           const coreOffY = getCoreCenterOffsetY();
-          const edgeGap = computeEdgeGapToCore(rawDropped, coreHalf, 136, 210, 56, coreOffY);
-          const snapped = pointerInsideCore || edgeGap <= 34;
-          const ejectEdgeGap = Math.max(92, Math.min(128, stageBounds.maxX - (coreHalf + 140)));
-          const shouldUnplug = tok.currentlyMounted && !snapped && edgeGap >= ejectEdgeGap;
+          const pluginHalf = getPluginHalfSize(tok.id);
+          const edgeGap = computeEdgeGapToCore(
+            rawDropped,
+            coreHalf,
+            pluginHalf.halfW,
+            getCoreHalfHeight(),
+            pluginHalf.halfH,
+            coreOffY
+          );
+          const snapped = pointerInsideCore || edgeGap <= SNAP_ACCEPT_GAP;
+          // Only the cable actually giving way (1s held at the boundary) unplugs.
+          const shouldUnplug = tok.currentlyMounted && !snapped && cordSnappedRef.current;
 
           const { nextPlugins, changed } = resolvePluginDrop(
             activePlugins,
@@ -879,6 +1134,8 @@ export function WorkbenchHero({
       }
 
       prevSnapActiveRef.current = false;
+      cordSnappedRef.current = false;
+      cancelCordHold(true);
       setOverCore(false);
       setDragSession(null);
     };
@@ -933,7 +1190,15 @@ export function WorkbenchHero({
       const liveOff = getLivePluginOffset(tok.id);
       const coreHalf = getCoreHalfWidth();
       const coreOffY = getCoreCenterOffsetY();
-      const edgeGap = computeEdgeGapToCore(liveOff, coreHalf, 136, 210, 56, coreOffY);
+      const pluginHalf = getPluginHalfSize(tok.id);
+      const edgeGap = computeEdgeGapToCore(
+        liveOff,
+        coreHalf,
+        pluginHalf.halfW,
+        getCoreHalfHeight(),
+        pluginHalf.halfH,
+        coreOffY
+      );
       const proximity = Math.max(0.08, Math.min(1, 1 - Math.max(0, edgeGap) / 220));
       const snapDockOffset = overCore
         ? clampOffset2D(
@@ -950,6 +1215,8 @@ export function WorkbenchHero({
         overDropZone: overCore,
         proximity,
         snapDockOffset,
+        cordSnapped: tok.currentlyMounted && !overCore && cordSnappedRef.current,
+        cordStrain: tok.currentlyMounted && !overCore ? cordStrain : 0,
       };
     }
     return {
@@ -978,12 +1245,27 @@ export function WorkbenchHero({
         dragSession.token.id === id
     );
 
+  /** Thin rail that fills while the cable is strained at the boundary, then the cord breaks. */
+  const cordStrainRail = (id: PluginId, accent: string) =>
+    isDraggingPlugin(id) && cordStrain > 0 ? (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-3 bottom-1 h-[3px] overflow-hidden rounded-full bg-[#1C1B18]/15"
+      >
+        <div
+          className="h-full rounded-full transition-[width] duration-75 ease-linear"
+          style={{ width: `${Math.round(cordStrain * 100)}%`, backgroundColor: accent }}
+        />
+      </div>
+    ) : null;
+
   return (
     <section
       id="workbench"
       ref={stageContainerRef}
       data-landing-phase={taskPhase}
       data-landing-stage={workbenchOpen ? 'workbench' : 'intro'}
+      data-plugin-layout={isDesktop ? 'rail' : 'tray'}
       className="drafting-paper relative flex flex-col gap-4 px-4 py-4 sm:px-6 lg:block lg:overflow-hidden"
     >
       {/* Full-bleed Procedural p5.js Mechanical Drafting Layer */}
@@ -1023,7 +1305,7 @@ export function WorkbenchHero({
             <button
               type="button"
               onClick={() => onChangeLang('zh')}
-              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
                 lang === 'zh' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
               }`}
             >
@@ -1032,7 +1314,7 @@ export function WorkbenchHero({
             <button
               type="button"
               onClick={() => onChangeLang('en')}
-              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
                 lang === 'en' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
               }`}
             >
@@ -1047,26 +1329,28 @@ export function WorkbenchHero({
             <button
               type="button"
               onClick={() => onChangeSpeedMode('1x')}
-              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+              aria-label={t.toolbar.speed1x}
+              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
                 speedMode === '1x' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
               }`}
             >
-              {t.toolbar.speed1x}
+              1x
             </button>
             <button
               type="button"
               onClick={() => onChangeSpeedMode('60x')}
-              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer ${
+              aria-label={t.toolbar.speed60x}
+              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
                 speedMode === '60x' ? 'bg-[#D94322] text-[#FFFDF8]' : 'text-[#5A554C]'
               }`}
             >
-              {t.toolbar.speed60x}
+              60x
             </button>
           </div>
           <button
             type="button"
             onClick={handleResetMobile}
-            className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#1C1B18] cursor-pointer"
+            className="ink-box-interactive inline-flex min-h-[30px] items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#1C1B18] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>{t.toolbar.reset}</span>
@@ -1182,12 +1466,24 @@ export function WorkbenchHero({
           <svg data-blueprint-outline className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
             <rect x=".25" y=".35" width="99.5" height="99.3" rx="2" pathLength="1" fill="none" stroke="#1C1B18" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
           </svg>
+          {installPose && (
+            <div data-core-pose className="pointer-events-none absolute inset-0 z-20 rounded-xl" aria-hidden="true">
+              <div className="absolute inset-[3px] overflow-hidden rounded-[9px]">
+                <div className="absolute inset-0 rounded-[9px] border-[1.5px] border-dashed border-[#B45309]/45" />
+                <div className="core-pose-scan absolute inset-x-0 top-0 h-10 bg-[linear-gradient(to_bottom,rgba(180,83,9,0)_0%,rgba(180,83,9,0.14)_50%,rgba(180,83,9,0)_100%)]" />
+              </div>
+              <span className="core-pose-tag absolute -bottom-[9px] left-5 rounded border-[1.5px] border-[#B45309] bg-[#FFFDF8] px-1.5 py-[1px] font-mono text-[9.5px] font-bold tracking-[0.08em] text-[#B45309]">
+                {lang === 'zh' ? '装配姿态' : 'ASSEMBLY POSE'}
+              </span>
+            </div>
+          )}
           {/* Core Header Row: Shared Scaffold Title + Bot.dot Cron Clock + 2-Skill Counter */}
           <div data-blueprint-header className="relative flex flex-wrap items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-1.5 min-w-0">
               <Cog className="h-4 w-4 text-[#D94322] shrink-0" />
               <h2 className="text-sm font-extrabold text-[#1C1B18] truncate">
-                {t.colScaffold.title}
+                <span className="sm:hidden">{t.colScaffold.titleShort}</span>
+                <span className="hidden sm:inline">{t.colScaffold.title}</span>
               </h2>
             </div>
 
@@ -1196,7 +1492,7 @@ export function WorkbenchHero({
                 type="button"
                 onClick={onOpenDeployModal}
                 title={lang === 'zh' ? '查看 24h Bot.dot 挂机指南' : 'Open 24h Bot Hosting Guide'}
-                className="inline-flex items-center gap-1 rounded border border-dashed border-[#1C1B18]/30 bg-[#FFFDF8]/85 px-2 py-0.5 font-mono text-[11px] font-bold text-[#1C1B18] tabular-nums cursor-pointer hover:border-[#B45309] hover:text-[#B45309]"
+                className="inline-flex min-h-[26px] items-center gap-1 rounded border border-dashed border-[#1C1B18]/30 bg-[#FFFDF8]/85 px-2 py-1 font-mono text-[11px] font-bold text-[#1C1B18] tabular-nums cursor-pointer hover:border-[#B45309] hover:text-[#B45309]"
               >
                 <Clock className="h-3 w-3 text-[#B45309]" />
                 <span>{clockStr}</span>
@@ -1215,8 +1511,39 @@ export function WorkbenchHero({
               </span>
               <button
                 type="button"
+                onClick={cyclePanelMode}
+                data-panel-mode={panelMode}
+                aria-label={`${t.colScaffold.modes[panelMode]} · ${t.colScaffold.modeCycle}`}
+                title={`${t.colScaffold.modes[panelMode]} · ${t.colScaffold.modeCycle}`}
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] pl-[3px] pr-1 shadow-[1.5px_1.5px_0_#1C1B18] transition-[box-shadow,transform] duration-100 cursor-pointer hover:shadow-[2.5px_2.5px_0_#1C1B18] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+              >
+                <span
+                  key={panelMode}
+                  className={`animate-artifact-pop inline-flex h-5 w-5 items-center justify-center rounded ${
+                    panelMode === 'turbo'
+                      ? 'bg-[#D94322] text-[#FFFDF8]'
+                      : panelMode === 'install'
+                        ? 'bg-[#B45309] text-[#FFFDF8]'
+                        : 'bg-[#1C1B18] text-[#FAF6EE]'
+                  }`}
+                >
+                  <ModeIcon className="h-3 w-3" />
+                </span>
+                <span aria-hidden="true" className="flex flex-col items-center gap-[2px] pr-0.5">
+                  {PANEL_MODE_ORDER.map((mode) => (
+                    <span
+                      key={mode}
+                      className={`block h-[3px] w-[3px] rounded-full transition-colors duration-150 ${
+                        panelMode === mode ? 'bg-[#1C1B18]' : 'bg-[#1C1B18]/20'
+                      }`}
+                    />
+                  ))}
+                </span>
+              </button>
+              <button
+                type="button"
                 onClick={onOpenTerminalModal}
-                className="inline-flex items-center gap-1 rounded border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] px-2 py-0.5 text-[11px] font-bold text-[#1C1B18] whitespace-nowrap cursor-pointer hover:bg-[#1C1B18] hover:text-[#FAF6EE] transition-colors"
+                className="inline-flex min-h-[26px] items-center gap-1 rounded border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] px-2 py-1 text-[11px] font-bold text-[#1C1B18] whitespace-nowrap cursor-pointer hover:bg-[#1C1B18] hover:text-[#FAF6EE] transition-colors"
               >
                 <Terminal className="h-3 w-3" />
                 <span>CLI</span>
@@ -1245,16 +1572,22 @@ export function WorkbenchHero({
               clockStr={clockStr}
               simulatedMinutes={simulatedMinutes}
               mascotForm={
-                revealedScaffoldCount >= 6 &&
-                installedPlugins.length > 0 &&
-                taskPhase !== 'installing'
-                  ? 'tricycle'
-                  : 'commander'
+                // The install pose always shows the commander mascot (the
+                // chin-resting build overseer), even after the scaffold is
+                // complete and the tricycle would normally have taken over.
+                panelMode === 'install' ||
+                revealedScaffoldCount < 6 ||
+                installedPlugins.length === 0 ||
+                taskPhase === 'installing'
+                  ? 'commander'
+                  : 'tricycle'
               }
               externalTurbo={taskPhase === 'dispatching' || taskPhase === 'running'}
               externalBubbleText={duckBubbleText}
               standbyEmpty={revealedScaffoldCount === 0}
               onBoostPulse={onBumpPulse}
+              mode={panelMode}
+              onCycleMode={cyclePanelMode}
             />
           </div>
 
@@ -1464,9 +1797,15 @@ export function WorkbenchHero({
         </div>
       </div>
 
+      {/* Plugin tray: under the scaffold the two skill cards flow as an adaptive grid
+          (1 column on phones, 2 side-by-side from sm). On lg it collapses to
+          `contents`, so both cartridges stay absolutely positioned & freely draggable. */}
+      <div data-plugin-tray className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:contents">
+
       {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 1: Casebook (Hidden until Downloaded/Installed!) */}
       {installedPlugins.includes('casebook') && (
       <div
+        data-plugin-cartridge="casebook"
         style={
           isDesktop
             ? spawningPlugin === 'casebook'
@@ -1522,6 +1861,7 @@ export function WorkbenchHero({
             : 'border-[1.5px] border-dashed border-[#1C1B18]/45 bg-[#F4EEE1]/90 hover:border-[#D94322] hover:shadow-[4px_4px_0px_#1C1B18]'
         }`}
       >
+        {cordStrainRail('casebook', '#D94322')}
         <div className="relative z-10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
@@ -1541,7 +1881,7 @@ export function WorkbenchHero({
                   e
                 );
               }}
-              className="rounded p-0.5 text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
+              className="inline-flex h-6 w-6 items-center justify-center rounded text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
             >
               <GripHorizontal className="h-3.5 w-3.5" />
             </button>
@@ -1560,7 +1900,7 @@ export function WorkbenchHero({
             type="button"
             aria-pressed={isCasebookMounted}
             onClick={() => onTogglePlugin('casebook')}
-            className={`inline-flex items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-0.5 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+            className={`inline-flex min-h-[26px] items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               isCasebookMounted
                 ? 'bg-[#D94322] text-[#FFFDF8]'
                 : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
@@ -1601,13 +1941,13 @@ export function WorkbenchHero({
                   if (suppressNextClickRef.current) return;
                   onChangePeriod(p);
                 }}
-                className={`rounded px-1.5 py-0.5 text-[11.5px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
+                className={`inline-flex min-h-[26px] items-center rounded px-1.5 py-1 text-[11.5px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
                   casebookPeriod === p
                     ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#D94322]'
                     : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
                 }`}
               >
-                {p}
+                {t.periods[p]}
               </button>
             ))}
           </div>
@@ -1675,6 +2015,7 @@ export function WorkbenchHero({
       {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 2: Video Digest (Hidden until Downloaded/Installed!) */}
       {installedPlugins.includes('video-digest') && (
       <div
+        data-plugin-cartridge="video-digest"
         style={
           isDesktop
             ? spawningPlugin === 'video-digest'
@@ -1731,6 +2072,7 @@ export function WorkbenchHero({
         }`}
       >
         <StudyCardScanOverlay />
+        {cordStrainRail('video-digest', '#235789')}
         <div className="relative z-10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
@@ -1750,7 +2092,7 @@ export function WorkbenchHero({
                   e
                 );
               }}
-              className="rounded p-0.5 text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
+              className="inline-flex h-6 w-6 items-center justify-center rounded text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
             >
               <GripHorizontal className="h-3.5 w-3.5" />
             </button>
@@ -1769,7 +2111,7 @@ export function WorkbenchHero({
             type="button"
             aria-pressed={isVideoMounted}
             onClick={() => onTogglePlugin('video-digest')}
-            className={`inline-flex items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-0.5 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+            className={`inline-flex min-h-[26px] items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               isVideoMounted
                 ? 'bg-[#235789] text-[#FFFDF8]'
                 : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
@@ -1806,7 +2148,7 @@ export function WorkbenchHero({
                 if (suppressNextClickRef.current) return;
                 onChangeVideoPreset(vp);
               }}
-              className={`rounded px-1.5 py-0.5 text-[11.5px] font-semibold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
+              className={`inline-flex min-h-[26px] items-center rounded px-1.5 py-1 text-[11.5px] font-semibold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
                 videoPreset === vp
                   ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#235789]'
                   : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
@@ -1876,6 +2218,8 @@ export function WorkbenchHero({
       </div>
       )}
 
+      </div>
+
       {/* Floating Ghost only when dragging Preset / Format Stamp onto Core */}
       {dragSession && dragSession.isDragging && dragSession.token.kind !== 'plugin' && (
         <div
@@ -1899,7 +2243,10 @@ export function WorkbenchHero({
       <GuidedTutorialModal
         open={tutorialOpen}
         lang={lang}
-        onClose={() => onChangeTutorialOpen(false)}
+        onClose={() => {
+          markGuideSeen();
+          onChangeTutorialOpen(false);
+        }}
       />
 
       <ArtifactPreviewModal

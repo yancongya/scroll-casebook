@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { Lang } from '../data/casebookData';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import {
   ArtifactFormat,
   CasebookPngSpec,
@@ -367,6 +368,7 @@ export function ArtifactPreviewModal({
   onClose,
 }: ArtifactPreviewModalProps) {
   const [selectedId, setSelectedId] = useState<string | null>(initialArtifactId);
+  useBodyScrollLock(Boolean(batch));
   const [htmlMode, setHtmlMode] = useState<'rendered' | 'source'>('rendered');
   const [mdMode, setMdMode] = useState<'rendered' | 'raw'>('rendered');
   const [copied, setCopied] = useState(false);

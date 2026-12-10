@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, X } from 'lucide-react';
 import { Lang, PERIOD_CRON_MAP, PeriodPreset } from '../data/casebookData';
 import { getCopy } from '../data/i18n';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface DeployModalProps {
   open: boolean;
@@ -27,6 +28,7 @@ export function DeployModal({
   onClose,
 }: DeployModalProps) {
   const t = getCopy(lang);
+  useBodyScrollLock(open);
   const [copiedTry, setCopiedTry] = useState(false);
 
   useEffect(() => {
@@ -133,7 +135,7 @@ export function DeployModal({
               <tbody className="divide-y divide-dashed divide-[#1C1B18]/20">
                 {PERIOD_ROWS.map((p) => (
                   <tr key={p}>
-                    <td className="py-2 pr-2 font-bold text-[#D94322]">{p}</td>
+                    <td className="py-2 pr-2 font-bold text-[#D94322]">{t.periods[p]}</td>
                     <td className="py-2 pr-2 font-mono text-[#1C1B18] whitespace-nowrap">
                       {lang === 'zh' ? PERIOD_CRON_MAP[p].scheduleZh : PERIOD_CRON_MAP[p].scheduleEn}
                     </td>

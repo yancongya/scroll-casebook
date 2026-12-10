@@ -76,6 +76,7 @@ export interface PipelineStageSpec {
   titleZh: string;
   titleEn: string;
   artifact: string;
+  artifactEn: string;
   inputsZh: string;
   inputsEn: string;
   ruleZh: string;
@@ -104,6 +105,7 @@ export const REPORT_RELIABILITY_STAGES: PipelineStageSpec[] = [
     titleZh: '分头抓数据',
     titleEn: 'Separate Captures',
     artifact: '日快照',
+    artifactEn: 'Daily Snapshot',
     inputsZh: '观看历史、动态、账号信息、收藏、稍后再看',
     inputsEn: 'History, feed, profile, favorites, watch-later',
     ruleZh: '各来源分开限时抓取；某一项超时只记作缺失、不清空别的，遇风控立刻停止。',
@@ -117,6 +119,7 @@ export const REPORT_RELIABILITY_STAGES: PipelineStageSpec[] = [
     titleZh: '同视频对进度',
     titleEn: 'Match Progress',
     artifact: '观看增量',
+    artifactEn: 'Watch Delta',
     inputsZh: '昨天和今天抓到的同一条视频记录',
     inputsEn: 'Adjacent daily records for the same video',
     ruleZh: '只对比同一视频+分P 的进度变化，绝不拿视频总片长冒充你看了多久。',
@@ -130,6 +133,7 @@ export const REPORT_RELIABILITY_STAGES: PipelineStageSpec[] = [
     titleZh: '缺了写「未知」',
     titleEn: 'Honest Gaps',
     artifact: 'report.json',
+    artifactEn: 'report.json',
     inputsZh: '日快照 + 账号核验信息 + 稍后再看清单',
     inputsEn: 'Daily captures + profile check + watch-later list',
     ruleZh: '没抓到的日子老实写「未知」，绝不拿 0 凑数；单次稍后再看只作状态记录不硬对比。',
@@ -143,6 +147,7 @@ export const REPORT_RELIABILITY_STAGES: PipelineStageSpec[] = [
     titleZh: '补齐重画 · 不重发',
     titleEn: 'Refresh & Dedupe',
     artifact: '四件套报告',
+    artifactEn: '4-Format Bundle',
     inputsZh: '最新统计结果 + 发送回执记录',
     inputsEn: 'Updated ledger + delivery receipt log',
     ruleZh: '还没发出去的旧报告，缺的数据补齐后会自动重画；已经发出签收的绝不重复发。',
@@ -159,6 +164,7 @@ export const STUDY_PIPELINE_STAGES: PipelineStageSpec[] = [
     titleZh: '抓片取证',
     titleEn: 'Grab Evidence',
     artifact: 'evidence.json',
+    artifactEn: 'evidence.json',
     inputsZh: '本地视频、授权 B 站视频、清单或已有证据包',
     inputsEn: 'Local video, Bilibili link, manifest, or saved bundle',
     ruleZh: '先把字幕和关键画面提出来存成证据包；出稿后自动删掉临时音视频，不占硬盘。',
@@ -172,6 +178,7 @@ export const STUDY_PIPELINE_STAGES: PipelineStageSpec[] = [
     titleZh: '选对写法',
     titleEn: 'Pick Note Style',
     artifact: 'plan.json',
+    artifactEn: 'plan.json',
     inputsZh: '4 套预设模板，或直接输入你的阅读目的',
     inputsEn: '4 built-in presets, or let Agent choose for your goal',
     ruleZh: '定下整篇笔记用哪种章节模板（时间轴 / 实操步骤 / 思维导图 / Blender），不用死背参数。',
@@ -185,6 +192,7 @@ export const STUDY_PIPELINE_STAGES: PipelineStageSpec[] = [
     titleZh: '挑帧写稿',
     titleEn: 'Sample & Draft',
     artifact: 'draft.json',
+    artifactEn: 'draft.json',
     inputsZh: '证据包 + 写法计划（支持分批写稿）',
     inputsEn: 'Evidence bundle + writing plan (batched)',
     ruleZh: '只在关键转折处精准抽几张图（最多 24 张），按 4 章一批写，每句都标明原片时间出处。',
@@ -198,6 +206,7 @@ export const STUDY_PIPELINE_STAGES: PipelineStageSpec[] = [
     titleZh: '出件与验收',
     titleEn: 'Export & Gate',
     artifact: 'course/*',
+    artifactEn: 'course/*',
     inputsZh: '校对完的成稿（修改文案时支持复用旧证据离线重排）',
     inputsEn: 'Checked draft (offline edits reuse old evidence without re-downloading)',
     ruleZh: '一次输出网页、Markdown 和长图；Blender 路线会多一道空白工程实渲打分，达标才放行。',

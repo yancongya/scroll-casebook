@@ -247,6 +247,35 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 }
 [data-landing-stage="workbench"] [data-landing-hub] { margin-top: 0; }
 
+/* Intro: centre the whole Bot + slogan block in the viewport instead of pinning it
+   under the top bar. Switching the hub to static inside a centred flex stage keeps
+   the block optically balanced without fighting the absolute-positioning transform. */
+@media (min-width: 1024px) {
+  [data-landing-stage="intro"] {
+    /* Mirrors the hub's own lg/xl width so the slogan offset stays exact. */
+    --hub-w: 700px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    /* Offset the 52px top bar so the block centres on the visual middle of the viewport. */
+    padding-bottom: 86px;
+  }
+  [data-landing-stage="intro"] [data-landing-hub] {
+    position: static;
+    margin-top: 0;
+    translate: none;
+  }
+  /* The slogan is wider than the 760px rail, so mx-auto collapses and it drifts
+     right. Shift it by half the overflow to sit on the rail's centre line. */
+  [data-landing-stage="intro"] [data-landing-slogan] {
+    translate: calc((var(--hub-w) - 100%) / 2) 0;
+  }
+}
+@media (min-width: 1280px) {
+  [data-landing-stage="intro"] { --hub-w: 760px; }
+}
+
 /* Hide speech-bubble upward pointer while bar sits below slogan; fade it in once bar glides up under bots */
 [data-landing-stage="intro"] [data-speech-pointer] {
   opacity: 0;
@@ -741,4 +770,56 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
   [data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-duck-think { opacity:1; transform:none; }
   [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-lift,
   [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-stare { opacity:1; transform:none; }
+}
+
+/* Install pose: purely presentational "assembly stance" on the skills core.
+   Dashed amber frame + a slow scan sweep so switching to install mode reads as
+   a visible state change without replaying the install simulation. */
+@keyframes core-pose-scan {
+  0% { transform: translateY(-12%); opacity: 0; }
+  10% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { transform: translateY(760%); opacity: 0; }
+}
+.core-pose-scan { animation: core-pose-scan 2.8s linear infinite; }
+@keyframes core-pose-tag {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.core-pose-tag { animation: core-pose-tag 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .core-pose-scan { display: none; }
+  .core-pose-tag { animation: none; }
+}
+
+/* Portrait staging: a wide-but-tall window cannot host the side rail, so the
+   whole stage ladders into a single column — hub, scaffold, then the plug tray.
+   Matches `isRailLayout()` in WorkbenchHero (width >= 1024 AND landscape). */
+@media (min-width: 1024px) and (orientation: portrait) {
+  [data-landing-stage="workbench"][data-plugin-layout="tray"] {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: calc(100svh - 52px);
+    overflow: visible;
+  }
+  [data-landing-stage="workbench"][data-plugin-layout="tray"] [data-landing-hub],
+  [data-landing-stage="workbench"][data-plugin-layout="tray"] [data-landing-scaffold],
+  [data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-cartridge] {
+    position: static;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 100%;
+    transform: none;
+    /* Tailwind v4 emits `translate:`, not `transform:` — clear both or the
+       -translate-x/y-1/2 centering survives and offsets the static block. */
+    translate: none;
+    margin: 0;
+  }
+  [data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
 }

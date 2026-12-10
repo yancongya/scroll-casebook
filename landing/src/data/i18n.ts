@@ -3,6 +3,8 @@ import { Lang } from '../data/casebookData';
 export const COPY = {
   zh: {
     brand: '刷案簿 · scroll-casebook',
+    brandShort: '刷案簿',
+    metaTitle: '刷案簿 · 可插拔 CLI 手绘自动化工作台',
     nav: {
       workbench: '手绘工作台',
       casebook: '日报手账',
@@ -10,7 +12,16 @@ export const COPY = {
       deploy: '24h 挂机指南',
     },
     ctaCopyAgent: '复制 Agent 指令',
+    ctaCopyShort: '复制',
     ctaCopied: '已复制指令',
+    ctaCopiedShort: '已复制',
+    periods: {
+      日: '日',
+      周: '周',
+      月: '月',
+      季: '季',
+      年: '年',
+    },
     heroKicker: 'CLI 采证 · Cron 提审 · 图表出庭',
     heroTitle: '给 Dot 与云端 Agent 的可插拔手绘自动化工作台',
     heroSub:
@@ -23,6 +34,10 @@ export const COPY = {
       reset: '重置插槽',
       nightTag: '夜间台灯值守中',
       dayTag: '日间常驻挂机',
+      github: '打开 GitHub 仓库',
+      guide: '打开架构导览',
+      soundOn: '音效已开启 · 点击静音',
+      soundOff: '音效已静音 · 点击开启',
     },
     colPlugins: {
       title: '外围热插拔插件卡座',
@@ -51,6 +66,7 @@ export const COPY = {
     },
     colScaffold: {
       title: 'Skills 机械核心 · 共有脚手架',
+      titleShort: 'Skills 机械核心',
       hint: '把下方或两侧插件与预设印章拖进此机械核心',
       socketsLabel: '机械插槽负载',
       stateSwitch: '私有 --state 目录隔离',
@@ -62,6 +78,13 @@ export const COPY = {
       formatLabel: '交付格式印章',
       clockTitle: 'Bot.dot 挂机时钟',
       nextWake: '下次错峰唤醒',
+      modesLabel: '面板模式',
+      modeCycle: '点击轮换 · 安装 → 运行 → 加速',
+      modes: {
+        install: '安装态 · 装配姿态',
+        run: '默认运行态',
+        turbo: '加速态 · 60x',
+      },
     },
     colTerminal: {
       title: '03. 手绘终端与产物小票',
@@ -132,6 +155,8 @@ export const COPY = {
   },
   en: {
     brand: 'Scroll Casebook',
+    brandShort: 'Scroll Casebook',
+    metaTitle: 'Scroll Casebook · Pluggable Hand-Drawn CLI Workbench',
     nav: {
       workbench: 'Workbench',
       casebook: 'Casebook',
@@ -139,7 +164,16 @@ export const COPY = {
       deploy: '24h Bot Hosting',
     },
     ctaCopyAgent: 'Copy Agent Prompt',
+    ctaCopyShort: 'Copy',
     ctaCopied: 'Prompt Copied',
+    ctaCopiedShort: 'Copied',
+    periods: {
+      日: 'Day',
+      周: 'Week',
+      月: 'Month',
+      季: 'Quarter',
+      年: 'Year',
+    },
     heroKicker: 'CLI Evidence · Cron Docket · Sketch Charts',
     heroTitle: 'Pluggable Hand-Drawn CLI Workbench for Dot & Cloud Agents',
     heroSub:
@@ -152,6 +186,10 @@ export const COPY = {
       reset: 'Reset Sockets',
       nightTag: 'Night-Lamp Watch Active',
       dayTag: 'Daytime Standby',
+      github: 'Open GitHub Repository',
+      guide: 'Open architecture guide',
+      soundOn: 'Sound on · click to mute',
+      soundOff: 'Sound muted · click to enable',
     },
     colPlugins: {
       title: 'Hot-Pluggable Skill Cartridges',
@@ -180,6 +218,7 @@ export const COPY = {
     },
     colScaffold: {
       title: 'Central Skills Mechanical Core',
+      titleShort: 'Skills Core',
       hint: 'Drop plugins & preset stamps into this mechanical chassis',
       socketsLabel: 'Active Bays',
       stateSwitch: 'Isolated --state Directory',
@@ -191,6 +230,13 @@ export const COPY = {
       formatLabel: 'Format Stamp',
       clockTitle: 'Bot.dot Patrol Clock',
       nextWake: 'Next Staggered Wake',
+      modesLabel: 'Panel Mode',
+      modeCycle: 'Click to cycle · Install → Run → Turbo',
+      modes: {
+        install: 'Install pose',
+        run: 'Default run',
+        turbo: 'Turbo · 60x',
+      },
     },
     colTerminal: {
       title: '03. Hand-Drawn Terminal & Slip',

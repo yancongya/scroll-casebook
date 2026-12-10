@@ -32,6 +32,29 @@ export const DEFAULT_PLUGIN_OFFSETS: Record<PluginId, Offset2D> = {
   'video-digest': { x: 478, y: 32 },
 };
 
+/**
+ * A mounted cartridge only loses its cable after being pinned against the drag
+ * boundary for this long. Short bumps against the edge therefore never unplug.
+ */
+export const CORD_SNAP_HOLD_MS = 1000;
+
+/** Distance from the drag boundary that still counts as "pinned at the edge" (px). */
+export const CORD_EDGE_TOLERANCE = 12;
+
+/**
+ * Extra outbound travel (px) required on top of the resting dock position before
+ * the cable starts to strain. Without it, viewports where the docked card already
+ * sits on the boundary would unplug on the tiniest outward drag.
+ */
+export const CORD_MIN_STRETCH = 26;
+
+/**
+ * Gap within which a plugin counts as "ready to self-align".
+ * Both the magnet-glow preview AND the drop acceptance use this single value,
+ * so releasing while the bay is already lit always snaps in successfully.
+ */
+export const SNAP_ACCEPT_GAP = 56;
+
 export function clampOffset2D(
   offset: Offset2D,
   maxAbsX = 520,

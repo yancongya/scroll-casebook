@@ -246,10 +246,10 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None,raster=None,Ink=No
     T(cx+side/2,cy+59,str(count) if count else "—",46,NAVY,True,"mt")
     T(cx+side/2,cy+114,"条历史",20,PURPLE,True,"mt")
     for i,v in enumerate(slices):
-        yy=y+116+i*31
-        rr(419,yy+6,14,14,v["color"],4)
-        T(448,yy,fit(v["label"],19,350,True),19,NAVY,True)
-        T(992,yy,f"{v['count']} 条 / {v['count']/count:.0%}",18,MUTED,False,"rt")
+        row_cy=y+148+i*31
+        rr(419,row_cy-6,14,14,v["color"],4)
+        T(448,row_cy,fit(v["label"],19,350,True),19,NAVY,True,"lm",2,"#FFFFFF")
+        T(992,row_cy,f"{v['count']} 条 / {v['count']/count:.0%}",18,MUTED,False,"rm",2,"#FFFFFF")
     if not slices:T(419,y+149,"暂无可绘制的分区记录。",21,MUTED)
     dots(94,y+353,1003,"#C4B5E5")
     kw=e.get("keyword_details",[])[:5]

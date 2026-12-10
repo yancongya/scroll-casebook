@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Lang, ScaffoldModuleId } from '../data/casebookData';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface ScaffoldModalProps {
   moduleId: ScaffoldModuleId | null;
@@ -249,6 +250,7 @@ export function ScaffoldModal({
   onClose,
 }: ScaffoldModalProps) {
   const [copied, setCopied] = useState(false);
+  useBodyScrollLock(Boolean(moduleId));
 
   useEffect(() => {
     if (!moduleId) return;

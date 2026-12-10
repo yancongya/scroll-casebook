@@ -44,8 +44,8 @@ def compose(model, cover=None, avatar=None, name=None, regions=None, live_base=F
             fonts[key]=ImageFont.truetype(fp,size,index=2 if "NotoSansCJK" in fp else 0)
         return fonts[key]
     raster=Image.new("RGB",(W,8000),BG); d=ImageDraw.Draw(raster)
-    def T(x,y,text,size=21,color=NAVY,bold=False,anchor="lt",stroke=0):
-        d.text((x,y),tidy(text),font=F(size,bold),fill=color,anchor=anchor,stroke_width=stroke,stroke_fill="#153E9E")
+    def T(x,y,text,size=21,color=NAVY,bold=False,anchor="lt",stroke=0,stroke_fill="#153E9E"):
+        d.text((x,y),tidy(text),font=F(size,bold),fill=color,anchor=anchor,stroke_width=stroke,stroke_fill=stroke_fill)
     def rr(x,y,w,h,c,r=9): d.rounded_rectangle((x,y,x+w-1,y+h-1),radius=r,fill=c)
     def line(x,y,x2,y2,c=EDGE,width=1):d.line((x,y,x2,y2),fill=c,width=width)
     def fit(s,size,maxw,b=False):

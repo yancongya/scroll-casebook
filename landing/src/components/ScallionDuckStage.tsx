@@ -10,6 +10,8 @@ import {
   TOTAL_STOP_MOTION_FRAMES,
 } from '../utils/stopMotionMascot';
 
+export type PanelMode = 'install' | 'run' | 'turbo';
+
 interface ScallionDuckStageProps {
   lang: Lang;
   activePlugins: PluginId[];
@@ -23,6 +25,8 @@ interface ScallionDuckStageProps {
   externalBubbleText?: string | null;
   standbyEmpty?: boolean;
   onBoostPulse: () => void;
+  mode: PanelMode;
+  onCycleMode: () => void;
 }
 
 const COMMANDER_QUOTES_ZH = [
@@ -83,6 +87,8 @@ export function ScallionDuckStage({
   externalBubbleText = null,
   standbyEmpty = false,
   onBoostPulse,
+  mode,
+  onCycleMode,
 }: ScallionDuckStageProps) {
   const uid = useId().replace(/:/g, '');
   const leekGradId = `leek-grad-${uid}`;
@@ -92,7 +98,7 @@ export function ScallionDuckStage({
   const headlampGradId = `headlamp-${uid}`;
 
   const [frame, setFrame] = useState(0);
-  const [turboActive, setTurboActive] = useState(false);
+  const turboActive = mode === 'turbo';
   const [honking, setHonking] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [duckHovered, setDuckHovered] = useState(false);
@@ -156,21 +162,32 @@ export function ScallionDuckStage({
   );
 
   const handleToggleTurboMode = () => {
-    const next = !turboActive;
-    setTurboActive(next);
-    if (honkTimerRef.current) window.clearTimeout(honkTimerRef.current);
-    if (next) {
+    onCycleMode();
+  };
+
+  // React to external mode changes (header dial) with the same honk / step feedback
+  const boostPulseRef = useRef(onBoostPulse);
+  const prevModeRef = useRef<PanelMode>(mode);
+  useEffect(() => {
+    boostPulseRef.current = onBoostPulse;
+  }, [onBoostPulse]);
+
+  useEffect(() => {
+    const prev = prevModeRef.current;
+    prevModeRef.current = mode;
+    if (mode === 'turbo' && prev !== 'turbo') {
+      if (honkTimerRef.current) window.clearTimeout(honkTimerRef.current);
       playDuckHonkSound();
       setQuoteIdx((idx) => (idx + 1) % QUOTES_ZH.length);
       setHonking(true);
       setFrame((f) => (f + 1) % TOTAL_STOP_MOTION_FRAMES);
-      onBoostPulse();
+      boostPulseRef.current();
       honkTimerRef.current = window.setTimeout(() => setHonking(false), 780);
-    } else {
+    } else if (mode !== 'turbo' && prev === 'turbo') {
       playStepClickSound();
       setHonking(false);
     }
-  };
+  }, [mode]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = stageRef.current;
@@ -257,7 +274,12 @@ export function ScallionDuckStage({
   const showBubble =
     hovered || duckHovered || hoveredGear !== null || honking || turboActive || Boolean(externalBubbleText);
 
-  const modeStatusText = isTurboEffective
+  const modeStatusText =
+    mode === 'install'
+      ? lang === 'zh'
+        ? '安装态'
+        : 'INSTALL'
+      : isTurboEffective
     ? isTricycle
       ? lang === 'zh'
         ? '涡轮全速'

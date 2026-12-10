@@ -40,3 +40,6 @@ host-schedule.json
 *.pem
 *.key
 *.age
+
+# Local agent workspace notes (never published)
+.workbuddy/

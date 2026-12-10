@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import p5 from 'p5';
 import { PluginId } from '../data/casebookData';
-import { isNightWindow } from '../utils/pipelineBuilder';
 
 export interface DragVisualState {
   kind: 'plugin' | 'period' | 'video-preset' | 'format';
@@ -11,6 +10,10 @@ export interface DragVisualState {
   overDropZone: boolean;
   proximity?: number;
   snapDockOffset?: { x: number; y: number } | null;
+  /** Cable has exceeded its reach: draw a snapped stub + recoiling coil instead of a live cord. */
+  cordSnapped?: boolean;
+  /** 0 → relaxed cord, 1 → fully strained, about to give way. */
+  cordStrain?: number;
 }
 
 import { AgentId, AgentTaskPhase } from '../utils/agentPipeline';
@@ -133,6 +136,11 @@ export function SketchCanvasStage({
         casebook: 0,
         'video-digest': 0,
       };
+      // -1 = cable intact; >= 0 = frames since the cable snapped
+      const cordSnapT: Record<PluginId, number> = {
+        casebook: -1,
+        'video-digest': -1,
+      };
       let lastPulse = stateRef.current.pulseNonce;
       let lastArtifactBurst = stateRef.current.artifactBurstNonce;
       let conduitDraw = prefersReducedMotion ? 1 : 0;
@@ -232,6 +240,90 @@ export function SketchCanvasStage({
         p.pop();
       };
 
+      const drawSnappedCord = (
+        cardX: number,
+        cardY: number,
+        cx1: number,
+        cy1: number,
+        cx2: number,
+        cy2: number,
+        coreX: number,
+        coreY: number,
+        accent: string,
+        snapT: number
+      ) => {
+        const progress = Math.min(1, snapT / 30);
+        const remaining = 1 - Math.pow(progress, 0.55);
+        const wobble = Math.sin(snapT * 1.3) * 12 * (1 - progress);
+        const shake = Math.sin(snapT * 2.1) * 2.2 * (1 - progress);
+
+        // Ripped plug stub on the cartridge side
+        p.push();
+        p.stroke('#1C1B18');
+        p.strokeWeight(1.8);
+        p.fill('#FFFDF8');
+        p.rect(cardX - 5, cardY - 7, 10, 14, 2);
+        p.stroke(accent);
+        p.strokeWeight(1.6);
+        p.line(cardX - 2, cardY - 4, cardX + 4, cardY - 6 + shake);
+        p.line(cardX - 2, cardY + 4, cardX + 4, cardY + 5 - shake);
+        p.pop();
+
+        // Recoiling cord: only the stretch still anchored to the Core survives
+        if (remaining > 0.03) {
+          const pts: { x: number; y: number }[] = [];
+          for (let i = 0; i <= 16; i++) {
+            const s = 1 - remaining + (remaining * i) / 16;
+            const bx = p.bezierPoint(cardX, cx1, cx2, coreX, s);
+            const by = p.bezierPoint(cardY, cy1, cy2, coreY, s);
+            pts.push({
+              x: bx + wobble * Math.sin(s * Math.PI) * 0.4,
+              y: by + wobble * Math.sin(s * Math.PI),
+            });
+          }
+          p.push();
+          p.noFill();
+          p.stroke(accent);
+          p.strokeWeight(2.1);
+          p.beginShape();
+          for (const pt of pts) p.vertex(pt.x, pt.y);
+          p.endShape();
+
+          // Curled spring coil at the loose end
+          const tip = pts[0];
+          p.strokeWeight(1.6);
+          for (let k = 0; k < 3; k++) {
+            p.ellipse(tip.x + 1.5 + k * 4.2, tip.y, 9 - k * 1.6, 11.5 - k * 1.8);
+          }
+          p.pop();
+        }
+
+        // Break flash: two-frame white star at the bite point
+        if (snapT < 5) {
+          const flash = 1 - snapT / 5;
+          p.push();
+          p.stroke(255, 253, 248, Math.round(235 * flash));
+          p.strokeWeight(2.4);
+          const fx = (cardX + coreX) * 0.5;
+          const fy = (cardY + coreY) * 0.5;
+          p.line(fx - 9, fy, fx + 9, fy);
+          p.line(fx, fy - 9, fx, fy + 9);
+          p.pop();
+        }
+
+        // Core socket torn-open marker
+        p.push();
+        p.stroke('#D94322');
+        p.strokeWeight(2);
+        p.noFill();
+        p.line(coreX - 6, coreY - 7, coreX - 10, coreY - 12);
+        p.line(coreX - 6, coreY + 7, coreX - 10, coreY + 12);
+        p.fill('#D94322');
+        p.noStroke();
+        p.circle(coreX - 3, coreY, 3.2);
+        p.pop();
+      };
+
       const drawMagneticSnapBay = (
         centerX: number,
         centerY: number,
@@ -328,6 +420,9 @@ export function SketchCanvasStage({
         const st = stateRef.current;
         const boilStep = Math.floor(p.frameCount / 5);
 
+        // The day/night sky lives in its own full-viewport layer (SkyBackdrop),
+        // so this canvas only carries workbench linework.
+
         if (st.pulseNonce !== lastPulse) {
           lastPulse = st.pulseNonce;
           const containerEl = containerRef.current;
@@ -373,14 +468,6 @@ export function SketchCanvasStage({
               }
             });
           }
-        }
-
-        if (isNightWindow(st.simulatedMinutes)) {
-          p.noStroke();
-          p.fill(232, 189, 108, 32);
-          p.rect(0, 0, p.width, p.height);
-          p.fill(217, 67, 34, 14);
-          p.triangle(p.width * 0.8, 0, p.width * 0.35, p.height, p.width, p.height);
         }
 
         const containerEl = containerRef.current;
@@ -530,6 +617,7 @@ export function SketchCanvasStage({
           const isDragged = Boolean(
             st.dragVisual?.kind === 'plugin' && st.dragVisual.pluginId === cfg.id
           );
+          const cordSnapped = isDragged && Boolean(st.dragVisual?.cordSnapped);
 
           const cardLeft = cardRect.left - cRect.left;
           const cardRight = cardRect.right - cRect.left;
@@ -605,10 +693,37 @@ export function SketchCanvasStage({
             }
           }
 
+          // Cable snapped this frame: ink burst at the break + spring recoil kick
+          if (cordSnapped && cordSnapT[cfg.id] < 0) {
+            cordSnapT[cfg.id] = 0;
+            const breakX = (startX + endX) * 0.5;
+            const breakY = (startY + endY) * 0.5;
+            if (!prefersReducedMotion) {
+              spawnBurst(breakX, breakY, cfg.color, 16);
+              shockwaves.push({
+                x: startX,
+                y: startY,
+                r: 6,
+                maxR: 42,
+                life: 0,
+                maxLife: 16,
+                color: '#5A554C',
+                mode: 'unplug',
+              });
+            }
+            recoilEnergy[cfg.id] = -1.2;
+          } else if (!cordSnapped && cordSnapT[cfg.id] >= 0) {
+            cordSnapT[cfg.id] = -1;
+          }
+
           recoilEnergy[cfg.id] *= 0.86;
           const edgeDist = Math.hypot(endX - startX, endY - startY);
           const dragProx = isDragged
             ? Math.max(0.08, Math.min(1, st.dragVisual?.proximity ?? 1 - edgeDist / 250))
+            : 0;
+          /** Cable strain ramp: only starts once the cartridge is pinned at the drag boundary. */
+          const cordStrain = isDragged
+            ? Math.max(0, Math.min(1, st.dragVisual?.cordStrain ?? 0))
             : 0;
 
           // Proximity-reactive curvature + jitter when dragging near the Core
@@ -639,17 +754,21 @@ export function SketchCanvasStage({
               : startY + (endY - startY) * 0.7;
           }
 
-          const wireWobbleAmp = isDragged ? 5 + dragProx * 16 : 4.4 + Math.abs(activeRecoil) * 10;
-          const wireVibAmp = isDragged ? dragProx * 11 : Math.abs(activeRecoil) * 6;
+          const wireWobbleAmp = isDragged
+            ? 5 + dragProx * 16 + cordStrain * 9
+            : 4.4 + Math.abs(activeRecoil) * 10;
+          const wireVibAmp = isDragged
+            ? dragProx * 11 + cordStrain * 9
+            : Math.abs(activeRecoil) * 6;
 
           if (connectVertical) {
             drawPlugConnector(
               endX,
               endY,
               onBottom ? 1 : -1,
-              mounted,
+              mounted && !cordSnapped,
               cfg.color,
-              isDragged ? dragProx * 9 : 0,
+              cordSnapped ? 0 : isDragged ? dragProx * 9 : 0,
               true
             );
           } else if (isHorizontal) {
@@ -657,14 +776,14 @@ export function SketchCanvasStage({
               endX,
               endY,
               onLeft ? -1 : 1,
-              mounted,
+              mounted && !cordSnapped,
               cfg.color,
-              isDragged ? dragProx * 9 : 0,
+              cordSnapped ? 0 : isDragged ? dragProx * 9 : 0,
               false
             );
           }
 
-          if (isDragged && dragProx > 0.25 && !prefersReducedMotion) {
+          if (isDragged && !cordSnapped && dragProx > 0.25 && !prefersReducedMotion) {
             const haloCol = p.color(dragProx > 0.72 ? '#D94322' : cfg.color);
             haloCol.setAlpha(Math.round(55 + dragProx * 120));
             p.stroke(haloCol);
@@ -688,7 +807,20 @@ export function SketchCanvasStage({
 
           const isGenerating = st.generatingPlugins.includes(cfg.id);
 
-          if (mounted) {
+          if (cordSnapped) {
+            drawSnappedCord(
+              startX,
+              startY,
+              cx1,
+              cy1,
+              cx2,
+              cy2,
+              endX,
+              endY,
+              cfg.color,
+              cordSnapT[cfg.id] < 0 ? 0 : cordSnapT[cfg.id]
+            );
+          } else if (mounted) {
             if (isGenerating && !prefersReducedMotion) {
               const emitHalo = p.color('#1D6F42');
               emitHalo.setAlpha(110);
@@ -711,7 +843,14 @@ export function SketchCanvasStage({
               );
             }
 
-            p.stroke(isGenerating ? '#1D6F42' : '#1C1B18');
+            // Straining cable heats up from ink-black to warning red before it breaks.
+            const cordBase = isGenerating ? '#1D6F42' : '#1C1B18';
+            const cordBlend = cordStrain > 0.04 && !prefersReducedMotion ? Math.min(1, cordStrain * 1.15) : 0;
+            if (cordBlend > 0) {
+              p.stroke(p.lerpColor(p.color(cordBase), p.color('#D94322'), cordBlend));
+            } else {
+              p.stroke(cordBase);
+            }
             p.strokeWeight(isDragged || isGenerating ? 2.6 : 2.2);
             drawWobblyCurve(
               startX,
@@ -822,6 +961,8 @@ export function SketchCanvasStage({
               }
             }
           }
+
+          if (cordSnapT[cfg.id] >= 0) cordSnapT[cfg.id] += 1;
         });
 
         // 5. Active Drag-and-Drop Feedback:

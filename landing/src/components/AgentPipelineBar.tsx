@@ -300,53 +300,62 @@ export function AgentPipelineBar({
               disabled={isBusy}
               onClick={onRandomizePrompt}
               title={lang === 'zh' ? '随机刷新输入框提示词' : 'Randomize input prompt'}
-              className="inline-flex items-center justify-center rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] p-1 text-[#1C1B18] transition-colors hover:border-[#D94322] hover:text-[#D94322] disabled:opacity-55 cursor-pointer"
+              className="inline-flex items-center justify-center rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] p-1.5 text-[#1C1B18] transition-colors hover:border-[#D94322] hover:text-[#D94322] disabled:opacity-55 cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
 
-            <button
-              type="button"
-              data-agent-install-btn
-              disabled={isBusy}
-              onClick={() => onSimulateInstall()}
-              className="inline-flex items-center gap-1 rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] px-2.5 py-1 text-[11px] font-bold text-[#1C1B18] transition-colors hover:border-[#B45309] hover:text-[#B45309] disabled:opacity-55 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {taskPhase === 'preparing' || taskPhase === 'installing' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B45309]" />
-              ) : (
-                <Download className="h-3 w-3" />
-              )}
-              <span>{lang === 'zh' ? '模拟安装' : 'Install'}</span>
-            </button>
-
-            <button
-              type="submit"
-              data-agent-run-btn
-              disabled={isBusy || !installReady}
-              title={!installReady ? (lang === 'zh' ? '先完成模拟安装' : 'Finish simulated setup first') : undefined}
-              style={{ backgroundColor: isBusy || !installReady ? '#6D665A' : activeAdapter.color }}
-              className="inline-flex items-center gap-1 rounded-md border-[1.5px] border-[#1C1B18] px-2.5 py-1 text-[11px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0px_#1C1B18] transition-transform active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-65 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {taskPhase === 'dispatching' || taskPhase === 'running' ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <Play className="h-3 w-3 fill-current" />
-              )}
-              <span>
-                {taskPhase === 'dispatching'
-                  ? lang === 'zh'
-                    ? '下发…'
-                    : 'Dispatching…'
-                  : taskPhase === 'running'
+            {installReady ? (
+              <button
+                type="submit"
+                data-agent-run-btn
+                disabled={isBusy}
+                style={{ backgroundColor: isBusy ? '#6D665A' : activeAdapter.color }}
+                className="inline-flex items-center gap-1 rounded-md border-[1.5px] border-[#1C1B18] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0px_#1C1B18] transition-transform active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-65 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {taskPhase === 'dispatching' || taskPhase === 'running' ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Play className="h-3 w-3 fill-current" />
+                )}
+                <span>
+                  {taskPhase === 'dispatching'
                     ? lang === 'zh'
-                      ? '执行中…'
-                      : 'Running…'
+                      ? '下发…'
+                      : 'Dispatching…'
+                    : taskPhase === 'running'
+                      ? lang === 'zh'
+                        ? '执行中…'
+                        : 'Running…'
+                      : lang === 'zh'
+                        ? '开始任务'
+                        : 'Run Task'}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-agent-install-btn
+                disabled={isBusy}
+                onClick={() => onSimulateInstall()}
+                className="inline-flex items-center gap-1 rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#1C1B18] transition-colors hover:border-[#B45309] hover:text-[#B45309] disabled:opacity-55 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {taskPhase === 'preparing' || taskPhase === 'installing' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B45309]" />
+                ) : (
+                  <Download className="h-3 w-3" />
+                )}
+                <span>
+                  {taskPhase === 'preparing' || taskPhase === 'installing'
+                    ? lang === 'zh'
+                      ? '安装中…'
+                      : 'Installing…'
                     : lang === 'zh'
-                      ? '开始任务'
-                      : 'Run Task'}
-              </span>
-            </button>
+                      ? '开始安装'
+                      : 'Start Install'}
+                </span>
+              </button>
+            )}
           </div>
         </form>
       </div>
@@ -400,7 +409,7 @@ export function AgentPipelineBar({
               <button
                 type="button"
                 onClick={onClearStatus}
-                className="inline-flex items-center gap-1 font-semibold text-[#D94322] underline underline-offset-2 hover:text-[#1C1B18] whitespace-nowrap cursor-pointer"
+                className="inline-flex min-h-[26px] items-center gap-1 px-1 font-semibold text-[#D94322] underline underline-offset-2 hover:text-[#1C1B18] whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>{lang === 'zh' ? '重置' : 'Reset'}</span>
