@@ -1,5 +1,5 @@
 import { CSSProperties, FormEvent, ReactNode, useEffect, useState } from 'react';
-import { CheckCircle2, Download, Loader2, Play, RotateCcw, Terminal } from 'lucide-react';
+import { CheckCircle2, Download, Loader2, Play, RefreshCw, RotateCcw, Terminal } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import {
   AGENT_ADAPTERS,
@@ -41,6 +41,7 @@ interface AgentPipelineBarProps {
   onChangePrompt: (text: string) => void;
   onSimulateInstall: (overridePrompt?: string) => void;
   onDispatchPrompt: (overridePrompt?: string) => void;
+  onRandomizePrompt: () => void;
   onClearStatus: () => void;
 }
 
@@ -60,6 +61,7 @@ export function AgentPipelineBar({
   onChangePrompt,
   onSimulateInstall,
   onDispatchPrompt,
+  onRandomizePrompt,
   onClearStatus,
 }: AgentPipelineBarProps) {
   const [lineupReady, setLineupReady] = useState(
@@ -292,6 +294,17 @@ export function AgentPipelineBar({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              aria-label={lang === 'zh' ? '随机刷新提示词' : 'Randomize prompt'}
+              disabled={isBusy}
+              onClick={onRandomizePrompt}
+              title={lang === 'zh' ? '随机刷新输入框提示词' : 'Randomize input prompt'}
+              className="inline-flex items-center justify-center rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] p-1 text-[#1C1B18] transition-colors hover:border-[#D94322] hover:text-[#D94322] disabled:opacity-55 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+            </button>
+
             <button
               type="button"
               data-agent-install-btn

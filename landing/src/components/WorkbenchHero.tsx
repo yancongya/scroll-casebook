@@ -54,6 +54,7 @@ import {
   getAgentAdapter,
 } from '../utils/agentPipeline';
 import { AgentPipelineBar } from './AgentPipelineBar';
+import { GuidedTutorialModal } from './GuidedTutorialModal';
 import { moveScout, PluginCardPreview, resetScout, StudyCardScanOverlay } from './PluginArtwork';
 import { ScallionDuckStage } from './ScallionDuckStage';
 import type { DragVisualState } from './SketchCanvasStage';
@@ -122,6 +123,12 @@ export function WorkbenchHero({
   const landingScaffoldRef = useRef<HTMLDivElement>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const coreDropRef = useRef<HTMLDivElement | null>(null);
+
+  const clockStr = formatSimulatedClock(simulatedMinutes);
+  const nightActive = isNightWindow(simulatedMinutes);
+  const skillMountedCount = activePlugins.length;
+  const isCasebookMounted = activePlugins.includes('casebook');
+  const isVideoMounted = activePlugins.includes('video-digest');
 
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
@@ -199,127 +206,63 @@ export function WorkbenchHero({
     return () => window.clearTimeout(idle);
   }, []);
 
-  const [installReady, setInstallReady] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [toasts, setToasts] = useState<{ id: string; title: string; desc: string }[]>([]);
+
+  const addToast = (title: string, desc: string) => {
+    const id = Math.random().toString(36).slice(2);
+    setToasts((prev) => [...prev, { id, title, desc }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  };
+
+  const handleRandomizePrompt = () => {
+    playStampSound();
+    const listZh = [
+      '每天 08:30 帮我出 B 站季报 PNG，并交给 24h Cron 离机托管',
+      '用 ASR 提取公开 BV 视频字幕并拆解成思维导图课件',
+      '安装 scroll-casebook 并校验 6 大共有脚手架',
+      '每周一自动抓取历史观看手账并生成 Markdown 研读快照',
+      '复刻指定 Blender 3D 资产，目标阀值 88 分并启用 Goal 机制',
+    ];
+    const listEn = [
+      'Generate quarterly Bilibili journal PNG daily at 08:30 via 24h Cron',
+      'Extract BV video captions with ASR and build a mindmap study digest',
+      'Install scroll-casebook and check all 6 shared scaffolds',
+      'Auto-fetch weekly watch journal every Monday into Markdown snapshot',
+      'Ensure local Blender tool, set target goal threshold 88 and run Goal loop',
+    ];
+    const pool = lang === 'zh' ? listZh : listEn;
+    const current = promptText;
+    let next = pool[Math.floor(Math.random() * pool.length)];
+    if (next === current && pool.length > 1) {
+      next = pool[(pool.indexOf(current) + 1) % pool.length];
+    }
+    setPromptText(next);
+  };
+
   const [taskPhase, setTaskPhase] = useState<AgentTaskPhase>('idle');
-  const [statusMessage, setStatusMessage] = useState<string>('');
+  const [installReady, setInstallReady] = useState(false);
+  const [revealedScaffoldCount, setRevealedScaffoldCount] = useState<number>(6);
+  const [installedPlugins, setInstalledPlugins] = useState<PluginId[]>([]);
+  const [spawningPlugin, setSpawningPlugin] = useState<PluginId | null>(null);
+  const agentTimersRef = useRef<number[]>([]);
+  const prevSnapActiveRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
+
+  const [statusMessage, setStatusMessage] = useState<string>(
+    lang === 'zh'
+      ? '请点击上方「一键安装与装配底座」或输入指令让 Agent 接管'
+      : 'Click "Install & Assemble Scaffold" above or enter a prompt'
+  );
   const [compiledCli, setCompiledCli] = useState<string>('');
   const [highlightedScaffold, setHighlightedScaffold] = useState<ScaffoldModuleId | null>(null);
   const [duckBubbleText, setDuckBubbleText] = useState<string | null>(null);
-  const [revealedScaffoldCount, setRevealedScaffoldCount] = useState<number>(0);
-  const [installedPlugins, setInstalledPlugins] = useState<PluginId[]>([]);
-  const [spawningPlugin, setSpawningPlugin] = useState<PluginId | null>(null);
-
-  // Keep the scaffold centered in the canvas even when the docked Agent text wraps.
-  // The minimum height preserves a 32px gap above the panel, without offsetting its center.
-  useLayoutEffect(() => {
-    const stage = stageContainerRef.current;
-    const hub = landingHubRef.current;
-    const panel = landingScaffoldRef.current;
-    if (!stage || !hub || !panel || !workbenchOpen) return;
-    const measure = () => {
-      stage.style.setProperty('--landing-min-canvas', (panel.offsetHeight + 2 * (8 + hub.offsetHeight + 32)) + 'px');
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(hub);
-    observer.observe(panel);
-    return () => {
-      observer.disconnect();
-      stage.style.removeProperty('--landing-min-canvas');
-    };
-  }, [workbenchOpen]);
-
-  const nightActive = isNightWindow(simulatedMinutes);
-  const clockStr = formatSimulatedClock(simulatedMinutes);
-
-  const isCasebookMounted = activePlugins.includes('casebook');
-  const isVideoMounted = activePlugins.includes('video-digest');
-  const skillMountedCount = (isCasebookMounted ? 1 : 0) + (isVideoMounted ? 1 : 0);
-
-  const suppressNextClickRef = useRef(false);
-  const prevSnapActiveRef = useRef(false);
-  const agentTimersRef = useRef<number[]>([]);
 
   const clearAgentTimers = () => {
     agentTimersRef.current.forEach((id) => window.clearTimeout(id));
     agentTimersRef.current = [];
-  };
-
-  useEffect(() => {
-    return () => clearAgentTimers();
-  }, []);
-
-  useEffect(() => {
-    if (activePlugins.length > 0) {
-      setInstalledPlugins((prev) => Array.from(new Set([...prev, ...activePlugins])));
-    }
-  }, [activePlugins]);
-
-  // Keep default install prompt synchronized when switching UI language unless edited
-  useEffect(() => {
-    const zhDefault = getCopy('zh').deploySection.agentPrompt;
-    const enDefault = getCopy('en').deploySection.agentPrompt;
-    setPromptText((curr) =>
-      curr === zhDefault || curr === enDefault || curr === ''
-        ? getCopy(lang).deploySection.agentPrompt
-        : curr
-    );
-  }, [lang]);
-
-  // Sync reset signal from TopBar reset button to restore standby Commander state & clear plugins/scaffolds
-  useEffect(() => {
-    if (resetSignal > 0) {
-      clearAgentTimers();
-      setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
-      setPromptText(getCopy(lang).deploySection.agentPrompt);
-      setWorkbenchOpen(false);
-      setInstallReady(false);
-      setTaskPhase('idle');
-      setStatusMessage('');
-      setCompiledCli('');
-      setHighlightedScaffold(null);
-      setDuckBubbleText(null);
-      setRevealedScaffoldCount(0);
-      setInstalledPlugins([]);
-      setSpawningPlugin(null);
-    }
-  }, [resetSignal, lang]);
-
-  useEffect(() => {
-    const updateBounds = () => {
-      const desktop = window.innerWidth >= 1024;
-      setIsDesktop(desktop);
-      const container = stageContainerRef.current;
-      if (container) {
-        const w = container.clientWidth;
-        const h = container.clientHeight;
-        setStageBounds({
-          maxX: Math.max(360, Math.floor(w / 2 - 148)),
-          maxY: Math.max(240, Math.floor(h / 2 - 72)),
-        });
-      }
-    };
-    updateBounds();
-    window.addEventListener('resize', updateBounds);
-    return () => window.removeEventListener('resize', updateBounds);
-  }, []);
-
-  const handleResetMobile = () => {
-    clearAgentTimers();
-    setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
-    setPromptText(getCopy(lang).deploySection.agentPrompt);
-    setWorkbenchOpen(false);
-    setInstallReady(false);
-    setTaskPhase('idle');
-    setStatusMessage('');
-    setCompiledCli('');
-    setHighlightedScaffold(null);
-    setDuckBubbleText(null);
-    setRevealedScaffoldCount(0);
-    setInstalledPlugins([]);
-    setSpawningPlugin(null);
-    playStampSound();
-    onReset();
   };
 
   const activeAdapter = getAgentAdapter(agentId);
@@ -330,37 +273,35 @@ export function WorkbenchHero({
         ? activeAdapter.labelZh
         : activeAdapter.labelEn;
 
-  const handleSelectAgent = (nextId: AgentId) => {
-    playStampSound();
-    setAgentId(nextId);
-    onBumpPulse();
-    if (taskPhase === 'done' && promptText.trim()) {
-      const nextCompiled = compileAgentPrompt({
-        agentId: nextId,
-        customAgentName,
-        promptText,
-        currentPlugins: activePlugins,
-        currentPeriod: casebookPeriod,
-        currentVideoPreset: videoPreset,
-        lang,
-      });
-      setCompiledCli(nextCompiled.wrappedCli);
-      setStatusMessage(
-        lang === 'zh'
-          ? `已切换驱动为 ${getAgentAdapter(nextId).labelZh} · 底层 CLI 零改动`
-          : `Switched to ${getAgentAdapter(nextId).labelEn} · Zero-change pure CLI`
-      );
-    }
+  const spawnPluginWithPop = (id: PluginId, targetList: PluginId[]) => {
+    setSpawningPlugin(id);
+    playPlugSound();
+    onSetPlugins(targetList);
+    setInstalledPlugins((prev) => Array.from(new Set([...prev, id])));
+    window.setTimeout(() => setSpawningPlugin(null), 500);
   };
 
-  const spawnPluginWithPop = (id: PluginId, mountedList: PluginId[]) => {
-    setInstalledPlugins((prev) => Array.from(new Set([...prev, id])));
-    setSpawningPlugin(id);
-    const launchId = window.setTimeout(() => {
-      setSpawningPlugin((curr) => (curr === id ? null : curr));
-      onSetPlugins(Array.from(new Set(mountedList)));
-    }, 45);
-    agentTimersRef.current.push(launchId);
+  const handleSelectAgent = (nextAgent: AgentId) => {
+    setAgentId(nextAgent);
+    playStampSound();
+  };
+
+  const handleResetMobile = () => {
+    onReset();
+    clearAgentTimers();
+    setWorkbenchOpen(false);
+    setTaskPhase('idle');
+    setInstallReady(false);
+    setRevealedScaffoldCount(6);
+    setInstalledPlugins([]);
+    setStatusMessage(
+      lang === 'zh'
+        ? '请点击上方「一键安装与装配底座」或输入指令让 Agent 接管'
+        : 'Click "Install & Assemble Scaffold" above or enter a prompt'
+    );
+    setCompiledCli('');
+    setHighlightedScaffold(null);
+    setDuckBubbleText(null);
   };
 
   const handleSimulateInstall = (overridePrompt?: string) => {
@@ -405,7 +346,7 @@ export function WorkbenchHero({
       onSetPlugins([]);
     }
 
-    const scaffoldStepMs = 240;
+    const scaffoldStepMs = 380;
     compiled.installSteps.forEach((step, idx) => {
       const tid = window.setTimeout(() => {
         setRevealedScaffoldCount(idx + 1);
@@ -426,7 +367,17 @@ export function WorkbenchHero({
       agentTimersRef.current.push(tid);
     });
 
-    const plugin1Start = installStart + compiled.installSteps.length * scaffoldStepMs + 280;
+    const scaffoldFinishTime = installStart + compiled.installSteps.length * scaffoldStepMs + 180;
+    agentTimersRef.current.push(
+      window.setTimeout(() => {
+        addToast(
+          lang === 'zh' ? '共有脚手架安装完成' : 'Shared Scaffold Installed',
+          lang === 'zh' ? '6 大底座模块、状态隔离与运行工具已通电就绪' : '6 core modules & state isolation ready'
+        );
+      }, scaffoldFinishTime)
+    );
+
+    const plugin1Start = scaffoldFinishTime + 450;
     const p1Tid = window.setTimeout(() => {
       setHighlightedScaffold(null);
       setStatusMessage(
@@ -436,10 +387,14 @@ export function WorkbenchHero({
       );
       setDuckBubbleText(lang === 'zh' ? '下载安装插件 1/2: 刷案簿!' : 'Installing Casebook 1/2!');
       spawnPluginWithPop('casebook', ['casebook']);
+      addToast(
+        lang === 'zh' ? '插件热插拔 · 刷案簿日报已接入' : 'Plugin Hot-Plug · Casebook Plugged',
+        lang === 'zh' ? '只读快照、周期预设与四件套产物已就位' : 'Read-only snapshot & bundle online'
+      );
     }, plugin1Start);
     agentTimersRef.current.push(p1Tid);
 
-    const plugin2Start = plugin1Start + 460;
+    const plugin2Start = plugin1Start + 750;
     const p2Tid = window.setTimeout(() => {
       setStatusMessage(
         lang === 'zh'
@@ -450,6 +405,10 @@ export function WorkbenchHero({
         lang === 'zh' ? '下载安装插件 2/2: 视频总结!' : 'Installing Video Digest 2/2!'
       );
       spawnPluginWithPop('video-digest', ['casebook', 'video-digest']);
+      addToast(
+        lang === 'zh' ? '插件热插拔 · 视频总结已接入' : 'Plugin Hot-Plug · Video Digest Plugged',
+        lang === 'zh' ? '字幕 ASR 与结构化研读预设已就位' : 'ASR subtitles & structured study ready'
+      );
     }, plugin2Start);
     agentTimersRef.current.push(p2Tid);
 
@@ -465,9 +424,14 @@ export function WorkbenchHero({
           : `${agentDisplayLabel} setup verified · 6 scaffolds & plugins ready`
       );
       setDuckBubbleText(lang === 'zh' ? '出发巡航！双插件与底座已就位' : 'Scaffolds & plugins online!');
+      addToast(
+        lang === 'zh' ? '全部安装与热插拔就绪！' : 'Full Installation & Hot-Plugging Complete!',
+        lang === 'zh' ? '正在为您展开三步架构指导说明…' : 'Opening 3-step architecture tour…'
+      );
+      window.setTimeout(() => setTutorialOpen(true), 650);
       const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2000);
       agentTimersRef.current.push(clearBubbleId);
-    }, plugin2Start + 480);
+    }, plugin2Start + 850);
     agentTimersRef.current.push(finishId);
   };
 
@@ -488,11 +452,6 @@ export function WorkbenchHero({
       currentVideoPreset: videoPreset,
       lang,
     });
-
-    if (compiled.intent === 'install') {
-      handleSimulateInstall(effectiveText);
-      return;
-    }
 
     clearAgentTimers();
     playDispatchSound();
@@ -926,6 +885,7 @@ export function WorkbenchHero({
           onChangePrompt={setPromptText}
           onSimulateInstall={handleSimulateInstall}
           onDispatchPrompt={handleDispatchPrompt}
+          onRandomizePrompt={handleRandomizePrompt}
           onClearStatus={() => {
             clearAgentTimers();
             setTaskPhase('idle');
@@ -1590,6 +1550,28 @@ export function WorkbenchHero({
           {overCore ? (lang === 'zh' ? ' · 松手盖章生效' : ' · Drop Stamp') : ''}
         </div>
       )}
+
+      <GuidedTutorialModal
+        open={tutorialOpen}
+        lang={lang}
+        onClose={() => setTutorialOpen(false)}
+      />
+
+      {/* Toast Notification Container */}
+      <aside aria-label="Notifications" className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+        {toasts.map((to) => (
+          <div
+            key={to.id}
+            className="pointer-events-auto ink-box animate-slide-up rounded-lg border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] p-3 shadow-[4px_4px_0px_#1C1B18]"
+          >
+            <h4 className="font-bold text-xs text-[#1C1B18] flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#D94322]" />
+              {to.title}
+            </h4>
+            <p className="mt-1 text-[11px] text-[#5A554C] leading-relaxed">{to.desc}</p>
+          </div>
+        ))}
+      </aside>
     </section>
   );
 }
