@@ -97,7 +97,7 @@ def revise(a):
             elif pinned:raise ValueError("the original source metadata bundle is missing; supply --sources or restore it")
         from .study_adaptive import materialize
         preserved,_,_=materialize(src,root,model,outline,{"shots":[]})
-        publish(preserved,root/"draft.json",root/"course",sources,a.standalone)
+        publish(preserved,root/"draft.json",root/"course",sources,a.standalone,src/"replication")
         write(root/"session.json",{"schema":SCHEMA,"mode":"revision","parent_sha256":filehash(src/"lesson.json"),
                                    "sources":str(sources.resolve()) if sources else None,
                                    "retention":"evidence-only"})
@@ -117,6 +117,7 @@ def dispatch(a):
             rec=read_json(work/"session.json")
             phase["input_mode"]=rec.get("mode")
             phase["retention"]=rec.get("retention")
+            if rec.get("source_lookup"):phase["source_lookup"]=rec["source_lookup"]
         if (work/"course").is_dir():
             phase["delivery_verified"]=verify_release(work/"course")
         return json.dumps(phase,ensure_ascii=False,indent=2)
@@ -158,6 +159,22 @@ def dispatch(a):
             raise ValueError("acquisition did not finish; rerun with the original source options")
     else:
         raise ValueError("provide a source, --bundle, or --revise-from; use --status to inspect a session")
+    # A normal Bili acquisition should not require the user to remember a second CLI.
+    # Keep comments/description as context; absence does not turn into invented evidence.
+    if (raw and a.bili_bin and not a.sources and not rec.get("sources")
+            and not rec.get("source_lookup") and not (work/"plan.json").exists()):
+        model=read_json(bundle/"evidence.json",32_000_000)
+        if any((item.get("url") or "").startswith("https://www.bilibili.com/video/BV") for item in model["items"]):
+            from .study import required
+            from .study_source import collect
+            context=work/"source-context"
+            try:
+                if not (context/"sources.json").is_file():
+                    collect(bundle,required(a.bili_bin),a.auth_home,context)
+                rec.update(sources=str(context),source_lookup="collected")
+            except (OSError,ValueError,KeyError):
+                rec["source_lookup"]="unavailable"
+            write(fn,rec)
     sources=Path(rec["sources"]) if rec.get("sources") else a.sources
     if a.sources and sources.resolve()!=a.sources.resolve():
         raise ValueError("source metadata changed after session start")

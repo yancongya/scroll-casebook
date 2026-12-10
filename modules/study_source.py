@@ -4,11 +4,35 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from urllib.parse import urlsplit
 from PIL import Image, ImageOps
 from .study import local_cmd, read_json, safe_text, SCHEMA
 
 
 STATS={"view":"播放","like":"点赞","coin":"投币","favorite":"收藏","danmaku":"弹幕","share":"分享"}
+
+
+def context_links(description, comments):
+    """Keep public resource references as quoted data, never fetch them."""
+    links = []
+    seen = set()
+    for label, text in [("简介", description), *((c["id"], c["text"]) for c in comments)]:
+        for raw in re.findall(r"""https://[^\s<>"'，。；、！？【】《》]+""", text or ""):
+            link = raw.rstrip(".,;:!?)]）")
+            try:
+                parts = urlsplit(link)
+                if (len(link)>500 or not parts.hostname or "." not in parts.hostname or
+                        parts.username or parts.password or any(ord(c)<32 or c=="\\" for c in link)):
+                    continue
+            except ValueError:
+                continue
+            if link in seen:
+                continue
+            seen.add(link)
+            links.append({"from":label,"url":link})
+            if len(links)==8:
+                return links
+    return links
 
 
 def trim(data,bv):

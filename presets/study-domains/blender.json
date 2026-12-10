@@ -3,6 +3,7 @@
   "presets": {
     "blender": {
       "label": "Blender 复做笔记",
+      "delivery": "tested-blender",
       "guide": "需要在 Blender 中复做或验证可观察结果的建模、节点、动画或渲染课。仅用 Blender 举例的纯理论课，可优先选理论。",
       "sections": [
         "场景与操作步骤",

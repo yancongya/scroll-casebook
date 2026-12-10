@@ -9,6 +9,7 @@ from .study import read_json, required, safe_text
 from .study_presets import styles, decided, overview_prompt
 from .study_workflow import briefing
 from .study_lesson import publish, normal
+from .study_release import ReleaseBlocked, needs_replication, source_parts
 from . import study_adaptive as adaptive
 
 
@@ -111,6 +112,10 @@ def status(work):
         stages.append(("draft",not missing))
         if missing:
             return {"stages":[{"id":i,"done":d} for i,d in stages],"awaiting":"draft","missing_chapters":missing}
+    if done("release-review.json") and not (work/"course").is_dir():
+        stages.append(("release-review",False))
+        return {"stages":[{"id":i,"done":d} for i,d in stages],"awaiting":"release-review",
+                "review":read_json(work/"release-review.json")}
     stages.append(("published",(work/"course").is_dir()))
     waiting=next((i for i,d in stages if not d),None)
     return {"stages":[{"id":i,"done":d} for i,d in stages],"awaiting":waiting}
@@ -127,7 +132,10 @@ def run(bundle,sources,work,agent=None,outline_file=None,draft_file=None,preset_
     work.mkdir(mode=0o700,parents=True,exist_ok=True)
     model=read_json(bundle/"evidence.json",32_000_000)
     context=read_json(sources/"sources.json") if sources else {}
+    from .study_source import context_links
     source={k:{**{j:s[j] for j in ("title","creator","description") if j in s},
+               "links":context_links(s.get("description"),s.get("comments",[])[:12]),
+               "comments_status":s.get("comments_status","unavailable"),
                "discussion":[{j:c[j] for j in ("id","text") if j in c} for c in s.get("comments",[])[:12]]}
             for k,s in context.items()}
     # Signature covers the inputs only, so an Agent decision never looks like a changed input.
@@ -297,5 +305,15 @@ def run(bundle,sources,work,agent=None,outline_file=None,draft_file=None,preset_
         write(work/"adaptive-review.json",report)
         notes["editorial_coverage"]=report
     write(draft,notes)
-    publish(effective,draft,work/"course",sources,standalone)
+    review=work/"release-review.json"
+    try:
+        publish(effective,draft,work/"course",sources,standalone,work/"replication")
+    except ReleaseBlocked as exc:
+        write(review,{"status":"needs_revision","reason":str(exc),
+                      **({"source_parts":source_parts(normalized),
+                          "chapters":{c["id"]:c["item"] for c in normalized["chapters"]}}
+                         if needs_replication(normalized) else {})})
+        return "awaiting-release-review: "+str(exc)
+    write(review,{"status":"published","checks":["source-and-chapter-references","preset-web-structure","file-integrity"]
+                  +(["local-blender-receipts"] if needs_replication(normalized) else [])})
     return "published"

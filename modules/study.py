@@ -379,6 +379,7 @@ def cli(argv):
     lesson=sub.add_parser("lesson",help="advanced: export a validated, authored note bundle")
     lesson.add_argument("--bundle",type=Path,required=True);lesson.add_argument("--lesson",type=Path,required=True)
     lesson.add_argument("--out",type=Path,required=True);lesson.add_argument("--sources",type=Path)
+    lesson.add_argument("--replication-dir",type=Path,help="local verification files for a Blender lesson")
     lesson.add_argument("--standalone",action="store_true",help="embed small local media in the lesson HTML")
     plan=sub.add_parser("plan",help="emit a compact scope/preset briefing for outline, writing and review")
     plan.add_argument("--bundle",type=Path,required=True)
@@ -408,7 +409,7 @@ def cli(argv):
             return 0
         if a.command=="lesson":
             from .study_lesson import publish
-            publish(a.bundle,a.lesson,a.out,a.sources,a.standalone)
+            publish(a.bundle,a.lesson,a.out,a.sources,a.standalone,a.replication_dir)
             return 0
         if a.command=="plan":
             from .study_workflow import save_briefing

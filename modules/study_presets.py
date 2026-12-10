@@ -179,6 +179,8 @@ def validate(data):
     for name,p in presets.items():
         if not NAME.fullmatch(name) or not isinstance(p,dict):
             out.append(f"preset {name}: invalid name or shape");continue
+        if p.get("delivery", "standard") not in ("standard", "tested-blender"):
+            out.append(f"preset {name}: unsupported delivery contract")
         if not isinstance(p.get("label"),str) or not p["label"].strip():
             out.append(f"preset {name}: label required")
         if not isinstance(p.get("guide"),str) or not p["guide"].strip():
