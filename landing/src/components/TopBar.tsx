@@ -1,4 +1,4 @@
-import { Check, Copy, Languages, RotateCcw } from 'lucide-react';
+import { Check, Copy, HelpCircle, Languages, RotateCcw } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import { getCopy } from '../data/i18n';
 
@@ -10,6 +10,7 @@ interface TopBarProps {
   onReset: () => void;
   copiedPrompt: boolean;
   onCopyPrompt: () => void;
+  onOpenTutorial: () => void;
   onCloseModals: () => void;
 }
 
@@ -21,6 +22,7 @@ export function TopBar({
   onReset,
   copiedPrompt,
   onCopyPrompt,
+  onOpenTutorial,
   onCloseModals,
 }: TopBarProps) {
   const t = getCopy(lang);
@@ -113,6 +115,16 @@ export function TopBar({
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>{t.toolbar.reset}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenTutorial}
+            aria-label={lang === 'zh' ? '打开架构导览' : 'Open architecture guide'}
+            title={lang === 'zh' ? '架构导览' : 'Architecture guide'}
+            className="ink-box-interactive inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
           </button>
 
           <button

@@ -23,6 +23,8 @@ export interface AgentVisualState {
 
 export interface SketchCanvasStageProps {
   activePlugins: PluginId[];
+  generatingPlugins?: PluginId[];
+  artifactBurstNonce?: number;
   isRunning: boolean;
   speedMode: '1x' | '60x';
   simulatedMinutes: number;
@@ -63,6 +65,8 @@ interface Shockwave {
 
 export function SketchCanvasStage({
   activePlugins,
+  generatingPlugins = [],
+  artifactBurstNonce = 0,
   isRunning,
   speedMode,
   simulatedMinutes,
@@ -74,6 +78,8 @@ export function SketchCanvasStage({
   const hostRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef({
     activePlugins,
+    generatingPlugins,
+    artifactBurstNonce,
     isRunning,
     speedMode,
     simulatedMinutes,
@@ -85,6 +91,8 @@ export function SketchCanvasStage({
   useEffect(() => {
     stateRef.current = {
       activePlugins,
+      generatingPlugins,
+      artifactBurstNonce,
       isRunning,
       speedMode,
       simulatedMinutes,
@@ -92,7 +100,17 @@ export function SketchCanvasStage({
       dragVisual,
       agentVisual,
     };
-  }, [activePlugins, isRunning, speedMode, simulatedMinutes, pulseNonce, dragVisual, agentVisual]);
+  }, [
+    activePlugins,
+    generatingPlugins,
+    artifactBurstNonce,
+    isRunning,
+    speedMode,
+    simulatedMinutes,
+    pulseNonce,
+    dragVisual,
+    agentVisual,
+  ]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -116,6 +134,7 @@ export function SketchCanvasStage({
         'video-digest': 0,
       };
       let lastPulse = stateRef.current.pulseNonce;
+      let lastArtifactBurst = stateRef.current.artifactBurstNonce;
       let conduitDraw = prefersReducedMotion ? 1 : 0;
 
       const spawnBurst = (cx: number, cy: number, color: string, count = 12) => {
@@ -322,6 +341,37 @@ export function SketchCanvasStage({
               '#D94322',
               16
             );
+          }
+        }
+
+        if (st.artifactBurstNonce !== lastArtifactBurst) {
+          lastArtifactBurst = st.artifactBurstNonce;
+          const containerEl = containerRef.current;
+          if (containerEl) {
+            const cRect = containerEl.getBoundingClientRect();
+            const targets =
+              st.generatingPlugins.length > 0 ? st.generatingPlugins : st.activePlugins;
+            targets.forEach((pid) => {
+              const trayEl =
+                containerEl.querySelector(`[data-artifact-tray="${pid}"]`) ??
+                containerEl.querySelector(`[data-socket-plugin="${pid}"]`);
+              if (trayEl) {
+                const tRect = trayEl.getBoundingClientRect();
+                const bx = tRect.left - cRect.left + tRect.width * 0.5;
+                const by = tRect.top - cRect.top + tRect.height * 0.5;
+                spawnBurst(bx, by, '#1D6F42', 14);
+                shockwaves.push({
+                  x: bx,
+                  y: by,
+                  r: 8,
+                  maxR: 46,
+                  life: 0,
+                  maxLife: 18,
+                  color: '#1D6F42',
+                  mode: 'plug',
+                });
+              }
+            });
           }
         }
 
@@ -636,9 +686,33 @@ export function SketchCanvasStage({
             );
           }
 
+          const isGenerating = st.generatingPlugins.includes(cfg.id);
+
           if (mounted) {
-            p.stroke('#1C1B18');
-            p.strokeWeight(isDragged ? 2.6 : 2.2);
+            if (isGenerating && !prefersReducedMotion) {
+              const emitHalo = p.color('#1D6F42');
+              emitHalo.setAlpha(110);
+              p.stroke(emitHalo);
+              p.strokeWeight(6);
+              drawWobblyCurve(
+                startX,
+                startY,
+                cx1,
+                cy1,
+                cx2,
+                cy2,
+                endX,
+                endY,
+                boilStep,
+                idx * 11,
+                false,
+                wireWobbleAmp + 2,
+                wireVibAmp + 2.5
+              );
+            }
+
+            p.stroke(isGenerating ? '#1D6F42' : '#1C1B18');
+            p.strokeWeight(isDragged || isGenerating ? 2.6 : 2.2);
             drawWobblyCurve(
               startX,
               startY,
@@ -656,13 +730,26 @@ export function SketchCanvasStage({
             );
 
             if (!prefersReducedMotion && (st.isRunning || p.frameCount % 48 === idx * 16)) {
-              if (packets.length < 18) {
+              if (packets.length < 22) {
                 packets.push({
                   t: 0,
                   speed: st.isRunning ? 0.04 : 0.018,
                   route: 'in',
                   pluginId: cfg.id,
                   color: cfg.color,
+                });
+              }
+            }
+
+            // Outgoing Artifact Pipeline stream (Core -> Plugin -> Output Tray)
+            if (!prefersReducedMotion && isGenerating && p.frameCount % 9 === idx * 4) {
+              if (packets.length < 28) {
+                packets.push({
+                  t: 0,
+                  speed: 0.068,
+                  route: 'out',
+                  pluginId: cfg.id,
+                  color: '#1D6F42',
                 });
               }
             }
@@ -708,6 +795,30 @@ export function SketchCanvasStage({
                 p.stroke('#1C1B18');
                 p.strokeWeight(1.2);
                 p.circle(px, py, 8);
+              }
+            } else if (pkt.route === 'out' && pkt.pluginId === cfg.id) {
+              pkt.t += pkt.speed;
+              if (pkt.t >= 1) {
+                packets.splice(k, 1);
+                if (!prefersReducedMotion) {
+                  spawnBurst(startX, startY, '#1D6F42', 6);
+                }
+              } else {
+                // Travel reverse from Core (t=0) back into Plugin Card (t=1) as a mini paper ticket!
+                const px = p.bezierPoint(endX, cx2, cx1, startX, pkt.t);
+                const py = p.bezierPoint(endY, cy2, cy1, startY, pkt.t);
+                p.push();
+                p.translate(px, py);
+                p.rotate(Math.sin(pkt.t * Math.PI * 2) * 0.2);
+                p.fill('#FFFDF8');
+                p.stroke('#1D6F42');
+                p.strokeWeight(1.8);
+                p.rect(-6, -7, 12, 14, 2);
+                p.stroke(cfg.color);
+                p.strokeWeight(1.4);
+                p.line(-3, -2, 3, -2);
+                p.line(-3, 2, 2, 2);
+                p.pop();
               }
             }
           }

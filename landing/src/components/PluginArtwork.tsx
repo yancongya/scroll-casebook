@@ -290,13 +290,15 @@ export function PluginCardPreview({ id, lang }: { id: PluginId; lang: Lang }) {
       <span className="plugin-card-caption">
         {report
           ? lang === 'zh'
-            ? '悬停盯梢 · 我会一直视奸你，直到永远'
-            : 'HOVER · WATCHING YOU FOREVER'
+            ? '悬停盯梢 · 葱鸭探头查岗'
+            : 'HOVER · SCOUT PEEKS UP'
           : lang === 'zh'
             ? '悬停扫描 · 收藏夹吃灰终结者'
             : 'HOVER · WATCH-LATER TERMINATOR'}
       </span>
-      {report ? <CasebookScout /> : <StudyScanner />}
+      <div className="plugin-card-stage">
+        {report ? <CasebookScout /> : <StudyScanner />}
+      </div>
     </div>
   );
 }
@@ -308,22 +310,22 @@ export function PluginFeatureHero({ id, lang }: { id: PluginId; lang: Lang }) {
       ? '「我会一直视奸你，直到永远。」'
       : '“I will keep watching you. Forever.”'
     : lang === 'zh'
-      ? '不写死套路：预设化管线、Agent 自判词，还能调 Blender 闭环复刻。'
-      : 'Managed presets, Agent prompt synthesis & local Blender Goal replication.';
+      ? '四步拆透任意视频：先抓证，再选写法，分批出讲义。'
+      : 'Break down any video in 4 clear steps: Grab, Pick Style, Draft & Export.';
   const description = report
     ? lang === 'zh'
-      ? '放心，只视奸本人，绝不窥探别人。白天嘴硬说「就刷五分钟」，晚上 CLI 只读采证、Cron 错峰递案卷，按日/周/月/季/年画成可点选热力与分区图表——没采到的天数老实标「未知」，绝不拿 0 充数。'
-      : 'Relax—self-audit only. Swore “just five minutes”? Read-only CLI snapshots and staggered Cron file heatmaps and partition charts across 5 report periods; missing days honestly stay “Unknown,” never padded with zero.'
+      ? '只查本人观看记录：按日/周/月/季/年分头抓取，没抓到的老实写「未知」，一次打包长图、网页、笔记和数据。'
+      : 'Self-audit only: grabs your watch logs across 5 periods, marks missing days honestly as Unknown, and exports 4 formats.'
     : lang === 'zh'
-      ? '把「怎么拆视频」做成可管理的预设体系：既支持 Agent 根据问题自动判定最匹配预设，也允许 Agent 现场自生成定制提示词；切换到 Blender 预设时，可设置目标（Goal）并在本地安装调起 Blender 无头复刻，再经由 Goal 评判机制逐轮打分推进。'
-      : 'Video extraction as a managed preset system: Agents can auto-route to the right preset or synthesize custom prompts on the fly. Switch to the Blender preset to set a replication Goal, install & invoke local Blender, and iterate via scored Goal checks.';
+      ? '先提字幕和关键帧，再选时间轴、逐段精读、思维导图或 Blender 实操（也可让 Agent 看完视频自动挑），同时出网页、笔记和长图。'
+      : 'Captures captions and frames first, picks one of 4 note styles (or lets Agent decide), and builds HTML, Markdown & PNG together.';
   const tags = report
     ? lang === 'zh'
-      ? ['五种周期', '24h Cron 托管', '一次出四份']
-      : ['5 periods', '24h Cron', '4-format bundle']
+      ? ['5 种周期', '缺失写「未知」', '一次出 4 份']
+      : ['5 Periods', 'Honest Gaps', '4 Formats']
     : lang === 'zh'
-      ? ['预设化管理', 'Agent 自动判词/自生词', 'Blender 本地调用 + Goal 推进']
-      : ['Preset Registry', 'Agent Auto-Prompt', 'Local Blender + Goal Loop'];
+      ? ['4 步清晰流程', '4 套写法预设', '支持本地 Blender 打分']
+      : ['4-Step Flow', '4 Note Presets', 'Local Blender Gate'];
 
   return (
     <section className="plugin-feature-hero" data-plugin-art={report ? 'report' : 'study'}>
@@ -335,7 +337,7 @@ export function PluginFeatureHero({ id, lang }: { id: PluginId; lang: Lang }) {
           <span>{report ? '01' : '02'}</span>
           {report ? 'SCROLL CASEBOOK / REPORT' : 'SCROLL CASEBOOK / STUDY'}
         </p>
-        <h3>{title}</h3>
+        <p className="plugin-feature-headline">{title}</p>
         <p>{description}</p>
         <ul>
           {tags.map((tag) => (

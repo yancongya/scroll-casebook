@@ -6,6 +6,7 @@ import {
   isNightWindow,
   validateCustomSkill,
 } from './pipelineBuilder';
+import { generatePluginArtifacts } from '../data/mockArtifacts';
 
 test('buildPipelineOutput generates report & study CLI commands + shared runtime profile when both are mounted', () => {
   const res = buildPipelineOutput({
@@ -290,3 +291,32 @@ test('buildPipelineOutput emits local Blender and Goal loop flags when blender p
   assert.match(res.executionLog.join('\n'), /Goal/);
 });
 
+test('generatePluginArtifacts produces realistic PNG, HTML, MD, and JSON previews for Casebook & Video Digest', () => {
+  const cb = generatePluginArtifacts({
+    pluginId: 'casebook',
+    casebookPeriod: '季',
+    videoPreset: 'timeline',
+    lang: 'zh',
+  });
+  assert.equal(cb.items.length, 4);
+  assert.deepEqual(
+    cb.items.map((i) => i.format),
+    ['png', 'html', 'md', 'json']
+  );
+  assert.equal(cb.items[0].pngSpec?.kind, 'casebook-real-sheet');
+  assert.match(cb.items[1].htmlSource, /<!doctype html>/);
+  assert.match(cb.items[1].htmlSource, /<script id="report-data"/);
+  assert.match(cb.items[2].mdSource, /# B 站季度手账/);
+  assert.match(cb.items[2].mdSource, /## 分区与关键词/);
+  assert.equal(cb.items[3].jsonPayload.schema, 'bili-export/v1');
+
+  const vd = generatePluginArtifacts({
+    pluginId: 'video-digest',
+    casebookPeriod: '季',
+    videoPreset: 'blender',
+    lang: 'zh',
+  });
+  assert.equal(vd.items.length, 4);
+  assert.equal(vd.items[0].pngSpec?.kind, 'blender-render');
+  assert.equal(vd.items[3].jsonPayload.schema, 'blender-goal-report/v1');
+});

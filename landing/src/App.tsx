@@ -51,6 +51,16 @@ export default function App() {
   const [scaffoldModalId, setScaffoldModalId] = useState<ScaffoldModuleId | null>(null);
   const [deployModalOpen, setDeployModalOpen] = useState<boolean>(false);
   const [terminalModalOpen, setTerminalModalOpen] = useState<boolean>(false);
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(false);
+  const [toasts, setToasts] = useState<{ id: string; title: string; desc: string; color?: string }[]>([]);
+
+  const addToast = (title: string, desc: string, color = '#D94322') => {
+    const id = Math.random().toString(36).slice(2);
+    setToasts((prev) => [...prev.slice(-2), { id, title, desc, color }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 3400);
+  };
 
   const pipeline = useMemo(
     () =>
@@ -118,6 +128,29 @@ export default function App() {
       : [...activePlugins, id];
     setActivePlugins(next);
     bumpPulse();
+
+    const pluginName =
+      id === 'casebook'
+        ? lang === 'zh'
+          ? '刷案簿 · 日报'
+          : 'Scroll Casebook'
+        : lang === 'zh'
+          ? '视频总结 · 研读'
+          : 'Video Digest';
+    const accentColor = id === 'casebook' ? '#D94322' : '#235789';
+    if (currentlyMounted) {
+      addToast(
+        lang === 'zh' ? `插件热拔出 · ${pluginName}` : `Unplugged · ${pluginName}`,
+        lang === 'zh' ? '已从机械核心卸载，共有脚手架保持运行' : 'Ejected from core; shared scaffold stays active',
+        accentColor
+      );
+    } else {
+      addToast(
+        lang === 'zh' ? `插件热插拔 · ${pluginName}已接入` : `Hot-Plugged · ${pluginName}`,
+        lang === 'zh' ? '已接入 Skills 机械核心，CLI 管线已同步' : 'Docked into Skills core & CLI pipeline synced',
+        accentColor
+      );
+    }
   };
 
   const handleChangePeriod = (period: PeriodPreset) => {
@@ -125,6 +158,11 @@ export default function App() {
     setCasebookPeriod(period);
     setActivePlugins((prev) => (prev.includes('casebook') ? prev : [...prev, 'casebook']));
     bumpPulse();
+    addToast(
+      lang === 'zh' ? `周期印章 · 已切至「${period}报」` : `Period Stamp · ${period}`,
+      lang === 'zh' ? '刷案簿 CLI 参数与预计产物小票已更新' : 'Casebook CLI flags & projected bundle updated',
+      '#D94322'
+    );
   };
 
   const handleChangeVideoPreset = (preset: VideoPreset) => {
@@ -132,12 +170,29 @@ export default function App() {
     setVideoPreset(preset);
     setActivePlugins((prev) => (prev.includes('video-digest') ? prev : [...prev, 'video-digest']));
     bumpPulse();
+    const presetLabel = getCopy(lang).colPlugins.videoPresets[preset];
+    addToast(
+      lang === 'zh' ? `研读预设 · 已切至「${presetLabel}」` : `Video Preset · ${presetLabel}`,
+      lang === 'zh'
+        ? preset === 'blender'
+          ? '已激活本地 Blender + Goal 闭环复刻参数'
+          : '视频拆解模板与 CLI 命令已同步切换'
+        : 'Video digest pipeline & CLI flags synced',
+      '#235789'
+    );
   };
 
   const handleChangeScaffold = (next: ScaffoldOptions) => {
     playStampSound();
     setScaffold(next);
     bumpPulse();
+    addToast(
+      lang === 'zh' ? '共有脚手架配置已更新' : 'Shared Scaffold Updated',
+      lang === 'zh'
+        ? `当前交付格式：${next.deliveryFormat.toUpperCase()}`
+        : `Delivery format: ${next.deliveryFormat.toUpperCase()}`,
+      '#1D6F42'
+    );
   };
 
   const handleRunPipeline = () => {
@@ -156,8 +211,14 @@ export default function App() {
     setSimulatedMinutes(8 * 60 + 30);
     setIsRunning(false);
     setRevealedLogCount(8);
+    setTutorialOpen(false);
     setResetSignal((n) => n + 1);
     bumpPulse();
+    addToast(
+      lang === 'zh' ? '工作台插槽已重置' : 'Workbench Sockets Reset',
+      lang === 'zh' ? '已恢复初始待命状态并清空挂载插件' : 'Restored standby state & cleared mounted plugins',
+      '#1C1B18'
+    );
   };
 
   const handleCopyPrompt = async () => {
@@ -168,6 +229,11 @@ export default function App() {
       // ignore clipboard errors
     }
     setCopiedPrompt(true);
+    addToast(
+      lang === 'zh' ? '已复制 Agent 接入指令' : 'Agent Prompt Copied',
+      lang === 'zh' ? '可直接发送给 Dot、Codex 或云端 Agent' : 'Ready to paste into Dot, Codex, or any cloud agent',
+      '#1D6F42'
+    );
     window.setTimeout(() => setCopiedPrompt(false), 2000);
   };
 
@@ -175,6 +241,7 @@ export default function App() {
     setScaffoldModalId(null);
     setDeployModalOpen(false);
     setTerminalModalOpen(false);
+    setTutorialOpen(false);
     setModalPluginId(id);
   };
 
@@ -182,6 +249,7 @@ export default function App() {
     setModalPluginId(null);
     setDeployModalOpen(false);
     setTerminalModalOpen(false);
+    setTutorialOpen(false);
     setScaffoldModalId(id);
   };
 
@@ -189,6 +257,7 @@ export default function App() {
     setModalPluginId(null);
     setScaffoldModalId(null);
     setTerminalModalOpen(false);
+    setTutorialOpen(false);
     setDeployModalOpen(true);
   };
 
@@ -196,7 +265,17 @@ export default function App() {
     setModalPluginId(null);
     setScaffoldModalId(null);
     setDeployModalOpen(false);
+    setTutorialOpen(false);
     setTerminalModalOpen(true);
+  };
+
+  const handleOpenTutorial = () => {
+    playStampSound();
+    setModalPluginId(null);
+    setScaffoldModalId(null);
+    setDeployModalOpen(false);
+    setTerminalModalOpen(false);
+    setTutorialOpen(true);
   };
 
   const handleCloseModals = () => {
@@ -204,6 +283,7 @@ export default function App() {
     setScaffoldModalId(null);
     setDeployModalOpen(false);
     setTerminalModalOpen(false);
+    setTutorialOpen(false);
   };
 
   return (
@@ -216,6 +296,7 @@ export default function App() {
         onReset={handleReset}
         copiedPrompt={copiedPrompt}
         onCopyPrompt={handleCopyPrompt}
+        onOpenTutorial={handleOpenTutorial}
         onCloseModals={handleCloseModals}
       />
       <main>
@@ -244,8 +325,30 @@ export default function App() {
           pipeline={pipeline}
           resetSignal={resetSignal}
           onReset={handleReset}
+          tutorialOpen={tutorialOpen}
+          onChangeTutorialOpen={setTutorialOpen}
+          onNotify={addToast}
         />
       </main>
+
+      {/* Toast Notification Container */}
+      <aside aria-label="Notifications" className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+        {toasts.map((to) => (
+          <div
+            key={to.id}
+            className="pointer-events-auto ink-box animate-slide-up rounded-lg border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] p-3 shadow-[4px_4px_0px_#1C1B18]"
+          >
+            <h4 className="font-bold text-xs text-[#1C1B18] flex items-center gap-1.5">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: to.color ?? '#D94322' }}
+              />
+              {to.title}
+            </h4>
+            <p className="mt-1 text-[11px] text-[#5A554C] leading-relaxed">{to.desc}</p>
+          </div>
+        ))}
+      </aside>
 
       <PluginDetailModal
         pluginId={modalPluginId}

@@ -2,12 +2,17 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import {
   ArrowUpRight,
   BarChart3,
+  Braces,
   Clock,
   Cog,
+  FileImage,
+  FileText,
   Film,
+  Globe,
   GripHorizontal,
   Languages,
   Layers,
+  Loader2,
   Mic,
   Plug,
   RotateCcw,
@@ -22,6 +27,11 @@ import {
   ScaffoldOptions,
   VideoPreset,
 } from '../data/casebookData';
+import {
+  ArtifactFormat,
+  GeneratedArtifactBatch,
+  generatePluginArtifacts,
+} from '../data/mockArtifacts';
 import { getCopy } from '../data/i18n';
 import {
   clampOffset2D,
@@ -54,6 +64,7 @@ import {
   getAgentAdapter,
 } from '../utils/agentPipeline';
 import { AgentPipelineBar } from './AgentPipelineBar';
+import { ArtifactPreviewModal } from './ArtifactPreviewModal';
 import { GuidedTutorialModal } from './GuidedTutorialModal';
 import { moveScout, PluginCardPreview, resetScout, StudyCardScanOverlay } from './PluginArtwork';
 import { ScallionDuckStage } from './ScallionDuckStage';
@@ -88,10 +99,19 @@ interface WorkbenchHeroProps {
   pipeline: PipelineBuildResult;
   resetSignal: number;
   onReset: () => void;
+  tutorialOpen: boolean;
+  onChangeTutorialOpen: (open: boolean) => void;
+  onNotify: (title: string, desc: string, color?: string) => void;
 }
 
 const PERIODS: PeriodPreset[] = ['日', '周', '月', '季', '年'];
 const VIDEO_PRESETS: VideoPreset[] = ['timeline', 'deep-read', 'mindmap', 'blender'];
+const ARTIFACT_FORMAT_ICONS: Record<ArtifactFormat, typeof FileImage> = {
+  png: FileImage,
+  html: Globe,
+  md: FileText,
+  json: Braces,
+};
 
 export function WorkbenchHero({
   lang,
@@ -117,6 +137,9 @@ export function WorkbenchHero({
   onBumpPulse,
   resetSignal,
   onReset,
+  tutorialOpen,
+  onChangeTutorialOpen,
+  onNotify,
 }: WorkbenchHeroProps) {
   const t = getCopy(lang);
   const landingHubRef = useRef<HTMLDivElement>(null);
@@ -206,15 +229,8 @@ export function WorkbenchHero({
     return () => window.clearTimeout(idle);
   }, []);
 
-  const [tutorialOpen, setTutorialOpen] = useState(false);
-  const [toasts, setToasts] = useState<{ id: string; title: string; desc: string }[]>([]);
-
-  const addToast = (title: string, desc: string) => {
-    const id = Math.random().toString(36).slice(2);
-    setToasts((prev) => [...prev, { id, title, desc }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
+  const addToast = (title: string, desc: string, color = '#D94322') => {
+    onNotify(title, desc, color);
   };
 
   const handleRandomizePrompt = () => {
@@ -247,6 +263,17 @@ export function WorkbenchHero({
   const [revealedScaffoldCount, setRevealedScaffoldCount] = useState<number>(6);
   const [installedPlugins, setInstalledPlugins] = useState<PluginId[]>([]);
   const [spawningPlugin, setSpawningPlugin] = useState<PluginId | null>(null);
+  const [generatingPlugins, setGeneratingPlugins] = useState<PluginId[]>([]);
+  const [artifactBurstNonce, setArtifactBurstNonce] = useState<number>(0);
+  const [artifactBatches, setArtifactBatches] = useState<
+    Partial<Record<PluginId, GeneratedArtifactBatch>>
+  >({});
+  const [revealedArtifacts, setRevealedArtifacts] = useState<Partial<Record<PluginId, number>>>({});
+  const [seenArtifactIds, setSeenArtifactIds] = useState<Record<string, boolean>>({});
+  const [artifactPreview, setArtifactPreview] = useState<{
+    pluginId: PluginId;
+    artifactId: string;
+  } | null>(null);
   const agentTimersRef = useRef<number[]>([]);
   const prevSnapActiveRef = useRef(false);
   const suppressNextClickRef = useRef(false);
@@ -265,6 +292,74 @@ export function WorkbenchHero({
     agentTimersRef.current = [];
   };
 
+  useEffect(() => {
+    return () => clearAgentTimers();
+  }, []);
+
+  useEffect(() => {
+    if (activePlugins.length > 0) {
+      setInstalledPlugins((prev) => Array.from(new Set([...prev, ...activePlugins])));
+    }
+  }, [activePlugins]);
+
+  useEffect(() => {
+    const updateBounds = () => {
+      const desktop = window.innerWidth >= 1024;
+      setIsDesktop(desktop);
+      const container = stageContainerRef.current;
+      if (container) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        setStageBounds({
+          maxX: Math.max(360, Math.floor(w / 2 - 156)),
+          maxY: Math.max(240, Math.floor(h / 2 - 72)),
+        });
+      }
+    };
+    updateBounds();
+    window.addEventListener('resize', updateBounds);
+    const observer =
+      typeof ResizeObserver !== 'undefined' && stageContainerRef.current
+        ? new ResizeObserver(updateBounds)
+        : null;
+    if (observer && stageContainerRef.current) {
+      observer.observe(stageContainerRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', updateBounds);
+      observer?.disconnect();
+    };
+  }, []);
+
+  const prevResetSignalRef = useRef<number>(resetSignal);
+  useEffect(() => {
+    if (resetSignal > 0 && resetSignal !== prevResetSignalRef.current) {
+      prevResetSignalRef.current = resetSignal;
+      clearAgentTimers();
+      setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
+      setPromptText(getCopy(lang).deploySection.agentPrompt);
+      setWorkbenchOpen(false);
+      setInstallReady(false);
+      setTaskPhase('idle');
+      setStatusMessage(
+        lang === 'zh'
+          ? '请点击上方「一键安装与装配底座」或输入指令让 Agent 接管'
+          : 'Click "Install & Assemble Scaffold" above or enter a prompt'
+      );
+      setCompiledCli('');
+      setHighlightedScaffold(null);
+      setDuckBubbleText(null);
+      setRevealedScaffoldCount(6);
+      setInstalledPlugins([]);
+      setSpawningPlugin(null);
+      setGeneratingPlugins([]);
+      setArtifactBatches({});
+      setRevealedArtifacts({});
+      setSeenArtifactIds({});
+      setArtifactPreview(null);
+    }
+  }, [resetSignal, lang]);
+
   const activeAdapter = getAgentAdapter(agentId);
   const agentDisplayLabel =
     agentId === 'custom' && customAgentName.trim()
@@ -278,12 +373,28 @@ export function WorkbenchHero({
     playPlugSound();
     onSetPlugins(targetList);
     setInstalledPlugins((prev) => Array.from(new Set([...prev, id])));
-    window.setTimeout(() => setSpawningPlugin(null), 500);
+    const tid = window.setTimeout(() => setSpawningPlugin((curr) => (curr === id ? null : curr)), 500);
+    agentTimersRef.current.push(tid);
   };
 
   const handleSelectAgent = (nextAgent: AgentId) => {
     setAgentId(nextAgent);
     playStampSound();
+    onBumpPulse();
+    if (workbenchOpen) {
+      const adapter = getAgentAdapter(nextAgent);
+      const label =
+        nextAgent === 'custom' && customAgentName.trim()
+          ? customAgentName.trim()
+          : lang === 'zh'
+            ? adapter.labelZh
+            : adapter.labelEn;
+      addToast(
+        lang === 'zh' ? `Agent 驱动已切换 · ${label}` : `Agent Switched · ${label}`,
+        lang === 'zh' ? '底层共有脚手架与双插件零改动接管' : 'Shared CLI core & plugins seamlessly handed over',
+        adapter.color
+      );
+    }
   };
 
   const handleResetMobile = () => {
@@ -302,6 +413,11 @@ export function WorkbenchHero({
     setCompiledCli('');
     setHighlightedScaffold(null);
     setDuckBubbleText(null);
+    setGeneratingPlugins([]);
+    setArtifactBatches({});
+    setRevealedArtifacts({});
+    setSeenArtifactIds({});
+    setArtifactPreview(null);
   };
 
   const handleSimulateInstall = (overridePrompt?: string) => {
@@ -428,7 +544,8 @@ export function WorkbenchHero({
         lang === 'zh' ? '全部安装与热插拔就绪！' : 'Full Installation & Hot-Plugging Complete!',
         lang === 'zh' ? '正在为您展开三步架构指导说明…' : 'Opening 3-step architecture tour…'
       );
-      window.setTimeout(() => setTutorialOpen(true), 650);
+      const tutorialTid = window.setTimeout(() => onChangeTutorialOpen(true), 650);
+      agentTimersRef.current.push(tutorialTid);
       const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2000);
       agentTimersRef.current.push(clearBubbleId);
     }, plugin2Start + 850);
@@ -457,26 +574,40 @@ export function WorkbenchHero({
     playDispatchSound();
     onBumpPulse();
     setTaskPhase('dispatching');
+    setGeneratingPlugins([]);
     setCompiledCli(compiled.wrappedCli);
     setStatusMessage(lang === 'zh' ? compiled.summaryZh : compiled.summaryEn);
     setDuckBubbleText(
       lang === 'zh' ? `收到 ${agentDisplayLabel} 指令!` : `Got ${agentDisplayLabel} order!`
     );
 
+    const targets = compiled.targetPlugins;
+    setRevealedArtifacts((prev) => {
+      const next = { ...prev };
+      targets.forEach((pid) => {
+        next[pid] = 0;
+      });
+      return next;
+    });
+
     // Instantly ensure scaffolds & plugins are ready for task execution
     if (revealedScaffoldCount < 6) {
       setRevealedScaffoldCount(6);
     }
-    const missingTargets = compiled.targetPlugins.filter((p) => !installedPlugins.includes(p));
+    const missingTargets = targets.filter((p) => !installedPlugins.includes(p));
     if (missingTargets.length > 0) {
       const nextPlugins = Array.from(new Set([...activePlugins, ...missingTargets]));
       onSetPlugins(nextPlugins);
       setInstalledPlugins((prev) => Array.from(new Set([...prev, ...missingTargets])));
     }
 
+    const effectivePeriod = compiled.detectedPeriod ?? casebookPeriod;
+    const effectiveVideoPreset = compiled.detectedVideoPreset ?? videoPreset;
+    const nowTime = `${clockStr}:08`;
+
     const runId = window.setTimeout(() => {
       setTaskPhase('running');
-      const finalTargetList = Array.from(new Set([...activePlugins, ...compiled.targetPlugins]));
+      const finalTargetList = Array.from(new Set([...activePlugins, ...targets]));
       onSetPlugins(finalTargetList);
 
       if (compiled.detectedPeriod) {
@@ -488,34 +619,85 @@ export function WorkbenchHero({
       if (compiled.enableCron && !scaffold.cronHosted) {
         onChangeScaffold({ ...scaffold, cronHosted: true });
       }
-      setHighlightedScaffold(compiled.targetPlugins.includes('video-digest') ? 'asr' : 'stats-core');
+
+      const freshBatches: Partial<Record<PluginId, GeneratedArtifactBatch>> = {};
+      targets.forEach((pid) => {
+        freshBatches[pid] = generatePluginArtifacts({
+          pluginId: pid,
+          casebookPeriod: effectivePeriod,
+          videoPreset: effectiveVideoPreset,
+          lang,
+          timestampStr: nowTime,
+        });
+      });
+      setArtifactBatches((prev) => ({ ...prev, ...freshBatches }));
+      setGeneratingPlugins(targets);
+      setHighlightedScaffold(targets.includes('video-digest') ? 'asr' : 'stats-core');
       playDuckHonkSound();
       setDuckBubbleText(
         lang === 'zh'
-          ? `${agentDisplayLabel} 涡轮驱动出图中!`
-          : `${agentDisplayLabel} turbo running!`
+          ? `${agentDisplayLabel} 驱动插件出件中!`
+          : `${agentDisplayLabel} emitting outputs!`
       );
       onBumpPulse();
     }, 380);
     agentTimersRef.current.push(runId);
 
-    const bundleId = window.setTimeout(() => {
-      setHighlightedScaffold('render-bundle');
-    }, 950);
-    agentTimersRef.current.push(bundleId);
+    // Progressive output pipeline emission: 4 real artifact tags pop onto target cards sequentially
+    [660, 890, 1120, 1360].forEach((ms, idx) => {
+      const stepCount = idx + 1;
+      const emitTid = window.setTimeout(() => {
+        if (stepCount === 3) {
+          setHighlightedScaffold('render-bundle');
+          setDuckBubbleText(
+            lang === 'zh' ? '正在打包 PNG / HTML / MD / JSON…' : 'Bundling PNG / HTML / MD / JSON…'
+          );
+        }
+        if (stepCount === 1 || stepCount === 4) {
+          playMagneticTick();
+          setArtifactBurstNonce((n) => n + 1);
+        }
+        setRevealedArtifacts((prev) => {
+          const next = { ...prev };
+          targets.forEach((pid) => {
+            next[pid] = stepCount;
+          });
+          return next;
+        });
+      }, ms);
+      agentTimersRef.current.push(emitTid);
+    });
 
     const doneId = window.setTimeout(() => {
       setTaskPhase('done');
+      setGeneratingPlugins([]);
       setHighlightedScaffold(null);
+      setRevealedArtifacts((prev) => {
+        const next = { ...prev };
+        targets.forEach((pid) => {
+          next[pid] = 4;
+        });
+        return next;
+      });
+      setArtifactBurstNonce((n) => n + 1);
       playDoneChime();
       onBumpPulse();
       setStatusMessage(
         lang === 'zh'
-          ? `${agentDisplayLabel} 任务完成 · 已产出四件套并同步 CLI`
-          : `${agentDisplayLabel} completed · 4-format bundle emitted`
+          ? `${agentDisplayLabel} 任务完成 · 已从插件产出 4 类文件，点卡片标签即可预览`
+          : `${agentDisplayLabel} completed · click emitted tags on cards to preview`
       );
-      setDuckBubbleText(lang === 'zh' ? '任务完成 · 切换 Agent 照样能跑!' : 'Done · Any Agent works!');
-      const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2100);
+      setDuckBubbleText(
+        lang === 'zh' ? '产物已出件！点卡片图标直接查看' : 'Outputs ready! Click card tags to view'
+      );
+      addToast(
+        lang === 'zh' ? `产物已出件 · ${agentDisplayLabel}` : `Outputs Ready · ${agentDisplayLabel}`,
+        lang === 'zh'
+          ? '已在插件卡片生成 PNG / HTML / MD / JSON 图标标签，点击即可查看'
+          : 'PNG / HTML / MD / JSON tags emitted on plugin cards — click to preview',
+        '#1D6F42'
+      );
+      const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2400);
       agentTimersRef.current.push(clearBubbleId);
     }, 1650);
     agentTimersRef.current.push(doneId);
@@ -641,6 +823,29 @@ export function WorkbenchHero({
           );
           if (changed) {
             onSetPlugins(nextPlugins);
+            const mountedNow = nextPlugins.includes(tok.id);
+            const pluginName =
+              tok.id === 'casebook'
+                ? lang === 'zh'
+                  ? '刷案簿 · 日报'
+                  : 'Scroll Casebook'
+                : lang === 'zh'
+                  ? '视频总结 · 研读'
+                  : 'Video Digest';
+            const accent = tok.id === 'casebook' ? '#D94322' : '#235789';
+            if (mountedNow) {
+              addToast(
+                lang === 'zh' ? `拖拽热插拔 · ${pluginName}已接入` : `Hot-Plugged · ${pluginName}`,
+                lang === 'zh' ? '已磁吸接入机械核心，CLI 管线已同步' : 'Snapped into core; CLI pipeline synced',
+                accent
+              );
+            } else {
+              addToast(
+                lang === 'zh' ? `拖拽热拔出 · ${pluginName}已卸载` : `Unplugged · ${pluginName}`,
+                lang === 'zh' ? '已拖离核心并卸载，共有脚手架继续待命' : 'Ejected from core; shared scaffold remains online',
+                accent
+              );
+            }
           } else if (snapped && isDesktop) {
             playPlugSound();
           }
@@ -787,6 +992,8 @@ export function WorkbenchHero({
           <Suspense fallback={null}>
             <SketchCanvasStage
               activePlugins={activePlugins}
+              generatingPlugins={generatingPlugins}
+              artifactBurstNonce={artifactBurstNonce}
               isRunning={isRunning}
               speedMode={speedMode}
               simulatedMinutes={simulatedMinutes}
@@ -1259,10 +1466,7 @@ export function WorkbenchHero({
 
       {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 1: Casebook (Hidden until Downloaded/Installed!) */}
       {installedPlugins.includes('casebook') && (
-      <article
-        data-socket-plugin="casebook"
-        onPointerMoveCapture={moveScout}
-        onPointerLeave={resetScout}
+      <div
         style={
           isDesktop
             ? spawningPlugin === 'casebook'
@@ -1277,6 +1481,16 @@ export function WorkbenchHero({
                 }
             : undefined
         }
+        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[296px] ${
+          isDraggingPlugin('casebook')
+            ? 'z-30'
+            : `${frontPlugin === 'casebook' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
+        }`}
+      >
+      <article
+        data-socket-plugin="casebook"
+        onPointerMoveCapture={moveScout}
+        onPointerLeave={resetScout}
         onPointerDown={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest('button')) return;
@@ -1296,12 +1510,12 @@ export function WorkbenchHero({
           if (target.closest('button')) return;
           onOpenPluginModal('casebook');
         }}
-        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}group plugin-skill-card drafting-paper relative overflow-hidden rounded-xl px-3.5 py-2.5 select-none cursor-pointer lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[276px] ${
+        className={`group plugin-skill-card drafting-paper relative overflow-hidden rounded-xl px-4 py-3.5 select-none cursor-pointer w-full ${
           isDraggingPlugin('casebook')
             ? overCore
-              ? 'z-30 cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
-              : 'z-30 cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#D94322]/75'
-            : `${frontPlugin === 'casebook' ? 'z-25' : 'z-20'} transition-[transform,opacity,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
+              ? 'cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
+              : 'cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#D94322]/75'
+            : 'transition-[background-color,border-color,box-shadow] duration-200'
         } ${
           isCasebookMounted
             ? 'ink-box bg-[#FFFDF8] hover:border-[#D94322] hover:shadow-[5px_5px_0px_#D94322]'
@@ -1331,7 +1545,7 @@ export function WorkbenchHero({
             >
               <GripHorizontal className="h-3.5 w-3.5" />
             </button>
-            <h2 className="text-sm font-bold text-[#1C1B18] truncate">
+            <h2 className="text-[15px] font-extrabold tracking-tight text-[#1C1B18] truncate">
               <button
                 type="button"
                 onClick={() => onOpenPluginModal('casebook')}
@@ -1357,15 +1571,20 @@ export function WorkbenchHero({
           </button>
         </div>
 
-        <p className="relative z-10 mt-1 text-[11px] leading-snug text-[#5A554C]">
-          {t.colPlugins.casebookDesc}
-        </p>
+        <div className="relative z-10 mt-2.5 space-y-1">
+          <p className="text-[13px] font-bold leading-snug text-[#1C1B18]">
+            {t.colPlugins.casebookHook}
+          </p>
+          <p className="text-[12.5px] leading-[1.55] text-[#5A554C]">
+            {t.colPlugins.casebookDesc}
+          </p>
+        </div>
 
         <PluginCardPreview id="casebook" lang={lang} />
 
         {/* Tucked Casebook Period Presets */}
-        <div className="relative z-10 mt-1.5 flex items-center justify-between border-t border-dashed border-[#1C1B18]/18 pt-1.5">
-          <span className="text-[10.5px] font-semibold text-[#8C8578]">
+        <div className="relative z-10 mt-2.5 flex items-center justify-between border-t border-dashed border-[#1C1B18]/18 pt-2">
+          <span className="text-[11px] font-semibold text-[#8C8578]">
             {lang === 'zh' ? '周期' : 'Period'}
           </span>
           <div className="flex items-center gap-0.5">
@@ -1382,7 +1601,7 @@ export function WorkbenchHero({
                   if (suppressNextClickRef.current) return;
                   onChangePeriod(p);
                 }}
-                className={`rounded px-1.5 py-0.5 text-[11px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
+                className={`rounded px-1.5 py-0.5 text-[11.5px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
                   casebookPeriod === p
                     ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#D94322]'
                     : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
@@ -1394,16 +1613,68 @@ export function WorkbenchHero({
           </div>
         </div>
       </article>
+
+      {/* External Floating Output Artifact Capsules outside Casebook Card */}
+      {(generatingPlugins.includes('casebook') ||
+        ((revealedArtifacts.casebook ?? 0) > 0 && Boolean(artifactBatches.casebook))) && (
+        <div
+          data-artifact-tray="casebook"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="relative mt-2 flex flex-wrap items-center justify-center gap-1.5 px-1"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 h-2 border-l-[1.5px] border-dashed border-[#1D6F42]/60"
+          />
+          {generatingPlugins.includes('casebook') && (revealedArtifacts.casebook ?? 0) === 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#1D6F42]/50 bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-bold text-[#1D6F42] shadow-[1.5px_1.5px_0_#1D6F42]">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              <span>{lang === 'zh' ? '流水线出件中…' : 'Emitting…'}</span>
+            </span>
+          )}
+          {(artifactBatches.casebook?.items ?? [])
+            .slice(0, revealedArtifacts.casebook ?? 0)
+            .map((item) => {
+              const Icon = ARTIFACT_FORMAT_ICONS[item.format];
+              const unseen = !seenArtifactIds[item.id];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-artifact-btn={item.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playStampSound();
+                    setSeenArtifactIds((prev) => ({ ...prev, [item.id]: true }));
+                    setArtifactPreview({ pluginId: 'casebook', artifactId: item.id });
+                  }}
+                  className="animate-artifact-pop group/art inline-flex items-center gap-1 rounded-full border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-extrabold text-[#1C1B18] shadow-[2px_2px_0_#1C1B18] hover:-translate-y-0.5 hover:bg-[#1C1B18] hover:text-[#FAF6EE] cursor-pointer transition-all"
+                >
+                  <Icon
+                    className="h-3 w-3 shrink-0"
+                    style={{ color: item.accentColor }}
+                  />
+                  <span>{lang === 'zh' ? item.shortLabelZh : item.shortLabelEn}</span>
+                  {unseen && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#D94322] shrink-0"
+                    />
+                  )}
+                </button>
+              );
+            })}
+        </div>
+      )}
+      </div>
       )}
 
       {/* (Only 2 real Skills exist in scroll-casebook: casebook & video-digest, plus standalone cron-daemon below) */}
 
       {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 2: Video Digest (Hidden until Downloaded/Installed!) */}
       {installedPlugins.includes('video-digest') && (
-      <article
-        data-socket-plugin="video-digest"
-        onPointerMoveCapture={moveScout}
-        onPointerLeave={resetScout}
+      <div
         style={
           isDesktop
             ? spawningPlugin === 'video-digest'
@@ -1418,6 +1689,16 @@ export function WorkbenchHero({
                 }
             : undefined
         }
+        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[296px] ${
+          isDraggingPlugin('video-digest')
+            ? 'z-30'
+            : `${frontPlugin === 'video-digest' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
+        }`}
+      >
+      <article
+        data-socket-plugin="video-digest"
+        onPointerMoveCapture={moveScout}
+        onPointerLeave={resetScout}
         onPointerDown={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest('button')) return;
@@ -1437,12 +1718,12 @@ export function WorkbenchHero({
           if (target.closest('button')) return;
           onOpenPluginModal('video-digest');
         }}
-        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}group plugin-skill-card drafting-paper relative overflow-hidden rounded-xl px-3.5 py-2.5 select-none cursor-pointer lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[276px] ${
+        className={`group plugin-skill-card drafting-paper relative overflow-hidden rounded-xl px-4 py-3.5 select-none cursor-pointer w-full ${
           isDraggingPlugin('video-digest')
             ? overCore
-              ? 'z-30 cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
-              : 'z-30 cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#235789]'
-            : `${frontPlugin === 'video-digest' ? 'z-25' : 'z-20'} transition-[transform,opacity,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
+              ? 'cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
+              : 'cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#235789]'
+            : 'transition-[background-color,border-color,box-shadow] duration-200'
         } ${
           isVideoMounted
             ? 'ink-box bg-[#FFFDF8] hover:border-[#235789] hover:shadow-[5px_5px_0px_#235789]'
@@ -1473,7 +1754,7 @@ export function WorkbenchHero({
             >
               <GripHorizontal className="h-3.5 w-3.5" />
             </button>
-            <h2 className="text-sm font-bold text-[#1C1B18] truncate">
+            <h2 className="text-[15px] font-extrabold tracking-tight text-[#1C1B18] truncate">
               <button
                 type="button"
                 onClick={() => onOpenPluginModal('video-digest')}
@@ -1499,12 +1780,19 @@ export function WorkbenchHero({
           </button>
         </div>
 
-        <p className="relative z-10 mt-1 text-[11px] leading-snug text-[#5A554C]">{t.colPlugins.videoDesc}</p>
+        <div className="relative z-10 mt-2.5 space-y-1">
+          <p className="text-[13px] font-bold leading-snug text-[#1C1B18]">
+            {t.colPlugins.videoHook}
+          </p>
+          <p className="text-[12.5px] leading-[1.55] text-[#5A554C]">
+            {t.colPlugins.videoDesc}
+          </p>
+        </div>
 
         <PluginCardPreview id="video-digest" lang={lang} />
 
         {/* Tucked Video Presets */}
-        <div className="relative z-10 mt-1.5 flex flex-wrap items-center justify-between gap-1 border-t border-dashed border-[#1C1B18]/18 pt-1.5">
+        <div className="relative z-10 mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-dashed border-[#1C1B18]/18 pt-2">
           {VIDEO_PRESETS.map((vp) => (
             <button
               key={vp}
@@ -1518,7 +1806,7 @@ export function WorkbenchHero({
                 if (suppressNextClickRef.current) return;
                 onChangeVideoPreset(vp);
               }}
-              className={`rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
+              className={`rounded px-1.5 py-0.5 text-[11.5px] font-semibold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
                 videoPreset === vp
                   ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#235789]'
                   : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
@@ -1529,6 +1817,63 @@ export function WorkbenchHero({
           ))}
         </div>
       </article>
+
+      {/* External Floating Output Artifact Capsules outside Video Digest Card */}
+      {(generatingPlugins.includes('video-digest') ||
+        ((revealedArtifacts['video-digest'] ?? 0) > 0 &&
+          Boolean(artifactBatches['video-digest']))) && (
+        <div
+          data-artifact-tray="video-digest"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="relative mt-2 flex flex-wrap items-center justify-center gap-1.5 px-1"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 h-2 border-l-[1.5px] border-dashed border-[#1D6F42]/60"
+          />
+          {generatingPlugins.includes('video-digest') &&
+            (revealedArtifacts['video-digest'] ?? 0) === 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#1D6F42]/50 bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-bold text-[#1D6F42] shadow-[1.5px_1.5px_0_#1D6F42]">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>{lang === 'zh' ? '流水线出件中…' : 'Emitting…'}</span>
+              </span>
+            )}
+          {(artifactBatches['video-digest']?.items ?? [])
+            .slice(0, revealedArtifacts['video-digest'] ?? 0)
+            .map((item) => {
+              const Icon = ARTIFACT_FORMAT_ICONS[item.format];
+              const unseen = !seenArtifactIds[item.id];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-artifact-btn={item.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playStampSound();
+                    setSeenArtifactIds((prev) => ({ ...prev, [item.id]: true }));
+                    setArtifactPreview({ pluginId: 'video-digest', artifactId: item.id });
+                  }}
+                  className="animate-artifact-pop group/art inline-flex items-center gap-1 rounded-full border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-extrabold text-[#1C1B18] shadow-[2px_2px_0_#1C1B18] hover:-translate-y-0.5 hover:bg-[#1C1B18] hover:text-[#FAF6EE] cursor-pointer transition-all"
+                >
+                  <Icon
+                    className="h-3 w-3 shrink-0"
+                    style={{ color: item.accentColor }}
+                  />
+                  <span>{lang === 'zh' ? item.shortLabelZh : item.shortLabelEn}</span>
+                  {unseen && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#235789] shrink-0"
+                    />
+                  )}
+                </button>
+              );
+            })}
+        </div>
+      )}
+      </div>
       )}
 
       {/* Floating Ghost only when dragging Preset / Format Stamp onto Core */}
@@ -1554,24 +1899,15 @@ export function WorkbenchHero({
       <GuidedTutorialModal
         open={tutorialOpen}
         lang={lang}
-        onClose={() => setTutorialOpen(false)}
+        onClose={() => onChangeTutorialOpen(false)}
       />
 
-      {/* Toast Notification Container */}
-      <aside aria-label="Notifications" className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
-        {toasts.map((to) => (
-          <div
-            key={to.id}
-            className="pointer-events-auto ink-box animate-slide-up rounded-lg border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] p-3 shadow-[4px_4px_0px_#1C1B18]"
-          >
-            <h4 className="font-bold text-xs text-[#1C1B18] flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#D94322]" />
-              {to.title}
-            </h4>
-            <p className="mt-1 text-[11px] text-[#5A554C] leading-relaxed">{to.desc}</p>
-          </div>
-        ))}
-      </aside>
+      <ArtifactPreviewModal
+        batch={artifactPreview ? artifactBatches[artifactPreview.pluginId] ?? null : null}
+        initialArtifactId={artifactPreview?.artifactId ?? null}
+        lang={lang}
+        onClose={() => setArtifactPreview(null)}
+      />
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ArrowRight, CheckCircle2, Cpu, Layers, Sparkles, X } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import { playStampSound } from '../utils/soundFx';
@@ -9,9 +9,24 @@ interface GuidedTutorialModalProps {
   onClose: () => void;
 }
 
+interface SpotlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
 export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModalProps) {
   const [stepIdx, setStepIdx] = useState(0);
-  const [targetRect, setTargetRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  const [targetRects, setTargetRects] = useState<SpotlightRect[]>([]);
+  const maskId = `spotlight-mask-${useId().replace(/:/g, '')}`;
+
+  // Always start from Step 1 whenever the guide is opened
+  useEffect(() => {
+    if (open) {
+      setStepIdx(0);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -22,38 +37,46 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  // Measure target element position for spotlight cutout highlight
+  // Measure target element positions for spotlight cutout highlight
   useEffect(() => {
     if (!open) {
-      setTargetRect(null);
+      setTargetRects([]);
       return;
     }
-    const updateRect = () => {
-      let selector = '[data-agent-bar]';
-      if (stepIdx === 1) selector = '[data-drop-zone="skills-core"]';
-      else if (stepIdx === 2) selector = '[data-socket-plugin="casebook"]';
+    const updateRects = () => {
+      const selectors =
+        stepIdx === 1
+          ? ['[data-drop-zone="skills-core"]']
+          : stepIdx === 2
+            ? ['[data-socket-plugin="casebook"]', '[data-socket-plugin="video-digest"]']
+            : ['[data-agent-bar]'];
 
-      const el = document.querySelector(selector);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        setTargetRect({
-          top: rect.top,
-          left: rect.left,
-          width: rect.width,
-          height: rect.height,
-        });
-      } else {
-        setTargetRect(null);
+      const rects: SpotlightRect[] = [];
+      for (const selector of selectors) {
+        const el = document.querySelector(selector);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            rects.push({
+              top: rect.top,
+              left: rect.left,
+              width: rect.width,
+              height: rect.height,
+            });
+          }
+        }
       }
+      setTargetRects(rects);
     };
 
-    updateRect();
-    window.setTimeout(updateRect, 50);
-    window.addEventListener('resize', updateRect);
-    window.addEventListener('scroll', updateRect);
+    updateRects();
+    const timerId = window.setTimeout(updateRects, 50);
+    window.addEventListener('resize', updateRects);
+    window.addEventListener('scroll', updateRects);
     return () => {
-      window.removeEventListener('resize', updateRect);
-      window.removeEventListener('scroll', updateRect);
+      window.clearTimeout(timerId);
+      window.removeEventListener('resize', updateRects);
+      window.removeEventListener('scroll', updateRects);
     };
   }, [open, stepIdx]);
 
@@ -101,20 +124,23 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
       aria-label={lang === 'zh' ? '工作台架构导览与高光反相蒙版' : 'Workbench Architecture Tour with Spotlight Cutout'}
       className="fixed inset-0 z-50 overflow-hidden pointer-events-none"
     >
-      {/* SVG Inverse Mask for Spotlight Cutout over Target Element */}
-      {targetRect ? (
+      {/* SVG Inverse Mask for Spotlight Cutout over Target Elements */}
+      {targetRects.length > 0 ? (
         <svg className="absolute inset-0 h-full w-full pointer-events-auto">
           <defs>
-            <mask id="spotlight-mask">
+            <mask id={maskId}>
               <rect x="0" y="0" width="100%" height="100%" fill="white" />
-              <rect
-                x={targetRect.left - 8}
-                y={targetRect.top - 8}
-                width={targetRect.width + 16}
-                height={targetRect.height + 16}
-                rx="12"
-                fill="black"
-              />
+              {targetRects.map((rect, idx) => (
+                <rect
+                  key={idx}
+                  x={rect.left - 8}
+                  y={rect.top - 8}
+                  width={rect.width + 16}
+                  height={rect.height + 16}
+                  rx="12"
+                  fill="black"
+                />
+              ))}
             </mask>
           </defs>
           <rect
@@ -123,21 +149,24 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
             width="100%"
             height="100%"
             fill="rgba(28, 27, 24, 0.65)"
-            mask="url(#spotlight-mask)"
+            mask={`url(#${maskId})`}
           />
-          {/* Spotlight Glowing Border Frame */}
-          <rect
-            x={targetRect.left - 8}
-            y={targetRect.top - 8}
-            width={targetRect.width + 16}
-            height={targetRect.height + 16}
-            rx="12"
-            fill="none"
-            stroke="#D94322"
-            strokeWidth="3"
-            strokeDasharray="6 4"
-            className="animate-pulse"
-          />
+          {/* Spotlight Glowing Border Frames */}
+          {targetRects.map((rect, idx) => (
+            <rect
+              key={idx}
+              x={rect.left - 8}
+              y={rect.top - 8}
+              width={rect.width + 16}
+              height={rect.height + 16}
+              rx="12"
+              fill="none"
+              stroke="#D94322"
+              strokeWidth="3"
+              strokeDasharray="6 4"
+              className="animate-pulse"
+            />
+          ))}
         </svg>
       ) : (
         <div className="absolute inset-0 bg-[#1C1B18]/65 pointer-events-auto" />

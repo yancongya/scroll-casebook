@@ -56,6 +56,10 @@ export interface VideoPresetSpec {
   nameEn: string;
   taglineZh: string;
   taglineEn: string;
+  samplingZh: string;
+  samplingEn: string;
+  blocksZh: string[];
+  blocksEn: string[];
   autoRuleZh: string;
   autoRuleEn: string;
   promptTemplateZh: string;
@@ -64,6 +68,20 @@ export interface VideoPresetSpec {
   outputsEn: string[];
   cliExample: string;
   hasGoalLoop?: boolean;
+}
+
+export interface PipelineStageSpec {
+  step: string;
+  id: string;
+  titleZh: string;
+  titleEn: string;
+  artifact: string;
+  inputsZh: string;
+  inputsEn: string;
+  ruleZh: string;
+  ruleEn: string;
+  outputsZh: string;
+  outputsEn: string;
 }
 
 export interface BlenderGoalStep {
@@ -78,6 +96,116 @@ export interface BlenderGoalStep {
   nextActionEn: string;
   scriptFocus: string;
 }
+
+export const REPORT_RELIABILITY_STAGES: PipelineStageSpec[] = [
+  {
+    step: '01',
+    id: 'collect',
+    titleZh: '分头抓数据',
+    titleEn: 'Separate Captures',
+    artifact: '日快照',
+    inputsZh: '观看历史、动态、账号信息、收藏、稍后再看',
+    inputsEn: 'History, feed, profile, favorites, watch-later',
+    ruleZh: '各来源分开限时抓取；某一项超时只记作缺失、不清空别的，遇风控立刻停止。',
+    ruleEn: 'Each source has its own timeout; one timeout never wipes others, and rate-limits halt immediately.',
+    outputsZh: '标好完整/样本/缺失的日快照',
+    outputsEn: 'Daily snapshot tagged verified / sample / missing',
+  },
+  {
+    step: '02',
+    id: 'delta',
+    titleZh: '同视频对进度',
+    titleEn: 'Match Progress',
+    artifact: '观看增量',
+    inputsZh: '昨天和今天抓到的同一条视频记录',
+    inputsEn: 'Adjacent daily records for the same video',
+    ruleZh: '只对比同一视频+分P 的进度变化，绝不拿视频总片长冒充你看了多久。',
+    ruleEn: 'Compares identical video+part progress only; never guesses watch time from duration.',
+    outputsZh: '真实增加的观看进度',
+    outputsEn: 'Real positive watch-progress delta',
+  },
+  {
+    step: '03',
+    id: 'integrity',
+    titleZh: '缺了写「未知」',
+    titleEn: 'Honest Gaps',
+    artifact: 'report.json',
+    inputsZh: '日快照 + 账号核验信息 + 稍后再看清单',
+    inputsEn: 'Daily captures + profile check + watch-later list',
+    ruleZh: '没抓到的日子老实写「未知」，绝不拿 0 凑数；单次稍后再看只作状态记录不硬对比。',
+    ruleEn: 'Missing days stay labeled Unknown instead of zero; single watch-later reads stay snapshot-only.',
+    outputsZh: '不掺水的统计账本',
+    outputsEn: 'Fact-checked ledger without zero-padding',
+  },
+  {
+    step: '04',
+    id: 'receipt',
+    titleZh: '补齐重画 · 不重发',
+    titleEn: 'Refresh & Dedupe',
+    artifact: '四件套报告',
+    inputsZh: '最新统计结果 + 发送回执记录',
+    inputsEn: 'Updated ledger + delivery receipt log',
+    ruleZh: '还没发出去的旧报告，缺的数据补齐后会自动重画；已经发出签收的绝不重复发。',
+    ruleEn: 'Refreshes unclaimed reports when data improves; already-sent receipts never resend.',
+    outputsZh: 'PNG / HTML / MD / JSON + 防重发回执',
+    outputsEn: 'PNG / HTML / MD / JSON + deduplicated receipt',
+  },
+];
+
+export const STUDY_PIPELINE_STAGES: PipelineStageSpec[] = [
+  {
+    step: '01',
+    id: 'acquire',
+    titleZh: '抓片取证',
+    titleEn: 'Grab Evidence',
+    artifact: 'evidence.json',
+    inputsZh: '本地视频、授权 B 站视频、清单或已有证据包',
+    inputsEn: 'Local video, Bilibili link, manifest, or saved bundle',
+    ruleZh: '先把字幕和关键画面提出来存成证据包；出稿后自动删掉临时音视频，不占硬盘。',
+    ruleEn: 'Extracts captions and key frames first, then cleans up temporary media files after publishing.',
+    outputsZh: '带时间码的字幕与画面证据',
+    outputsEn: 'Timestamped captions & frame evidence',
+  },
+  {
+    step: '02',
+    id: 'preset',
+    titleZh: '选对写法',
+    titleEn: 'Pick Note Style',
+    artifact: 'plan.json',
+    inputsZh: '4 套预设模板，或直接输入你的阅读目的',
+    inputsEn: '4 built-in presets, or let Agent choose for your goal',
+    ruleZh: '定下整篇笔记用哪种章节模板（时间轴 / 实操步骤 / 思维导图 / Blender），不用死背参数。',
+    ruleEn: 'Locks chapter structure (Timeline, Practical, Mindmap, or Blender) before writing.',
+    outputsZh: '定好结构与写法的大纲计划',
+    outputsEn: 'Locked structure & writing plan',
+  },
+  {
+    step: '03',
+    id: 'compose',
+    titleZh: '挑帧写稿',
+    titleEn: 'Sample & Draft',
+    artifact: 'draft.json',
+    inputsZh: '证据包 + 写法计划（支持分批写稿）',
+    inputsEn: 'Evidence bundle + writing plan (batched)',
+    ruleZh: '只在关键转折处精准抽几张图（最多 24 张），按 4 章一批写，每句都标明原片时间出处。',
+    ruleEn: 'Samples <=24 targeted shots at key moments and drafts in batches of 4 with real timestamps.',
+    outputsZh: '带原片出处的成稿与查漏结果',
+    outputsEn: 'Cited draft chapters & tail-coverage check',
+  },
+  {
+    step: '04',
+    id: 'deliver',
+    titleZh: '出件与验收',
+    titleEn: 'Export & Gate',
+    artifact: 'course/*',
+    inputsZh: '校对完的成稿（修改文案时支持复用旧证据离线重排）',
+    inputsEn: 'Checked draft (offline edits reuse old evidence without re-downloading)',
+    ruleZh: '一次输出网页、Markdown 和长图；Blender 路线会多一道空白工程实渲打分，达标才放行。',
+    ruleEn: 'Exports HTML, MD & long PNG together; Blender runs clean-scene render checks before passing.',
+    outputsZh: 'lesson.html + lesson.md + 长图 (+ 3D 验收)',
+    outputsEn: 'lesson.html + lesson.md + long PNG (+ 3D check)',
+  },
+];
 
 export const PERIOD_CRON_MAP: Record<
   PeriodPreset,
@@ -241,72 +369,87 @@ export const PARTITION_SLICES: PartitionSlice[] = [
 export const VIDEO_PRESETS_CATALOG: VideoPresetSpec[] = [
   {
     id: 'timeline',
-    flag: '--preset timeline',
+    flag: '自适应时间轴',
     nameZh: '时间轴速览',
-    nameEn: 'Timeline Preset',
-    taglineZh: '按话题切换自动切分时间码节点，快速定位关键章节。',
-    taglineEn: 'Slices long videos along semantic topic shifts into jumpable timestamps.',
-    autoRuleZh: 'Agent 检测到「速览 / 时间轴 / 跳转重点 / 公开课目录」意图时自动命中。',
-    autoRuleEn: 'Auto-picked when prompt asks for timestamps, chapter index, or quick skim.',
+    nameEn: 'Timeline Overview',
+    taglineZh: '适合分享、访谈、排障视频：先通读全片再按话题切换分段，只在关键转折点截几张图。',
+    taglineEn: 'For talks & walkthroughs: scans full video first, splits by topic shifts, and captures key moments.',
+    samplingZh: '8s/帧 · 12张关键帧 · OCR 关',
+    samplingEn: '8s/frame · 12 keyframes · OCR off',
+    blocksZh: ['按话题分段', '关键点截图', '时间码直跳', '全片查漏'],
+    blocksEn: ['Topic Chapters', 'Targeted Shots', 'Timestamp Jump', 'Full Coverage'],
+    autoRuleZh: '默认首选：先读完整个视频再定段落，防止只看开头、漏掉结尾重点。',
+    autoRuleEn: 'Default choice: inspects full video before outlining so closing takeaways are never missed.',
     promptTemplateZh:
-      '基于字幕/ASR 时间戳与关键帧变化，按话题切换切分时间节点，仅引用视频中出现过的术语与事实。',
+      '按话题变化划分带起止时间的章节；说清核心观点与转折动作，时间码只做跳转定位，不逐句抄字幕。',
     promptTemplateEn:
-      'Segment transcript and keyframe transitions into timestamped chapters grounded strictly in video evidence.',
-    outputsZh: ['timeline.md', 'study.html (时间码联动)', 'chapters.json'],
-    outputsEn: ['timeline.md', 'study.html (timestamp-linked)', 'chapters.json'],
-    cliExample: 'python3 casebook.py study pipeline --preset timeline --out "$STUDY/course"',
+      'Split into topic chapters with real timestamps; summarize key points and turns without copying raw captions.',
+    outputsZh: ['lesson.md', 'lesson.html (单列时间轴)', 'lesson-long.png'],
+    outputsEn: ['lesson.md', 'lesson.html (timeline)', 'lesson-long.png'],
+    cliExample: 'study pipeline --preset auto',
   },
   {
     id: 'deep-read',
-    flag: '--preset deep-read',
+    flag: '实操 + 屏幕识字',
     nameZh: '逐段精读',
-    nameEn: 'Deep-Read Preset',
-    taglineZh: '交叉比对 ASR 文本与关键帧 OCR 板书，还原推导细节与参数。',
-    taglineEn: 'Cross-aligns ASR speech with slide OCR to extract derivations and exact caveats.',
-    autoRuleZh: 'Agent 检测到「精读 / 拆解原理 / 代码公式 / 细节」意图时自动命中，或在此之上补充定制提示词。',
-    autoRuleEn: 'Auto-picked for deep technical analysis, derivations, or code-walkthrough prompts.',
+    nameEn: 'Deep-Read + OCR',
+    taglineZh: '适合软件教程、代码演示：开启屏幕文字识别，按「去哪点 → 怎么做 → 怎么验 → 避坑」写清楚。',
+    taglineEn: 'For tutorials & coding: reads on-screen text (OCR) and writes Menu Path, Steps, Checks & Warnings.',
+    samplingZh: '5s/帧 · 14张关键帧 · OCR 开',
+    samplingEn: '5s/frame · 14 keyframes · OCR on',
+    blocksZh: ['菜单路径', '操作步骤', '完成标志', '避坑提醒'],
+    blocksEn: ['Menu Path', 'Action Steps', 'Success Check', 'Pitfall Tip'],
+    autoRuleZh: '当画面里有按钮菜单、命令或参数，且你想照着做出来时自动选用。',
+    autoRuleEn: 'Chosen when screens show menus, CLI commands, or parameters you want to reproduce.',
     promptTemplateZh:
-      '逐段提取核心论点、前提假设与参数设置；关键帧包含屏幕代码或公式时，结合 OCR 证据核验后写入正文。',
+      '只写画面和 OCR 看得清的菜单路径与参数；看不清的标出来待核对，绝不脑补作者没演示的数值。',
     promptTemplateEn:
-      'Extract section claims, assumptions, and parameters; verify on-screen code/slides via OCR before citing.',
-    outputsZh: ['deep_read.md', 'ocr_evidence.json', 'study.html'],
-    outputsEn: ['deep_read.md', 'ocr_evidence.json', 'study.html'],
-    cliExample: 'python3 casebook.py study pipeline --preset deep-read --ocr --out "$STUDY/course"',
+      'Write only paths and settings clearly seen in frames/OCR; mark unclear values instead of guessing.',
+    outputsZh: ['evidence.json (含识字结果)', 'lesson.md', 'lesson.html'],
+    outputsEn: ['evidence.json (with OCR)', 'lesson.md', 'lesson.html'],
+    cliExample: 'study pipeline --preset practical --sampling practical',
   },
   {
     id: 'mindmap',
-    flag: '--preset mindmap',
+    flag: '理论 + 图解',
     nameZh: '思维导图',
-    nameEn: 'Mindmap Preset',
-    taglineZh: '将散落讲解重排为概念树与依赖脉络，适合复习与跨视频归档。',
-    taglineEn: 'Reorganizes linear narration into a concept hierarchy for long-term archive.',
-    autoRuleZh: 'Agent 检测到「导图 / 知识树 / 概念结构 / 体系梳理」意图时自动命中。',
-    autoRuleEn: 'Auto-picked for knowledge trees, taxonomy structuring, or concept maps.',
+    nameEn: 'Mindmap & Theory',
+    taglineZh: '适合原理课、方案对比：用原片里的具体例子讲清概念因果和适用边界，按需配示意图。',
+    taglineEn: 'For conceptual talks: turns video examples into clear concepts, cause chains, and boundary limits.',
+    samplingZh: '16s/帧 · 8张关键帧 · OCR 关',
+    samplingEn: '16s/frame · 8 keyframes · OCR off',
+    blocksZh: ['核心概念', '因果脉络', '片中举例', '适用边界'],
+    blocksEn: ['Core Concept', 'Cause Chain', 'Video Example', 'When Not to Use'],
+    autoRuleZh: '以概念推导、路线对比为主的视频自动选用，不硬凑操作步骤清单。',
+    autoRuleEn: 'Chosen for concept explanations and comparisons without forcing fake step-by-step checklists.',
     promptTemplateZh:
-      '识别核心概念及其上下位关系，梳理为 3 层以上结构化树状节点，并为末梢节点附带原始时间码索引。',
+      '挑原片里最通俗的例子引出核心概念，写清楚什么场景好用、什么情况不适用；自画示意图单独标注来源。',
     promptTemplateEn:
-      'Structure concepts into a multi-level hierarchy while tagging leaf nodes with source timestamps.',
-    outputsZh: ['mindmap.md', 'mindmap_tree.json', 'study_chart.png'],
-    outputsEn: ['mindmap.md', 'mindmap_tree.json', 'study_chart.png'],
-    cliExample: 'python3 casebook.py study pipeline --preset mindmap --out "$STUDY/course"',
+      'Start from a concrete video example to explain core ideas and limits; tag custom diagrams separately.',
+    outputsZh: ['lesson.md', 'lesson.html', 'lesson-long.png', '示意图 (按需)'],
+    outputsEn: ['lesson.md', 'lesson.html', 'lesson-long.png', 'Diagrams (optional)'],
+    cliExample: 'study pipeline --preset theory --sampling theory',
   },
   {
     id: 'blender',
-    flag: '--preset blender',
-    nameZh: 'Blender 复刻 (Goal)',
-    nameEn: 'Blender Replicate (Goal)',
-    taglineZh: '设定复刻 Goal 后本地检测并安装调用 Blender，按渲染结果多轮评判推进。',
-    taglineEn: 'Sets a replication Goal, installs/invokes local Blender headless, and iterates via Goal scoring.',
-    autoRuleZh: 'Agent 检测到「Blender / 3D / 建模 / 材质节点 / 场景复刻 / Goal」意图时自动命中，并生成场景构建提示词。',
-    autoRuleEn: 'Auto-picked for Blender / 3D scene / shader replication prompts with automated Goal synthesis.',
+    flag: '本地 3D 复刻 + 打分',
+    nameZh: 'Blender 复刻',
+    nameEn: 'Blender Replicate',
+    taglineZh: '笔记归笔记，动手归动手：先把各 P 效果定为 Goal，再新建空白工程调 Blender 多角度实渲打分。',
+    taglineEn: 'Turns chapters into testable Goals, tests assets in a clean .blend file, and scores multi-angle renders.',
+    samplingZh: '3s/帧 · 18张关键帧 · OCR 开',
+    samplingEn: '3s/frame · 18 keyframes · OCR on',
+    blocksZh: ['定下 Goal', '空白工程试装', '多角度实渲', '过 88 分放行'],
+    blocksEn: ['Target Goal', 'Clean File Test', 'Multi-Angle Render', '88pt Pass Gate'],
+    autoRuleZh: '当视频教你做 3D 节点、材质、建模且需要本机实际跑通验证时选用。',
+    autoRuleEn: 'Chosen for 3D shader/modeling tutorials that need real local Blender verification.',
     promptTemplateZh:
-      '提取关键帧中的构图、比例、几何结构、着色器参数与布光方向，转为可设定 Goal 阈值的 bpy 复刻脚本与验收清单。',
+      '分清「原片做法 / 自己调的参数 / 实测结果」；任意一项没达标就打回重调，不覆盖已经通过的版本。',
     promptTemplateEn:
-      'Extract silhouette, proportions, geometry ops, shader nodes, and lighting from keyframes into a Goal-scored bpy script.',
-    outputsZh: ['scene_build.py (bpy)', 'goal_eval.json', 'render_iter_*.png', 'blender_study.md'],
-    outputsEn: ['scene_build.py (bpy)', 'goal_eval.json', 'render_iter_*.png', 'blender_study.md'],
-    cliExample:
-      'python3 casebook.py study pipeline --preset blender --ensure-tool blender --goal "构图+材质>=88分"',
+      'Separate video facts, tuned settings, and measured renders; failed checks request fixes without wiping passed files.',
+    outputsZh: ['Asset .blend', 'goal_check.json', 'lesson.html + .md'],
+    outputsEn: ['Asset .blend', 'goal_check.json', 'lesson.html + .md'],
+    cliExample: 'study blender-check toon-face-threshold',
     hasGoalLoop: true,
   },
 ];
@@ -314,39 +457,236 @@ export const VIDEO_PRESETS_CATALOG: VideoPresetSpec[] = [
 export const BLENDER_GOAL_STEPS: BlenderGoalStep[] = [
   {
     iter: 1,
-    phaseZh: 'Iter 01 · 靶标对齐与底座建模',
-    phaseEn: 'Iter 01 · Base Mesh & Framing',
+    phaseZh: '第 1 轮 · 空白工程试装',
+    phaseEn: 'Round 1 · Clean Append',
     score: 52,
     passed: false,
-    checkZh: '调用本地 blender -b -P scene_build.py 输出白模，Goal 裁判对比参考关键帧：主轮廓与机位偏差较大。',
-    checkEn: 'Local headless Blender renders blockout; Goal judge flags silhouette & camera FOV drift.',
-    nextActionZh: 'Goal 未达标 (52/88) → 推进下一轮：修正镜头焦距、补齐倒角与比例约束。',
-    nextActionEn: 'Below threshold (52/88) → Advance: lock focal length & add bevel proportions.',
-    scriptFocus: 'bpy.ops.mesh + camera FOV calibration',
+    checkZh: '把做好的节点组追加进全新空白 .blend 里测试；第 1 次实渲的面部明暗过渡还不够干脆。',
+    checkEn: 'Appends the NodeGroup into a fresh .blend file; first render shows face shadow edge is still soft.',
+    nextActionZh: '打回重调 (52/88 分) → 按具体扣分项修改参数，不改动已锁定的参考文件。',
+    nextActionEn: 'Needs Revision (52/88) -> Adjust shader step threshold per feedback.',
+    scriptFocus: '检查 1 · 空白工程追加测试',
   },
   {
     iter: 2,
-    phaseZh: 'Iter 02 · 着色器与三点布光迭代',
-    phaseEn: 'Iter 02 · Shaders & Three-Point Light',
+    phaseZh: '第 2 轮 · 转角度实渲',
+    phaseEn: 'Round 2 · Multi-Angle Check',
     score: 79,
     passed: false,
-    checkZh: '重跑 bpy 节点树并出图：几何比例吻合，但金属粗糙度与轮廓光溢色偏弱。',
-    checkEn: 'Re-rendered via bpy shader tree: geometry aligned, rim highlight & roughness still soft.',
-    nextActionZh: 'Goal 接近阈值 (79/88) → 推进终轮：调优 Principled BSDF 与主辅光比。',
-    nextActionEn: 'Near threshold (79/88) → Advance: tune Principled BSDF & key/rim light ratio.',
-    scriptFocus: 'ShaderNodeBsdfPrincipled + AreaLight',
+    checkZh: '换默认和极限角度重开工程渲染；强侧光下阴影位置还稍微偏了一点，未达阈值。',
+    checkEn: 'Re-opens saved file across default and extreme camera angles; side-light shadow still drifts slightly.',
+    nextActionZh: '打回重调 (79/88 分) → 调整灯光隔离节点分支，保留本轮记录方便对比。',
+    nextActionEn: 'Needs Revision (79/88) -> Refine light-isolation branch and re-run check.',
+    scriptFocus: '检查 2 · 多角度与侧光实测',
   },
   {
     iter: 3,
-    phaseZh: 'Iter 03 · Goal 裁判验收达标',
-    phaseEn: 'Iter 03 · Goal Threshold Passed',
+    phaseZh: '第 3 轮 · 达标放行',
+    phaseEn: 'Round 3 · Passed & Ready',
     score: 93,
     passed: true,
-    checkZh: '结构相似度、材质反射与画面构图全部跨过 Goal 88 分线，自动封存 .blend 与复盘笔记。',
-    checkEn: 'Structure, material response, and framing clear the 88pt Goal gate; .blend & notes archived.',
-    nextActionZh: 'Goal 达成 (93/88) → 终止迭代，交付 scene_build.py、成品渲染图与复刻手账。',
-    nextActionEn: 'Goal passed (93/88) → Stop loop and emit scene_build.py + final render.',
-    scriptFocus: 'cycles.samples=128 · goal_passed=true',
+    checkZh: '空白工程导入、多角度和灯光独立性全部过关，确认可独立复用。',
+    checkEn: 'Clean import, multi-angle poses, and lighting checks all passed.',
+    nextActionZh: '达标放行 (93/88 分) → 解锁打包节点资产文件、网页讲义与长图笔记。',
+    nextActionEn: 'Accepted (93/88) -> Releases reusable .blend asset + HTML/MD/PNG notes.',
+    scriptFocus: '检查 3 · 全部 Goal 通过',
   },
 ];
 
+export interface TimelineChapterDemo {
+  id: string;
+  range: string;
+  titleZh: string;
+  titleEn: string;
+  shotAt: string;
+  shotWhyZh: string;
+  shotWhyEn: string;
+  takeawayZh: string;
+  takeawayEn: string;
+  citedRefs: number;
+}
+
+export const TIMELINE_CHAPTER_DEMOS: TimelineChapterDemo[] = [
+  {
+    id: 'ch-01',
+    range: '00:00 – 04:15',
+    titleZh: '问题起手与环境范围',
+    titleEn: 'Problem Framing & Scope',
+    shotAt: '01:42',
+    shotWhyZh: '讲者第一次贴出报错信息和文件结构，正好用这张图框定排查范围。',
+    shotWhyEn: 'Speaker shows the error message and folder tree defining the issue scope.',
+    takeawayZh: '按真正的话题转折分段，不搞机械的每 3 分钟切一刀。',
+    takeawayEn: 'Splits at genuine topic turns instead of arbitrary fixed intervals.',
+    citedRefs: 3,
+  },
+  {
+    id: 'ch-02',
+    range: '04:15 – 11:30',
+    titleZh: '新旧方案速度对比',
+    titleEn: 'Before vs After Comparison',
+    shotAt: '08:19',
+    shotWhyZh: '把旧办法耗时和新办法耗时的同屏对比表截下来插进正文，一图看懂差距。',
+    shotWhyEn: 'Captures the side-by-side speed comparison chart directly into the section.',
+    takeawayZh: '挑最能说明问题的一帧截图，省略前面重复铺垫的废话。',
+    takeawayEn: 'Keeps the clearest frame proof and trims repetitive filler.',
+    citedRefs: 5,
+  },
+  {
+    id: 'ch-03',
+    range: '11:30 – 16:40',
+    titleZh: '结尾避坑与尾段查漏',
+    titleEn: 'Closing Caveats & Tail Check',
+    shotAt: '14:55',
+    shotWhyZh: '片尾补充了版本兼容限制，专门截取防漏，避免只看前半段踩坑。',
+    shotWhyEn: 'Captures late-video version restrictions so closing warnings stay covered.',
+    takeawayZh: '自动核对结尾段落有没有引用到位，确保整条视频重点不遗漏。',
+    takeawayEn: 'Audits tail citations automatically so closing takeaways are never dropped.',
+    citedRefs: 4,
+  },
+];
+
+export interface PracticalBlockDemo {
+  type: 'route' | 'steps' | 'check' | 'warning';
+  labelZh: string;
+  labelEn: string;
+  toneColor: string;
+  timestamp: string;
+  ocrBadge: string;
+  titleZh: string;
+  titleEn: string;
+  itemsZh: string[];
+  itemsEn: string[];
+}
+
+export const PRACTICAL_BLOCK_DEMOS: PracticalBlockDemo[] = [
+  {
+    type: 'route',
+    labelZh: '菜单路径',
+    labelEn: 'Menu Path',
+    toneColor: '#235789',
+    timestamp: '02:18',
+    ocrBadge: '屏幕识字 · 菜单',
+    titleZh: '去哪里点（只写画面里点过的菜单）',
+    titleEn: 'Where to Click (Screen-Verified)',
+    itemsZh: ['Preferences', 'Add-ons / Extensions', '启用 Local Asset Bridge', '指定缓存目录'],
+    itemsEn: ['Preferences', 'Add-ons / Extensions', 'Enable Local Asset Bridge', 'Set Cache Folder'],
+  },
+  {
+    type: 'steps',
+    labelZh: '操作步骤',
+    labelEn: 'Action Steps',
+    toneColor: '#4C3D8F',
+    timestamp: '05:44',
+    ocrBadge: '屏幕识字 · 参数',
+    titleZh: '跟着敲的命令与核对好的参数',
+    titleEn: 'Exact Steps & Checked Numbers',
+    itemsZh: [
+      '新建工作目录，勾选「逐段精读」模板',
+      '画面实测参数：每 5 秒一帧、开屏幕识字（看不清的线程数已标「待核对」）',
+      '分批校对命令行参数和截图编号是否对上',
+    ],
+    itemsEn: [
+      'Create workspace and select the Practical + OCR preset',
+      'Verified settings: 5s interval, OCR on (blurry thread count flagged to verify)',
+      'Match CLI parameters against captured screenshots batch by batch',
+    ],
+  },
+  {
+    type: 'check',
+    labelZh: '完成标志',
+    labelEn: 'Success Check',
+    toneColor: '#1D6F42',
+    timestamp: '09:12',
+    ocrBadge: '屏幕识字 · 结果',
+    titleZh: '怎么知道自己这一步做对了',
+    titleEn: 'How to Tell It Worked',
+    itemsZh: [
+      '终端成功退出无报错；点开生成的网页版讲义，点击步骤时间能直接跳到 05:44 对应画面。',
+    ],
+    itemsEn: [
+      'Process exits cleanly; clicking the step timestamp in HTML jumps straight to 05:44.',
+    ],
+  },
+  {
+    type: 'warning',
+    labelZh: '避坑提醒',
+    labelEn: 'Pitfall Tip',
+    toneColor: '#C77D18',
+    timestamp: '10:37',
+    ocrBadge: '屏幕识字 · 报错',
+    titleZh: '常见坑与换模板技巧',
+    titleEn: 'Common Pitfalls & Tips',
+    itemsZh: [
+      '改换笔记写法时不需要重新下载视频，直接拿旧的证据包重排即可；弹幕里的偏方会单独注明不是作者原话。',
+    ],
+    itemsEn: [
+      'Switching writing styles reuses the saved evidence bundle without re-downloading; commenter tips are labeled separately.',
+    ],
+  },
+];
+
+export interface TheoryNodeDemo {
+  id: string;
+  blockTypeZh: string;
+  blockTypeEn: string;
+  titleZh: string;
+  titleEn: string;
+  summaryZh: string;
+  summaryEn: string;
+  visualOrigin: 'evidence' | 'diagram' | 'interactive';
+  visualLabelZh: string;
+  visualLabelEn: string;
+  boundaryZh: string;
+  boundaryEn: string;
+}
+
+export const THEORY_NODE_DEMOS: TheoryNodeDemo[] = [
+  {
+    id: 'concept',
+    blockTypeZh: '核心概念',
+    blockTypeEn: 'Core Concept',
+    titleZh: '取证与写法分开，改模板不重下视频',
+    titleEn: 'Separate Capture from Writing Style',
+    summaryZh:
+      '视频里的字幕和截图取过一次就够了。想把「时间轴」换成「思维导图」，直接拿现有证据重新排版，省时又省流量。',
+    summaryEn:
+      'Capture frames and captions once; switch between Timeline and Mindmap anytime without re-downloading.',
+    visualOrigin: 'diagram',
+    visualLabelZh: '补充示意图 · 仅辅助理解（非原片截图）',
+    visualLabelEn: 'Diagram Note · Drawn for clarity (not a video frame)',
+    boundaryZh: '注意：如果最初没开屏幕识字，后来想补抓屏幕代码文字就需要重新取证一次。',
+    boundaryEn: 'Note: enabling OCR later for blurred code slides requires re-capturing frames.',
+  },
+  {
+    id: 'relation',
+    blockTypeZh: '因果脉络',
+    blockTypeEn: 'Cause Chain',
+    titleZh: '前提条件 → 推导逻辑 → 不适用边界',
+    titleEn: 'Premise -> Reasoning -> Limits',
+    summaryZh:
+      '讲原理的视频不硬塞「第一步、第二步」清单，而是顺着作者片中例子拆出三层因果关系，每个节点标清原片时间。',
+    summaryEn:
+      'Instead of forcing fake tutorials on lectures, maps out causes and conditions anchored to timestamps.',
+    visualOrigin: 'interactive',
+    visualLabelZh: '互动对照图 · 静态长图与网页版同步展示',
+    visualLabelEn: 'Synced Visual · Shown in both HTML and PNG',
+    boundaryZh: '只写作者在片中真正讲过的条件，跳过的数学推演老实标出「原片未展开」。',
+    boundaryEn: 'Records only stated premises; skipped proofs are explicitly marked as omitted.',
+  },
+  {
+    id: 'comparison',
+    blockTypeZh: '方案对照',
+    blockTypeEn: 'Tradeoff View',
+    titleZh: '什么时候用「讲原理」vs「方案对比」',
+    titleEn: 'When to Explain vs When to Compare',
+    summaryZh:
+      '梳理底层机制走概念+关系脉络；复盘「改前 vs 改后」架构取舍走对照表，需要时才配示意图，绝不为了凑数贴废图。',
+    summaryEn:
+      'Mechanism talks map concepts; architecture reviews use side-by-side tradeoffs with visuals only when needed.',
+    visualOrigin: 'evidence',
+    visualLabelZh: '原片截图 06:40 · 前后对照原画面',
+    visualLabelEn: 'Source Frame 06:40 · Before/After Proof',
+    boundaryZh: '每章最多放 3 张图，文字已经讲清的细节不再强行配图。',
+    boundaryEn: 'At most 3 visuals per chapter—never pads obvious text with filler pictures.',
+  },
+];
