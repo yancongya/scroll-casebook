@@ -1,6 +1,6 @@
 # 双模块实验版
 `python casebook.py doctor` 检查 CLI 和图像依赖。此目录是隔离试验，不是正在执行的定时服务。
-- 日报：`python casebook.py daily render tests/fixtures/bili-review-synthetic.json --period 日 --out sample.png`。聚合器与渲染器独立；`daily cron …` 转交原调度 CLI，不创建平台任务。保留旧入口和所有实时状态。
+- 日报：`python casebook.py report render tests/fixtures/bili-review-synthetic.json --period 日 --synthetic --out sample.svg`。聚合器与渲染器独立；`report cron …` 转交原调度 CLI，不创建平台任务。旧 `daily` 别名仍兼容，所有实时状态不变。
 - 视频总结：`python casebook.py study pipeline --media lesson.mp4 --subtitle lesson.srt --preset practical --out lesson-study`。输入是已允许读取的本地素材。获得授权且用户要求保存 B 站视频时可用 `--bili BV… --allow-download --bili-bin … --auth-home …`，使用现有 CLI 私有授权目录，不导出账号。下载适配器只接受规范 BV 地址（可带 p），不会尝试绕过访问限制。
 - 整理形态由有序 JSON 清单的 `kind` 决定：`single / series / article / course`。每项含 `title, source`，可选 `type:article, subtitle, pictures, provider:bilibili, part`。本地图文输入为 UTF-8 Markdown／文本及可选本地图；相对路径按清单所在目录解析。首版需要明确列出集数，不自动枚举或订阅平台合集。
 - 研读的三层配置各自独立：`presets/study.json` 管内容类型、语义块与默认组合；`presets/study-sampling.json` 管关键帧、OCR 以及上游引擎参数；`presets/study-prompts.json` 管按素材类型的提示、阶段模板与可叠加提示词包。quick/deep 仍是读取密度，不是内容类型。`auto` 先以中立策略取证，再由 Agent 选内容类型。采集与交付分开：采集缓存原视频、字幕/转写与关键帧；成稿通过校验后从同一数据渲染 MD / HTML / PNG，普通路线不把原视频与音轨移入交付。

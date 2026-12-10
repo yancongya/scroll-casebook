@@ -8,6 +8,8 @@
 
 **CLI 采证 → Cron 提审 → 图表出庭。** **支持 24 小时云端托管**：自己的电脑可以关机，只要云端宿主支持按时唤醒和持久保存状态。不是全天高频刷接口，也不承诺每种 Bot 都能唤醒或发附件。
 
+**先试玩：[交互落地页工作台](landing/README.md)**。选五个 Agent 之一，看底座和插件装好后再跑第一项任务。网页是模拟演示，不需要扫码或输入凭证。
+
 ## 🤖 复制这一句，交给你的 Agent
 
 ```text
@@ -25,6 +27,33 @@
 | **图表化** | 观看节奏、热力日历、官方分区、标题关键词、进度榜和片单。季报 HTML 能直接点热力格和环图，不是把 PNG 塞进网页就下班。 |
 | **Agent 复盘** | 支持把具体标题、时段和回看理由写成小记，数字仍来自同一份事实模型。没有证据就不替你脑补剧情。 |
 | **一次出四份** | PNG 发私聊，HTML 下载后离线交互，Markdown 方便复盘，JSON 喂给别的工具。 |
+
+## 🧩 两张插件卡，插进同一个底座
+
+日报负责**长期跟踪**，视频研读负责**把一份材料学明白**。两个插件共用工具、运行环境和账号配置，但各自有入口和产物。两张透明底、复笔手绘 SVG 沿用刷案簿小电视探员。打开落地页弹窗，探员会逐帧查图表或对照胶片写笔记；下方是同一套画稿。想加第三种玩法，从[插件开发规范](references/plugin-development.md)起步，不用复制整套工程。
+
+### 📺 日报：自己当嫌疑人，自己看证据
+
+<img src="landing/src/assets/report-scout.svg" alt="日报：小电视探员核查图表和日历" width="320" />
+
+- **追的是变化，不是每天抄一遍总数。** 有前后快照才比较收藏、待看等变化；缺基线就不报增减。保存的播放进度也不冒充真实观看时长。
+- **五种周期不是同一张纸改日期。** 日报回顾当天时段和片单，长周期看热力、分区和趋势。PNG、HTML、Markdown、JSON 从同一份数据生成。
+- **云端值班，按计划采样。** 宿主需要支持定时和持久状态。网页里的探员和热力图用合成数据，不会读取真实观看记录。
+
+### 🎞️ 视频研读：收藏夹不是脑子，暂停是为了学会
+
+<img src="landing/src/assets/study-scout.svg" alt="视频研读：小电视探员从胶片找关键帧，在看片台写笔记" width="320" />
+
+- **不把字幕切碎当总结。** 先看全片或全部分 P，按实操、理论、案例等内容组织；用字幕、关键帧和时间戳串起「讲了什么、怎么做、去哪段核对」。原片、示意和独立实测分开写。
+- **文档、网页、长图同稿输出。** 编辑用 Markdown，查证据用带原片定位的 HTML，回顾用长图；另有 JSON 和交付清单。普通研读默认保留所选证据，不把原视频和音频当成长期包袱。
+- **演示的视图不是写作预设。** 落地页可切时间轴、逐段精读和思维导图；真正影响笔记组织的是 CLI 的内容预设。缺字幕、关键画面或验证条件时标出缺口，不把猜测写成实测。
+
+```sh
+python casebook.py study preset list
+python casebook.py study pipeline --media tutorial.mp4 --out notes
+```
+
+工作流会按阶段交接提纲、证据和成稿；设置可信 Agent 入口或按提示供稿即可续跑。步骤、结构化输入和 Blender 独立验收见[研读交付基线](references/study-delivery-baseline.md)。
 
 ## 🎟️ 样图：数字真的住在插画里
 
@@ -53,12 +82,14 @@ python3 -m pip install Pillow
 
 DEMO="$(mktemp -d)"
 python3 tests/fixtures/make_period_sample.py > "$DEMO/snapshot.json"
+python3 casebook.py report render "$DEMO/snapshot.json" \
+  --period 季 --on 2025-12-31 --synthetic --out "$DEMO/report.svg"
 python3 scripts/steward.py bundle "$DEMO/snapshot.json" \
   --period 季 --on 2025-12-31 --out-dir "$DEMO/quarter"
 printf '样稿在：%s\n' "$DEMO/quarter"
 ```
 
-打开 `report.png` 或 `report.html`。同目录还有 `report.md` 和 `report.json`。输出目录必须是新目录，不覆盖旧报告。
+统一入口先渲染一张 `report.svg`（不依赖 Pillow）；兼容的 `steward.py bundle` 再生成 `report.png`、`report.html`、`report.md` 和 `report.json`。打开 `report.png` 或 `report.html` 看交互；HTML 下载到本地浏览器打开，GitHub 或聊天内的文件预览可能不会执行交互。输出目录必须是新目录，不覆盖旧报告。
 
 <details>
 <summary><b>🔐 换成自己的账号：安装、扫码、验证</b></summary>
@@ -84,12 +115,12 @@ python3 scripts/steward.py bundle "$PRIVATE/snapshot.json" \
 
 ```sh
 CRON_STATE="$HOME/.local/state/bilibili-cron"
-python3 scripts/report_cron.py --state "$CRON_STATE" set \
+python3 casebook.py report cron --state "$CRON_STATE" set \
   --periods 日 周 月 季 年 --deliver png
-python3 scripts/report_cron.py --state "$CRON_STATE" plan
+python3 casebook.py report cron --state "$CRON_STATE" plan
 ```
 
-宿主按自己设好的时刻调用相应命令：日报 `run --only 日` 负责采集，须传可信的 `--binary` 和 `--auth-home`；其余周期只聚合已有账本，例如 `run --only 周`。PNG 是示例投递格式；也可配置 HTML、MD 或 JSON。
+宿主按自己设好的时刻调用 `python3 casebook.py report cron --state "$CRON_STATE" run --only 日` 等命令：日报负责采集，须传可信的 `--binary` 和 `--auth-home`；其余周期只聚合已有账本，例如 `run --only 周`。PNG 是示例投递格式；也可配置 HTML、MD 或 JSON。
 
 | 周期 | 错峰排法示例（北京时间，非自动默认） | 手账看什么 |
 | --- | --- | --- |
@@ -112,5 +143,6 @@ python3 scripts/report_cron.py --state "$CRON_STATE" plan
 
 ## 插件入口
 
-- `python casebook.py report`：日、周、月、季、年报。定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
+- `python casebook.py report`：日、周、月、季、年报的统一入口；离线渲染用 `report render`，定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
 - `python casebook.py study pipeline`：开始、续跑和离线修订视频／图文笔记，MD、HTML 与长图共用同稿，不使用报告的定时投递或私有账本。
+- 账号准备、只读快照和四件套打包仍可用 `scripts/steward.py`；它是保留的兼容入口，不是第二套业务流程。
