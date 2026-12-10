@@ -56,28 +56,14 @@ def body(model,y,d,T,rr,line,wrap,fit,multi,paper,raster,live_base=False):
         return (f"{mins//60} 小时 {mins%60:02d} 分" if mins>=60 else f"{mins} 分 {s%60:02d} 秒")
     def time_reel():
         if not extra:return
-        top=extra["top_progress"]
-        unit={"周":"日","月":"周","季":"月","年":"季度"}[period]
-        z=card(588,"04","时长胶片 · 计时口径","把视频片长和保存进度拆开，别把片长当作实际观看时间。",BLUE)
-        n=extra["runtime"]; valid=extra["duration_count"]; width=902
-        T(95,z+125,fmt(n) if valid else "片长未知",45,BLUE,True)
-        T(627,z+154,"视频片长合计 / 不是实看",20,BLUE,True,"rt")
-        if valid:
-            T(97,z+193,f"{valid} 部影片有可用片长 · 按视频去重",22,INK,True)
-            T(97,z+230,"番剧、电影、电视剧的换算在末尾成就册。",18,MUTED)
-        else:
-            T(97,z+193,"当前快照未取得可核实的片长，不能折算。",21,MUTED)
-        line(94,z+271,1002,z+271)
-        T(95,z+294,f"保存进度 TOP 3 · 按{unit}",24,PINK,True)
-        if not top:T(95,z+372,"没有足够的进度和片长记录，暂不排名。",23,MUTED)
-        vmax=max([r[1] for r in top]+[1])
-        for i,(k,v,count) in enumerate(top):
-            a=z+338+i*63
-            rr(95,a,width,48,"#DFE5F9",9)
-            rr(95,a,round(width*v/vmax),48,["#BDCDFB","#E6CBF4","#EDCEE1"][i],9)
-            for j in range(9): d.rectangle((111+j*24,a+3,121+j*24,a+6),fill="#FFF9EB")
-            T(109,a+14,f"0{i+1}   {k}",20,INK,True);T(978,a+13,f"{fmt(v)}  /  {count} 部",20,INK,True,"rt")
-        T(95,z+545,"各段按视频取最后可用保存进度，同一视频可在不同段出现；非实看、不可相加。",18,MUTED)
+        delta=model["progress_delta"]
+        z=card(305,"04","保存进度 · 本期对比","同一视频、同一分 P 才比较，和实看时长分开。",BLUE)
+        seconds=delta["positive_seconds"]
+        T(95,z+123,"暂无可比快照" if seconds is None else "进度推进 "+fmt(seconds),41,BLUE,True)
+        hint=("本期没有足够的同分 P 前后快照，不用片长补数。" if seconds is None else
+              f'{delta["days_compared"]} 天有样本 · {delta["comparable_parts"]} 个分 P 可比 · {delta["advanced_videos"]} 部进度上涨')
+        T(96,z+197,hint,19,MUTED)
+        T(96,z+245,"拖动和重看都会影响差值；完播标记不折算成分钟。",18,MUTED)
     def tags_board():
         if not extra:return
         cats=extra["categories"]; total=extra["category_total"]

@@ -79,9 +79,9 @@ class Bili:
   if not able(self.bin):raise Stop("CLI not installed; run setup or pass a trusted --binary")
   self.account_home()
   return subprocess.run([str(self.bin.resolve()),*args],env=self.env(),capture_output=True,text=True,timeout=timeout,encoding="utf-8",errors="replace")
- def query(self,args):
+ def query(self,args,timeout=23):
   try:
-   p=self.process([*args,"--json"],23);d=json.loads(p.stdout)
+   p=self.process([*args,"--json"],timeout);d=json.loads(p.stdout)
   except (ValueError,OSError,subprocess.TimeoutExpired):
    raise Stop("platform read failed or returned an unexpected response") from None
   if p.returncode or not d.get("ok"):

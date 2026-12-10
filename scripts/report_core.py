@@ -114,9 +114,11 @@ def build(report, meta, profile, period, on=None):
     span=report.get("coverage") or "未验证覆盖"
     charts=chart_timeline(period,start,end,limit,times,report)
     return {"schema":VERSION,"synthetic":report.get("synthetic") is True,"account_profile":account(report.get("account_profile")),"period":period,"start":str(start),"end_exclusive":str(end),
-            "source_as_of":report["as_of"],"coverage":span,"days_with_records":sorted(dates),
+            "source_as_of":report["as_of"],"coverage":span,
+            "source_status":{k:report.get("sources",{}).get(k) for k in ("view_history","profile","following","activity")},
+            "progress_delta":report.get("progress_delta") or {"state":"needs_baseline","positive_seconds":None,"advanced_videos":None,"days_compared":0,"comparable_parts":0,"completed_markers":None},"days_with_records":sorted(dates),
             "dimensions":dims,"daily_focus":day_evidence(rows,times,report,m) if period=="日" else None,
-            "daily_checkin":assemble(report,rows,limit) if period=="日" else None,"watch_later_structure":structure,"charts":charts,"period_extra":build_extra(period,start,end,limit,rows,times,m,report),"period_story":compile_period(period,rows,times,m,charts,report) if period!="日" else None,"agent_evidence":{
+            "daily_checkin":assemble(report,rows,limit,start) if period=="日" else None,"watch_later_structure":structure,"charts":charts,"period_extra":build_extra(period,start,end,limit,rows,times,m,report),"period_story":compile_period(period,rows,times,m,charts,report) if period!="日" else None,"agent_evidence":{
                 **enrich(rows,times,authors,tags,report,profile.get("keyword_patterns",DEFAULT_KEYWORDS),period),
                 "count":len(rows),"creator_count":len(authors),"tags":tags.most_common(8),
                 "top_tags_labelled":sum(tags.values()),"top_creators":authors.most_common(5),

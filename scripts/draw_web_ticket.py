@@ -82,7 +82,14 @@ for(const panel of document.querySelectorAll("[data-widget]")){
   };select.addEventListener("change",describe);describe();
  }else if(name==="operations"){
   const g=(x,k)=>x?show(x[k]):"未知";
-  out.textContent="新入收藏 "+show(ops.favorites_added)+" · 仍在待看的新增 "+g(ops.queue,"total")+" · 收藏未完 "+g(ops.favorites,"unfinished")+" · 新增待看未完 "+g(ops.queue,"unfinished");
+  const verbs={favorites:["新收藏","取消收藏"],queue:["新加入","移出"],likes:["新点赞","取消点赞"]};
+  out.textContent=(ops.changes||[]).map(x=>{
+   const v=verbs[x.kind], bits=[];
+   if(x.added)bits.push(v[0]+" "+x.added+" 部");
+   if(x.removed)bits.push(v[1]+" "+x.removed+" 部");
+   return x.label+"："+bits.join("、");
+  }).join("；")||"暂无可核实的清单差异，不能当作零操作。";
+
  }else{
   const s=info.summary;
   out.textContent="留痕 "+s.records+" 条 · "+s.unique+" 部独立视频 · "+s.revisits+" 条重复留痕 · "+s.active_days+" 天有记录（不是播放次数）。";
@@ -93,7 +100,7 @@ WIDGETS={
  "dates":('翻日期 · 查看每天的留痕和分区','''<div class="fields"><label>开始 <input class="from" type="date"></label><label>结束 <input class="to" type="date"></label><label>显示 <select class="metric"><option value="records">历史留痕</option><option value="unique">日内独立视频</option></select></label><label>分区 <select class="filter"><option value="">所有分区</option></select></label></div><div class="chooser"><table class="data-table"><thead><tr><th><button type="button" data-sort="date">日期 ↕</button></th><th><button type="button" data-sort="metric">计数 ↕</button></th><th>可核实分区</th></tr></thead><tbody></tbody></table></div>'''),
  "tags":('翻分区 · 看这个分区出现过几天','<label>选择分区 <select></select></label><div class="chooser"><table class="data-table"><thead><tr><th>有留痕的日期</th><th>该分区留痕</th></tr></thead><tbody></tbody></table></div>'),
  "operations":('核对片单 · 查看操作统计','<p>期间新增且期末仍在列表，不能还原操作日志。</p>'),
- "achievements":('核对成就 · 查看实际计数单位','<p>番剧、电影、电视剧均按片长折算，不是实际观看时间。</p>'),
+ "achievements":('核对成就 · 查看实际计数单位','<p>只比较同一视频的同一分 P。进度差不是实际观看时间；没有可比快照时不显示分钟数。</p>'),
 }
 
 def page_from_sections(data,png,regions):

@@ -20,7 +20,8 @@ def list_diff(current,before):
     old=set(before["items"]);new=set(current["items"])
     return {"from":a.isoformat(),"to":b.isoformat(),"added":len(new-old),"removed":len(old-new)}
 
-def assemble(report,rows,asof):
+def assemble(report,rows,asof,day=None):
+    day=day or asof.date()
     feed=report.get("daily_following") or {}
     state=feed.get("state","unavailable")
     actual=[];seen=set();seen_video={x.get("bvid") for x in rows if x.get("bvid")}
@@ -31,7 +32,7 @@ def assemble(report,rows,asof):
         try:
             date=datetime.fromisoformat(item["published_at"]).astimezone(asof.tzinfo)
         except (ValueError,KeyError,TypeError):continue
-        if date.date()!=asof.date():continue
+        if date.date()!=day or date>asof:continue
         runtime=item.get("video_duration")
         runtime=runtime if type(runtime) is int and 0<runtime<=86400 else None
         actual.append({"bvid":ident,"duration":runtime,"time":date.strftime("%H:%M"),"title":snippet(item.get("title"),66),

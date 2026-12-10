@@ -7,6 +7,7 @@ from pathlib import Path
 
 from draw_scrapbook import avatar_bytes, tidy
 from draw_day_story import story_body
+from draw_title_ink import split_ink, VIDEO_INK, VIDEO_RULE
 from report_core import VERSION
 
 W=1100
@@ -79,6 +80,19 @@ def compose(model, cover=None, avatar=None, name=None, regions=None, live_base=F
         rr(92,y+31,58,34,c); T(121,y+39,num,17,WHITE,True,"mt")
         T(166,y+24,title,34,NAVY,True)
         T(93,y+86,fit(subtitle,19,895),19,MUTED)
+    def Ink(x,y,s,size,bold=False,base=NAVY,whole=False,span=None,step=29,rows=None):
+        s=tidy(s)
+        font=F(size,bold)
+        chunks=rows if rows is not None else wrap(s,size,span,bold) if span else [s]
+        for i,runs in enumerate(split_ink(chunks,s,whole)):
+            xx=x; yy=y+i*step
+            for word,mark in runs:
+                T(xx,yy,word,size,VIDEO_INK if mark else base,bold)
+                end=xx+d.textlength(word,font=font)
+                if mark and end>xx:
+                    _,_,_,bottom=d.textbbox((xx,yy),word,font=font,anchor="lt")
+                    line(xx,bottom+2,end,bottom+2,VIDEO_RULE,2)
+                xx=end
     def multi(x,y,txt,size=22,width=850,color=NAVY,b=False,step=34):
         rows=wrap(txt,size,width,b)
         for i,row in enumerate(rows):T(x,y+i*step,row,size,color,b)
@@ -125,20 +139,27 @@ def compose(model, cover=None, avatar=None, name=None, regions=None, live_base=F
         T(x+9,602,label,13,MUTED)
         T(x+9,618,compact(value),19,BLUE if i==0 else PINK,True)
     if who["as_of"]:
-        T(631,625,who["as_of"][:10],13,MUTED,False,"rt")
+        T(631,618,"资料 "+who["as_of"][5:10],13,MUTED,False,"rt")
+    if who["followers_as_of"]:
+        T(631,637,"粉丝采集 "+who["followers_as_of"][5:16].replace("T"," "),12,MUTED,False,"rt")
     d.polygon([(0,706),(260,717),(530,702),(800,719),(1099,707),(1099,729),(0,729)],fill=BG)
     y=742
     def finish(h):
         from draw_badge_album import draw_album
         from draw_repo_footer import draw_project_footer
+        rows=(model.get("period_extra") or {}).get("activity_changes") or []
+        if rows:
+            from draw_activity_receipt import draw_receipt
+            region(h,"可核实的操作变化","operations")
+            h=draw_receipt(h+12,d,T,rr,line,fit,rows,Ink)
         region(h,"观影成就册","achievements")
-        h=draw_album(h+12,d,T,rr,line,model)
+        h=draw_album(h+12,d,T,rr,line,model,raster=raster)
         region(h,"项目页脚与二维码","footer")
         h=draw_project_footer(h,d,T,rr,line,model)
         if h>raster.height:raise ValueError("ticket card stack exceeds canvas")
         return raster.crop((0,0,W,h))
     if mode=="日" and model.get("daily_focus") is not None:
-        h=story_body(model,y,d,T,rr,line,wrap,fit,multi,region)
+        h=story_body(model,y,d,T,rr,line,wrap,fit,multi,region,raster=raster,Ink=Ink)
         for pos in range(778,h-61,22):d.ellipse((30,pos,34,pos+4),fill="#A8BCEB")
         return finish(h)
     if story:

@@ -18,21 +18,26 @@ def query(binary,home,*argv):
     except (subprocess.TimeoutExpired,OSError,ValueError,TypeError):
         return None
 
-def following(get,now,pause=time.sleep):
+def following(get,now,pause=time.sleep,day=None):
+    day=day or now.date()
     args=["me","feed"];cursor=set(); found={}; crossed=False;pages=0;typed=False
-    for _ in range(4):
+    for _ in range(8):
         data=get(*args)
         if not isinstance(data,dict) or not isinstance(data.get("items"),list):break
         pages+=1
         for v in data["items"]:
+            if not isinstance(v,dict):continue
             ident=v.get("video_bvid")
             typed |= "dynamic_type" in v
-            try:d=dt.datetime.fromisoformat(v["published_at"]).astimezone(TZ)
+            try:
+                d=dt.datetime.fromisoformat(v["published_at"])
+                if d.tzinfo is None:continue
+                d=d.astimezone(TZ)
             except (ValueError,TypeError,KeyError):continue
-            if d.date()<now.date():crossed=True
-            if d.date()==now.date() and d<=now and v.get("dynamic_type")=="DYNAMIC_TYPE_AV" and BV.fullmatch(str(ident)):
+            if d.date()<day:crossed=True
+            if d.date()==day and d<=now and v.get("dynamic_type")=="DYNAMIC_TYPE_AV" and BV.fullmatch(str(ident)):
                 found[ident]={"bvid":ident,"title":str(v.get("title") or "")[:150],
-                    "author":str((v.get("author") or {}).get("name") or "")[:50],
+                    "author":str(v["author"].get("name") or "")[:50] if isinstance(v.get("author"),dict) else "",
                     "published_at":d.isoformat(),"type":"video_post"}
         off=str(data.get("next_offset") or "")
         if crossed or off in cursor or not off.isdigit():break

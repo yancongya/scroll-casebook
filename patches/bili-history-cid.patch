@@ -1,0 +1,19 @@
+--- a/internal/model/normalize.go
++++ b/internal/model/normalize.go
+@@ -279,7 +279,7 @@
+ 		"title":            String(item["title"]),
+ 		"published_at":     PublishedAt(item),
+ 		"duration_seconds": duration,
+-		"favorited_unix":    ToInt64(item["fav_time"], 0),
++		"favorited_unix":   ToInt64(item["fav_time"], 0),
+ 		"duration":         FormatDuration(duration),
+ 		"upper":            map[string]any{"name": String(upper["name"])},
+ 	}
+@@ -296,6 +296,7 @@
+ 	identifier := firstString(history["bvid"], item["bvid"], history["oid"])
+ 	author := firstString(owner["name"], item["author_name"], item["author"])
+ 	return map[string]any{
++		"site_cid":      ToInt64(history["cid"], 0),
+ 		"site_progress": item["progress"],
+ 		"site_tag":      firstString(item["tag_name"], item["tname"]),
+ 		"site_duration": item["duration"],
