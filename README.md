@@ -109,3 +109,8 @@ python3 scripts/report_cron.py --state "$CRON_STATE" plan
 - **云端托管有前提。** 宿主出站、调度、附件投递和磁盘持久化可用才行；会话过期需要重新扫码。
 
 [Skill 入口](SKILL.md) · [运行说明](references/runtime.md) · [统计与导出契约](references/contracts.md) · [第三方声明](THIRD_PARTY/README.md)
+
+## 插件入口
+
+- `python casebook.py report`：日、周、月、季、年报。定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
+- `python casebook.py study pipeline`：开始、续跑和离线修订视频／图文笔记，MD、HTML 与长图共用同稿，不使用报告的定时投递或私有账本。

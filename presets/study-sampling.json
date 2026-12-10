@@ -1,0 +1,70 @@
+{
+  "schema": "casebook-study-sampling/v1",
+  "profiles": {
+    "practical": {
+      "sampling": {
+        "sample": 5,
+        "frames": 14,
+        "ocr": true
+      },
+      "engines": {
+        "vid2md": {
+          "interval": 6,
+          "scene_threshold": 8,
+          "no_ocr": false
+        },
+        "video2course": {
+          "max_frames": 48,
+          "scene_threshold": 0.3,
+          "chunk_minutes": 12
+        }
+      }
+    },
+    "theory": {
+      "sampling": {
+        "sample": 16,
+        "frames": 8,
+        "ocr": false
+      },
+      "engines": {
+        "vid2md": {
+          "interval": 20,
+          "scene_threshold": 13,
+          "no_ocr": true
+        },
+        "video2course": {
+          "max_frames": 20,
+          "scene_threshold": 0.48,
+          "chunk_minutes": 18
+        }
+      }
+    },
+    "case": {
+      "sampling": {
+        "sample": 8,
+        "frames": 12,
+        "ocr": true
+      },
+      "engines": {
+        "vid2md": {
+          "interval": 10,
+          "scene_threshold": 9,
+          "no_ocr": false
+        },
+        "video2course": {
+          "max_frames": 36,
+          "scene_threshold": 0.36,
+          "chunk_minutes": 14
+        }
+      }
+    },
+    "auto": {
+      "sampling": {
+        "sample": 8,
+        "frames": 12,
+        "ocr": false
+      },
+      "engines": {}
+    }
+  }
+}

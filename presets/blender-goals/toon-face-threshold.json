@@ -1,0 +1,13 @@
+{
+  "schema": "casebook-blender-goal/v1",
+  "id": "toon-face-threshold",
+  "goal": "将明暗边界控制封装成可跨工程复用的节点组：皮肤连续移动，眼白整块切换，不依赖实际灯光。",
+  "scope": "Blender 5.3 / Cycles CPU；不验证 EEVEE 透明叠层，也不生成 SDF 贴图。",
+  "checks": [
+    {"id":"append_asset","min":1,"max":1,"revise":"修复节点组资产标记、接口或外部依赖；从新工程重新导入。"},
+    {"id":"face_edge_min_step_px","min":18,"revise":"检查灰度 Mask 接线与控制值是否真的移动皮肤边界。"},
+    {"id":"eye_before_switch_delta","max":4,"revise":"眼白输入固定灰度，而不是沿用皮肤的渐变。"},
+    {"id":"eye_after_switch_delta","min":45,"revise":"确认眼白固定灰度位于前后控制值之间，且使用同一阈值。"},
+    {"id":"rotated_light_pixel_delta","max":0,"revise":"排查任何意外的受光节点；保持阈值由显式输入控制。"}
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "schema": "casebook-presets/v1",
+  "blocks": {
+    "route": {
+      "label": "操作路径",
+      "icon": "M3 6h12m-4-4 4 4-4 4M3 14h10",
+      "tone": "blue",
+      "shape": "sequence"
+    },
+    "steps": {
+      "label": "动手步骤",
+      "icon": "M2 4h3m3 0h10M2 10h3m3 0h10M2 16h3m3 0h10",
+      "tone": "blue",
+      "shape": "sequence"
+    },
+    "check": {
+      "label": "验收标准",
+      "icon": "m3 10 4 4 9-9",
+      "tone": "green",
+      "shape": "body"
+    },
+    "warning": {
+      "label": "易错提醒",
+      "icon": "M10 2 19 18H1L10 2Zm0 6v4m0 3v.3",
+      "tone": "amber",
+      "shape": "body"
+    },
+    "concept": {
+      "label": "核心概念",
+      "icon": "M10 2v16M2 10h16M4 4l12 12M16 4 4 16",
+      "tone": "violet",
+      "shape": "body"
+    },
+    "relation": {
+      "label": "关系图",
+      "icon": "M3 10h14m-5-5 5 5-5 5",
+      "tone": "violet",
+      "shape": "sequence"
+    },
+    "example": {
+      "label": "例子",
+      "icon": "M3 3h14v14H3zm3 4h8m-8 4h5",
+      "tone": "blue",
+      "shape": "body"
+    },
+    "comparison": {
+      "label": "方案对照",
+      "icon": "M10 3v14M2 6h5M2 11h5m6-5h5m-5 5h5",
+      "tone": "violet",
+      "shape": "choices"
+    },
+    "decision": {
+      "label": "为什么选它",
+      "icon": "M4 5h12m-6 0v12m-4-4 4 4 4-4",
+      "tone": "green",
+      "shape": "body"
+    },
+    "tradeoff": {
+      "label": "适用边界",
+      "icon": "M3 5h14M10 5v12M5 17h10M4 5 1 12h6L4 5Zm12 0-3 7h6l-3-7Z",
+      "tone": "amber",
+      "shape": "body"
+    }
+  },
+  "presets": {
+    "practical": {
+      "label": "软件实操",
+      "guide": "画面里反复出现软件界面、参数面板、命令行或代码，目标是让人照着做出来。",
+      "sections": [
+        "操作步骤",
+        "容易踩的坑",
+        "动手练习"
+      ],
+      "blocks": [
+        "route",
+        "steps",
+        "check",
+        "warning"
+      ],
+      "editorial": {
+        "tag": "WORKSHOP NOTES",
+        "focus": "结果对照",
+        "body": "按图复做",
+        "ink": "#403470",
+        "accent": "#c2b3f6"
+      },
+      "sampling_ref": "practical",
+      "prompt_refs": [
+        "practical"
+      ]
+    },
+    "theory": {
+      "label": "理论课",
+      "guide": "以概念、定义、推导和公式为主，画面多为板书、幻灯片或示意图。",
+      "sections": [
+        "概念与推导",
+        "成立的前提",
+        "检验理解"
+      ],
+      "blocks": [
+        "concept",
+        "relation",
+        "example",
+        "warning"
+      ],
+      "editorial": {
+        "tag": "CONCEPT ATLAS",
+        "focus": "概念图解",
+        "body": "推导与验证",
+        "ink": "#153e47",
+        "accent": "#9de3ce"
+      },
+      "sampling_ref": "theory",
+      "prompt_refs": [
+        "theory"
+      ]
+    },
+    "case": {
+      "label": "案例拆解",
+      "guide": "讲一个具体项目的目标、原方案、改动和结果，有明确的前后对照。",
+      "sections": [
+        "关键决策",
+        "适用与取舍",
+        "迁移练习"
+      ],
+      "blocks": [
+        "comparison",
+        "decision",
+        "tradeoff",
+        "warning"
+      ],
+      "editorial": {
+        "tag": "CASE STUDY",
+        "focus": "案例对照",
+        "body": "决策与结果",
+        "ink": "#674026",
+        "accent": "#f5cc9e"
+      },
+      "sampling_ref": "case",
+      "prompt_refs": [
+        "case"
+      ]
+    },
+    "auto": {
+      "label": "自动判定",
+      "decide": true,
+      "guide": "取证时不预设内容风格。由 Agent 读证据后从 presets 里选定一个内容风格，再写提纲和正文。",
+      "sampling_ref": "auto"
+    }
+  }
+}

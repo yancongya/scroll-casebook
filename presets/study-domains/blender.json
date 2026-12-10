@@ -1,0 +1,63 @@
+{
+  "schema": "casebook-study-domain/v1",
+  "presets": {
+    "blender": {
+      "label": "Blender 复做笔记",
+      "guide": "需要在 Blender 中复做或验证可观察结果的建模、节点、动画或渲染课。仅用 Blender 举例的纯理论课，可优先选理论。",
+      "sections": [
+        "场景与操作步骤",
+        "节点、参数与易错点",
+        "结果对照与复做验收"
+      ],
+      "blocks": [
+        "route",
+        "steps",
+        "comparison",
+        "check",
+        "warning"
+      ],
+      "editorial": {
+        "tag": "BLENDER LAB",
+        "focus": "原片与复做对照",
+        "body": "照着做，再验证",
+        "ink": "#74401e",
+        "accent": "#f7bf83"
+      },
+      "sampling_ref": "blender",
+      "prompt_refs": [
+        "blender",
+        "source-first"
+      ]
+    }
+  },
+  "sampling": {
+    "blender": {
+      "sampling": {
+        "sample": 3,
+        "frames": 18,
+        "ocr": true
+      },
+      "engines": {
+        "vid2md": {
+          "interval": 4,
+          "scene_threshold": 8,
+          "no_ocr": false
+        },
+        "video2course": {
+          "max_frames": 60,
+          "scene_threshold": 0.28,
+          "chunk_minutes": 10
+        }
+      }
+    }
+  },
+  "prompts": {
+    "blender": {
+      "evidence": "按画面时间对齐操作前后、节点端口或修改器面板、渲染对照。优先读清坐标轴、模式、单位、连接方向与参数值。版本、渲染器和插件只在原片能核实时记录。",
+      "brief": "先区分建模、节点材质、动画和渲染，只列本课涉及的步骤。记录 Blender 版本、渲染器、先修工程、初始状态和结果；未知项标未说明。替代模型和测试参数与原片分开。复刻先写 Goal、逐阶段验收；任何检查失败就记录原因、修订候选后重测。优先交付在新工程中 Append 并实测过的 Asset 节点组或组件库，以及目标与验收 JSON；取证只作临时文件。",
+      "outline": "用一个具体效果、失败现象或前后对照提出复做目标。由实际依赖决定章节顺序；边界、输入和检验结果单独保存，不把流程名词当标题。",
+      "draft": "从关键画面讲起，再说明是哪项设置让它变成这样。按需记录对象/编辑模式、节点的端口和值、约束顺序、帧与通道，或渲染引擎、色彩管理与开关，原片没确认的留空。Goal、实测、未测与替代方案另列，不把未运行写成已复刻。",
+      "review": "逐项核对版本差异、参数来源、证据编号和时间戳。原片做法、替代工程、已实测结果、待核验分别标注；没有实际 .blend 和测量结果时不宣称通过。"
+    }
+  }
+}
