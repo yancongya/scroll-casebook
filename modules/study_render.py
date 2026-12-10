@@ -145,12 +145,9 @@ for(const a of document.querySelectorAll('article a,.compare a'))a.addEventListe
         editorial_image(model,dst,notes,hero,art_path,display_time)
 
 def raster(model,dst,notes,mode):
-    from PIL import Image,ImageDraw,ImageFont,ImageOps
+    from PIL import Image,ImageDraw,ImageOps
+    from .study_font import font
     w=1100
-    def font(size,bold=False):
-        p=Path("/usr/share/fonts/opentype/noto")/("NotoSansCJK-"+("Bold" if bold else "Regular")+".ttc")
-        if not p.is_file():p=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-        return ImageFont.truetype(str(p),size,index=2 if p.suffix==".ttc" else 0)
     regular=font(25); big=font(48,True); medium=font(32,True); small=font(21)
     frames=[(i,e) for i,item in enumerate(model["items"],1) for e in item["evidence"] if e["type"] in {"frame","figure"}][:12]
     def lines(s,f,width,count):

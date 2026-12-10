@@ -132,6 +132,7 @@ def timestamp(s):
 def safe_asset(root,unit,name):
     key=art_path(unit,name)
     if not key:return ""
+    root=Path(root).resolve()
     path=root/key
     return key if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root) else ""
 

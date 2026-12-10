@@ -1,3 +1,4 @@
+import os
 import tempfile
 from pathlib import Path
 import unittest
@@ -23,6 +24,7 @@ class ClassroomTests(unittest.TestCase):
         self.assertFalse(r["export_verified"])
         self.assertEqual(10,r["total_episodes"])
         with self.assertRaises(ValueError):verify_course(get,{"courses":[]},7)
+    @unittest.skipIf(os.name == "nt", "Windows chmod does not expose POSIX group/other permission bits")
     def test_refuses_insecure_or_malformed_sessions(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); p=root/".config/bilibili-cli/auth.json";p.parent.mkdir(parents=True)

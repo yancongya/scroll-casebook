@@ -27,9 +27,14 @@ def local_cmd(name,args,timeout=120,cwd=None,env=None):
     return result.stdout
 
 def required(binary):
-    if not binary or not shutil.which(str(binary)):
+    found=shutil.which(str(binary)) if binary else None
+    if not found:
+        # Windows does not resolve extensionless executable scripts via PATHEXT.
+        candidate=Path(binary) if binary else None
+        if candidate and candidate.is_file():
+            return str(candidate.resolve())
         raise ValueError(f"CLI unavailable: {binary or 'not configured'}")
-    return str(Path(shutil.which(str(binary))).resolve())
+    return str(Path(found).resolve())
 
 def read_json(file,max_bytes=2_000_000):
     if Path(file).stat().st_size>max_bytes:raise ValueError("JSON input too large")

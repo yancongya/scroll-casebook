@@ -1,6 +1,7 @@
 """Resumable handoff for a caller-supplied AI CLI or the Dot agent."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -20,18 +21,27 @@ CHOICE={"preset":"从 brief.preset_candidates 里选一个","reason":"一句话�
 def write(path,data):
     with tempfile.NamedTemporaryFile(dir=path.parent,mode="w",encoding="utf8",delete=False) as f:
         stage=Path(f.name)
-        try:
-            json.dump(data,f,ensure_ascii=False,indent=2)
-            f.flush()
-            stage.replace(path)
-        finally:
-            stage.unlink(missing_ok=True)
+        json.dump(data,f,ensure_ascii=False,indent=2)
+        f.flush()
+    # Windows cannot replace an open file; close the staging handle first.
+    try:
+        stage.replace(path)
+    finally:
+        stage.unlink(missing_ok=True)
 
 
 def call(binary,stage,payload):
+    command=[binary,stage]
+    if os.name=="nt":
+        script=Path(binary)
+        if script.is_file():
+            with script.open("rb") as fh:
+                first=fh.readline().strip()
+            if first.startswith(b"#!"):
+                command=[first[2:].decode("utf8","replace").strip(),str(script),stage]
     with tempfile.TemporaryFile() as out:
         try:
-            proc=subprocess.run([binary,stage],input=json.dumps(payload,ensure_ascii=False).encode(),
+            proc=subprocess.run(command,input=json.dumps(payload,ensure_ascii=False).encode(),
                                 stdout=out,stderr=subprocess.DEVNULL,timeout=300,check=False)
         except subprocess.TimeoutExpired:
             raise ValueError(f"AI provider timed out at {stage}; rerun to resume") from None

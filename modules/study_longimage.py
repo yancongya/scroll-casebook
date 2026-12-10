@@ -1,9 +1,10 @@
 """Mobile-first long image: the whole lesson as one tall page, not a stretched screenshot."""
 import re
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from .study import mark
 from .study_blocks import catalog
+from .study_font import font
 from .study_render import art_path
 from .study_visuals import badge
 
@@ -13,15 +14,9 @@ TEXT=W-MARGIN*2
 PAPER="#fcfbf8";INK="#282521";MUTED="#68635c";RULE="#dfd9cf";STRONG="#20201c"
 BODY="#3e3a35";ACCENT="#39547c";BAND="#21365c";SOFT="#f1ede3"
 TONE={"blue":"#39547c","green":"#5f7346","amber":"#a8752f","violet":"#6146c4"}
-REG=Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
 MARK=re.compile(r"\[\[([^\[\]\r\n]{1,55})\]\]")
 CLOSERS="，。；：！？、》）」』%"
 LABELS=(("pitfall","容易踩的坑"),("check","核对标准"),("exercise","动手练习"))
-
-
-def font(size,bold=False):
-    p=REG.with_name("NotoSansCJK-Bold.ttc") if bold else REG
-    return ImageFont.truetype(str(p),size,index=2) if p.exists() else ImageFont.truetype("DejaVuSans.ttf",size)
 
 
 def segments(s):

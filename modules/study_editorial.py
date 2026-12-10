@@ -1,19 +1,13 @@
 """Editorial pages driven by actual cited evidence, independently of the daily renderer."""
-from pathlib import Path
+from .study_font import font
 from .study_presets import editorial_theme
 
 
 def editorial_image(model, dst, notes, hero, art_path, display_time):
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    from PIL import Image, ImageDraw, ImageOps
     by_id = {e["id"]:(i,e) for i,item in enumerate(model["items"],1) for e in item["evidence"]}
     tag, focus, body, ink, accent = editorial_theme(model["preset"])
     paper,white = "#f4f1ed","#fffefa"
-    bold=Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")
-    reg=bold.with_name("NotoSansCJK-Regular.ttc")
-    def font(size, heavy=False):
-        if reg.is_file():
-            return ImageFont.truetype(str(bold if heavy else reg),size,index=2)
-        return ImageFont.truetype("DejaVuSans.ttf",size)
     def wrap(s,f,width,maxlines):
         out=[]; row=""
         for c in " ".join(s.split()):

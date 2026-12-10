@@ -1,18 +1,13 @@
 """Designed export, not a rasterized chapter list or a duplicate of the WebUI."""
 import math
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from .study import mark, safe_text
 from .study_blocks import plain
+from .study_font import font
 from .study_render import art_path
 
 LAV="#ded5ff"; VIOLET="#6146c4"; INK="#18172a"; PAPER="#f5f3fc"; MUTED="#514d65"; LIME="#d6ef85"; LINE="#d9d1e9"
-REG=Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
-
-
-def font(size,b=False):
-    p=REG.with_name("NotoSansCJK-Bold.ttc") if b else REG
-    return ImageFont.truetype(str(p),size,index=2) if p.exists() else ImageFont.truetype("DejaVuSans.ttf",size)
 
 
 def short_lines(s,f,w,cap):

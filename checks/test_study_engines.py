@@ -1,6 +1,7 @@
 import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import tempfile
 from pathlib import Path
 import threading
@@ -41,6 +42,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(brief["units"][0]["total_text_cues"],130)
         self.assertEqual(brief["units"][0]["brief_cues"],60)
 
+    @unittest.skipIf(os.name == "nt", "Windows without developer mode cannot create symlinks")
     def test_outside_media_refused(self):
         src=self.bundle/"item-01/video.mp4"
         src.unlink()

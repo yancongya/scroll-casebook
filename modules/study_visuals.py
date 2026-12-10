@@ -60,10 +60,12 @@ def stage_draft_visuals(draft, source, work):
             if not dest.is_file() or dest.read_bytes()!=payload:
                 with tempfile.NamedTemporaryFile(dir=root,delete=False) as f:
                     staging=Path(f.name)
-                    try:
-                        f.write(payload);f.flush();staging.replace(dest)
-                    finally:
-                        staging.unlink(missing_ok=True)
+                    f.write(payload);f.flush()
+                # Close the handle before replace so Windows can move the file.
+                try:
+                    staging.replace(dest)
+                finally:
+                    staging.unlink(missing_ok=True)
             v["file"]=name
         c["visuals"]=rows
 
