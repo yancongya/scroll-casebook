@@ -89,7 +89,8 @@ class PeriodStories(unittest.TestCase):
         from export_report_bundle import normalized, md
         from draw_repo_footer import QR_MATRIX, REPO_URL
         p=normalized(self.models["年"])
-        self.assertEqual([23,90,45],[x["minutes"] for x in p["duration"]["equivalents"]])
+        self.assertIsNone(p["progress_delta"]["positive_seconds"])
+        self.assertNotIn("equivalents",p["duration"])
         self.assertEqual(365,len(p["by_date"]))
         self.assertEqual(p["summary"]["records"],sum(v["records"] or 0 for v in p["by_date"]))
         self.assertIsNone(p["duration"]["actual_watch_seconds"])

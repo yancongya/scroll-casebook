@@ -17,6 +17,10 @@ FORMATS=("png","html","md","json")
 DEFAULT={"schema":"bili-cron/v1","paused":False,"timezone":"Asia/Shanghai","wake_hint":"08:30",
          "periods":["日"],"deliver":["png"],"channel":"chatgpt-private"}
 ID=re.compile(r"(?:daily|weekly|monthly|quarterly|yearly)-\d{4}-\d{2}-\d{2}\Z")
+# Independent supplemental-read budgets (seconds); there is also the history stage.
+# Keep these bounded so a single slow source cannot hold delivery indefinitely.
+SOURCE_REQUEST=18
+SOURCE_BUDGET={"profile":45,"following":120,"favorites":150,"queue":130}
 
 def atomic(path,value):
     path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -81,9 +85,9 @@ def collect(query,day,pause=time.sleep,max_pages=14):
                     "author":str(row.get("author") or "")[:65]}
             data_row={"bvid":ident,"viewed_at":k[1]}
             if isinstance(row.get("site_tag"),str):data_row["site_tag"]=row["site_tag"][:80]
-            for f in ("site_progress","site_duration"):
+            for f in ("site_progress","site_duration","site_cid"):
                 if type(row.get(f)) is int:data_row[f]=row[f]
-            meta[k]=data_row
+            meta[(k,data_row.get("site_cid"))]=data_row
         cursor=data.get("cursor") or {}
         a,b,c=(cursor.get(k) for k in ("max","view_at","business"))
         if plausible and (earlier or not rows and a==0 and b==0):
@@ -92,7 +96,71 @@ def collect(query,day,pause=time.sleep,max_pages=14):
             break
         seen.add((a,b,c));args=["--cursor-max",str(a),"--cursor-view-at",str(b),"--cursor-business",c]
         pause(.65)
-    return {"schema":"bili-cron-day/v1","date":str(day),"complete":complete,"items":list(out.values()),"meta":list(meta.values()),"pages":pages}
+    return {"schema":"bili-cron-day/v1","date":str(day),"complete":complete,"items":list(out.values()),"meta":list(meta.values()),"pages":pages,
+            "captured_at":dt.datetime.now(TZ).isoformat()}
+
+def bounded_query(reader,budget,per_request):
+    deadline=time.monotonic()+budget
+    def query(args):
+        remaining=deadline-time.monotonic()
+        if remaining<0.5:raise Stop("source budget exhausted")
+        return reader.query(args,timeout=min(per_request,remaining))
+    return query
+
+def recent_followers(state,subject,day,now):
+    if not subject:return None
+    # Never carry a count across accounts or silently give it today's timestamp.
+    for offset in range(8):
+        path=state/"daily-context"/(str(day-dt.timedelta(days=offset))+".json")
+        saved=read(path) if path.is_file() else {}
+        profile=saved.get("account_profile") or {}
+        when=ts(profile.get("followers_as_of") or profile.get("as_of"))
+        if (saved.get("profile_subject")==subject and type(profile.get("followers")) is int
+                and when and dt.timedelta(0)<=now-when<=dt.timedelta(days=7)):
+            return profile["followers"],when.isoformat()
+    return None
+
+def collect_daily_context(state,query,day,now,feed_query=None):
+    from bili_read_checkin import following
+    from bili_account_card import read_current
+    path=state/"daily-context"/(str(day)+".json")
+    existing=read(path) if path.is_file() else {}
+    def feed(*args):
+        try:return (feed_query or query)(list(args))
+        except Stop:return None
+    dynamic=following(feed,now,day=day)
+    prior=existing.get("daily_following") or {}
+    if dynamic.get("state")=="sample":
+        joined={p["bvid"]:p for p in prior.get("items",[]) if isinstance(p,dict) and "bvid" in p}
+        joined.update((p["bvid"],p) for p in dynamic["items"])
+        dynamic["items"]=list(joined.values())
+        dynamic["crossed_start"]=bool(prior.get("crossed_start") or dynamic["crossed_start"])
+    else: dynamic=prior or dynamic
+    atomic(path,{**existing,"daily_following":dynamic})
+    from bili_profile_assets import fetch_total,save_avatar
+    subject=[]
+    try:profile=read_current(query,now.isoformat(),Stop,fetch_total=fetch_total,
+                             save_avatar=lambda url:save_avatar(url,path.with_suffix(".avatar.png")),identify=subject.append)
+    except Stop:profile={}
+    old=existing.get("account_profile") or {}
+    uid=subject[0] if subject else None
+    if not uid and not profile.get("as_of") and old:
+        uid=existing.get("profile_subject")
+        profile=old
+    if profile.get("followers") is None and (recent:=recent_followers(state,uid,day,now)):
+        profile.update(followers=recent[0],followers_as_of=recent[1])
+    atomic(path,{"daily_following":dynamic,"account_profile":profile,"profile_subject":uid})
+
+def profile_context(state,start,end):
+    base=state/"daily-context"
+    for offset in range((end-start).days-1,-1,-1):
+        f=base/(str(start+dt.timedelta(days=offset))+".json")
+        if not f.is_file():continue
+        account=read(f).get("account_profile") or {}
+        avatar=f.with_suffix(".avatar.png")
+        if account.get("as_of") and (avatar.is_file() or any(account.get(k) is not None for k in ("bio","followers","published_videos"))):
+            return account,avatar
+    return {},None
 
 def aggregate(state,period,day,now):
     start,end=natural_window(period,str(day))
@@ -107,12 +175,94 @@ def aggregate(state,period,day,now):
     dates=sorted(t for t,z in shards.items() if z["complete"])
     v={"schema":SNAP,"source":"bilibili","as_of":now.astimezone(TZ).isoformat(),"coverage":"过去周期可读历史记录；不等于播放事件",
        "items":[r for p in shards.values() for r in p["items"]],"meta":[r for p in shards.values() for r in p["meta"]]}
+    from bili_progress_delta import summarize
+    v["progress_delta"]=summarize(state,shards,start,end,now,read)
+    v["sources"]={"view_history":{"state":"sample","paging_crossed_start":bool(dates)}}
+    account,avatar=profile_context(state,start,end)
+    if account:v["account_profile"]=account
+    missing=[k for k in ("bio","followers","published_videos") if account.get(k) is None]
+    v["sources"]["profile"]={"state":"unavailable" if not account else ("partial" if missing or not (avatar and avatar.is_file()) else "sample"),
+        "missing_fields":missing,"observed_at":account.get("as_of"),"followers_observed_at":account.get("followers_as_of") or (account.get("as_of") if account.get("followers") is not None else None),"avatar_available":bool(avatar and avatar.is_file())}
     if period=="日":
-        v["sources"]={"view_history":{"state":"sample","paging_crossed_start":bool(dates)}}
+        context=state/"daily-context"/(str(day)+".json")
+        feed=(read(context).get("daily_following") or {}) if context.is_file() else {}
+        if feed:v["daily_following"]=feed
+        v["sources"]["following"]={"state":feed.get("state","unavailable"),
+            "scope_date":str(day),"observed_at":feed.get("observed_at"),"covered_start":bool(feed.get("crossed_start"))}
     if dates and len(dates)==(dates[-1]-dates[0]).days+1:
         v["verified_history_interval"]={"start":midnight(dates[0]).isoformat(),
             "end_exclusive":midnight(dates[-1]+dt.timedelta(days=1)).isoformat()}
+    ops=state/"activity-history"
+    favorites=[]; snapshots={}
+    day1=start-dt.timedelta(days=1)
+    observed=[]
+    for i in range((end-day1).days):
+        on=day1+dt.timedelta(days=i)
+        f=ops/(str(on)+".json")
+        if not f.is_file():continue
+        point=read(f)
+        if on>=start and isinstance(point.get("favorites"),dict):favorites.append(point["favorites"])
+        if on>=start:observed.append(point)
+        if isinstance(point.get("queue"),dict):snapshots[on]=point["queue"]
+    v["favorite_activity"]=favorites
+    before=snapshots.get(day1); after=snapshots.get(end-dt.timedelta(days=1))
+    if before is None and (seed:=ops/"initial-queue.json").is_file():
+        early=read(seed); mark=ts(early.get("at"))
+        if mark and midnight(start)-dt.timedelta(hours=6)<=mark<midnight(start):
+            before=early
+    from bili_activity_diff import snapshot
+    ta,tb=(ts((v or {}).get("at")) for v in (before,after))
+    def near(mark,edge):
+        return midnight(edge)-dt.timedelta(hours=6)<=mark<=midnight(edge)+dt.timedelta(hours=12)
+    queue_pair=(ta and tb and ta<tb and near(ta,start) and near(tb,end) and before["scope"]==after["scope"]
+                and snapshot(before) is not None and snapshot(after) is not None)
+    if queue_pair:v["activity_compares"]={"queue":[before,after]}
+    v.setdefault("sources",{})["activity"]={"state":("sample" if any(f.get("state") in {"sample","verified"} for f in favorites) or after else "unavailable"),
+        "favorites":favorites[-1].get("state","unavailable") if favorites else "unavailable",
+        "queue":("comparable" if queue_pair else "snapshot" if after else "unavailable"),
+        "days_collected":len(observed)}
     return v
+
+def collect_activity(state,reader,day,now):
+    from bili_activity_collect import capture
+    path=state/"activity-history"/(str(day)+".json")
+    old=read(path) if path.is_file() else {}
+    from bili_activity_diff import snapshot
+    have_favorites=(old.get("favorites") or {}).get("state")=="verified"
+    have_queue=snapshot(old.get("queue")) is not None
+    if have_favorites and have_queue:return
+    def budget(seconds):
+        deadline=time.monotonic()+seconds
+        def query(args):
+            remaining=deadline-time.monotonic()
+            if remaining<0.5:return None
+            return reader.query(args,timeout=min(SOURCE_REQUEST,remaining))
+        return query
+    # Persist each finished phase before starting the next one. A restarted job
+    # must not lose a verified favorites sweep if watch-later was interrupted.
+    current={**old}
+    errors=dict(old.get("source_errors") or {})
+    blocked=False
+    if not have_favorites:
+        part=capture(budget(SOURCE_BUDGET["favorites"]),midnight(day),midnight(day+dt.timedelta(days=1)),now,
+                     skip_queue=True)
+        fresh=part["favorites"]
+        old_f=old.get("favorites") or {}
+        if old_f.get("state")=="sample" and old_f.get("from")==fresh.get("from") and old_f.get("to")==fresh.get("to"):
+            items={v["id"]:v for group in (old_f,fresh) for v in group.get("items",[]) if "id" in v}
+            fresh["items"]=list(items.values())
+            if fresh.get("state")=="unavailable":fresh["state"]="sample"
+        errors.pop("favorites",None);errors.update(part["source_errors"])
+        blocked=part["access_blocked"]
+        current.update(favorites=fresh,source_errors=errors.copy(),access_blocked=blocked)
+        atomic(path,current)
+    if not have_queue and not blocked:
+        part=capture(budget(SOURCE_BUDGET["queue"]),midnight(day),midnight(day+dt.timedelta(days=1)),now,
+                     skip_favorites=True)
+        errors.pop("queue",None);errors.update(part["source_errors"])
+        current.update(queue=part["queue"],queue_scan=part["queue_scan"],source_errors=errors,
+                       access_blocked=part["access_blocked"])
+        atomic(path,current)
 
 def receipt_path(state,ident):
     if not ID.fullmatch(ident):raise ValueError("invalid job id")
@@ -139,9 +289,30 @@ def close(state,ident,action):
     elif action=="release":p.unlink()
     else:raise ValueError("unknown receipt action")
 
-def render_private(model,dest,assets):
+def refresh_bundle(model,dest,assets,profile_avatar,state,job):
+    from export_report_bundle import PIPELINE_VERSION,source_fingerprint
+    if receipt_path(state,job).exists():raise Stop("report already claimed or accepted")
+    if not dest.exists():
+        render_private(model,dest,assets,profile_avatar)
+        return
+    try:
+        current=read(dest/"report.json")
+    except (ValueError,OSError):
+        current={}
+    if (current.get("pipeline_version")==PIPELINE_VERSION
+            and current.get("source_fingerprint")==source_fingerprint(model)):return
+    # Rebuild stale, unsent output only; never touch a claimed or accepted report.
+    with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
+        staged=Path(temp)/"report"
+        render_private(model,staged,assets,profile_avatar)
+        if receipt_path(state,job).exists():raise Stop("report was claimed during upgrade")
+        for name in ("report.png","report.html","report.md","report.json"):
+            (staged/name).replace(dest/name)
+
+def render_private(model,dest,assets,profile_avatar=None):
     from export_report_bundle import write_bundle
     cover=assets/"bili-ticket-cover.png";avatar=assets/"bili-ticket-avatar.png";nick=assets/"bili-ticket-avatar-name.txt"
+    if profile_avatar and profile_avatar.is_file():avatar=profile_avatar
     write_bundle(model,dest,cover if cover.is_file() else None,avatar if avatar.is_file() else None,
                  nick.read_text(encoding="utf8")[:32].strip() if nick.is_file() else None)
 
@@ -152,7 +323,8 @@ def save_editorial(state,job,model):
     facts={"date":model["start"],"coverage":model["coverage"],"count":ev.get("count",0),
            "tags":ev.get("tags",[])[:5],"keywords":ev.get("keyword_details",[])[:4],
            "rhythm":model["charts"]["timeline"],"scenes":focus.get("spotlight",[]),
-           "candidates":focus.get("review_candidates",[])[:14],"series":focus.get("series",[])}
+           "candidates":focus.get("review_candidates",[])[:14],"series":focus.get("series",[]),
+           "following":(model.get("daily_checkin") or {}).get("following",{})}
     atomic(home/"facts.json",facts)
     return str(home/"facts.json")
 
@@ -171,7 +343,7 @@ def polish(state,job,draft,assets):
     if not dest.is_dir():raise ValueError("run the period job first")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         output=Path(tmp)/"polished"
-        render_private(model,output,assets)
+        render_private(model,output,assets,state/"daily-context"/(model["start"]+".avatar.png"))
         if receipt_path(state,job).exists():raise ValueError("job was claimed while rendering")
         for p in output.iterdir():p.replace(dest/p.name)
     return {"polished":True,"job":job}
@@ -183,9 +355,18 @@ def make_reports(jobs,state,current,config,assets):
         dest=state/"reports"/job["id"]
         s=aggregate(state,job["period"],on,current)
         m=emit_report(s,load_profile(),job["period"],job["on"])
-        if not dest.exists():render_private(m,dest,assets)
+        if job["period"]=="日":
+            from bili_report_voice import compare_day
+            prior=state/"history"/(str(on-dt.timedelta(days=1))+".json")
+            if prior.is_file():
+                m["day_comparison"]=compare_day(m,read(prior))
+        if m.get("start")!=str(natural_window(job["period"],job["on"])[0]) or m.get("period")!=job["period"]:
+            raise Stop("report window does not match requested cycle")
+        _,avatar=profile_context(state,*natural_window(job["period"],job["on"]))
+        refresh_bundle(m,dest,assets,avatar,state,job["id"])
         result={"id":job["id"],"period":job["period"],"on":job["on"],"records":m["agent_evidence"]["count"],
-                "full_history_verified":m["charts"]["full_window_verified"],
+                "full_history_verified":m["charts"]["full_window_verified"],"source_status":m["source_status"],
+                "progress_coverage":{k:m["progress_delta"][k] for k in ("state","days_compared","comparable_parts")},
                 "files":[str(dest/("report."+f)) for f in config["deliver"]]}
         if job["period"]=="日" and m["agent_evidence"]["count"]:
             result["editorial_facts"]=save_editorial(state,job["id"],m)
@@ -196,7 +377,7 @@ def make_reports(jobs,state,current,config,assets):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--state",required=True,type=Path)
-    p.add_argument("--binary",type=Path);p.add_argument("--auth-home",type=Path)
+    p.add_argument("--binary",type=Path);p.add_argument("--auth-home",type=Path);p.add_argument("--activity-binary",type=Path)
     sub=p.add_subparsers(dest="cmd",required=True)
     s=sub.add_parser("set")
     s.add_argument("--periods",nargs="+",choices=PERIODS)
@@ -241,9 +422,23 @@ def main():
             if a.only=="日" and not config["paused"]:
                 item=state/"history"/(str(day)+".json")
                 if not item.is_file() or not read(item).get("complete"):
-                    evidence=collect(b.query,day)
+                    cid_bin=b.bin.with_name("bili-history-cid")
+                    reader=Bili(state,cid_bin,b.home).query if cid_bin.is_file() else b.query
+                    evidence=collect(reader,day)
                     if evidence["items"] or evidence["complete"] or not item.exists():
                         atomic(item,evidence)
+            if b and any(j["period"]=="日" and j["on"]==str(day) for j in jobs):
+                feed_bin=b.bin.with_name("bili-feed-read")
+                feeder=Bili(state,feed_bin,b.home) if feed_bin.is_file() else b
+                feed_query=bounded_query(feeder,SOURCE_BUDGET["following"],SOURCE_REQUEST)
+                profile_query=None
+                def profile(args):
+                    nonlocal profile_query
+                    if profile_query is None:profile_query=bounded_query(b,SOURCE_BUDGET["profile"],SOURCE_REQUEST)
+                    return profile_query(args)
+                collect_daily_context(state,profile,day,now,feed_query)
+                if a.activity_binary:
+                    collect_activity(state,Bili(state,a.activity_binary.resolve(),a.auth_home.resolve()),day,now)
             result=make_reports(jobs,state,now,config,Path(__file__).resolve().parents[1]/"assets") if jobs else []
     print(json.dumps(result,ensure_ascii=False))
 

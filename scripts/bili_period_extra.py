@@ -1,3 +1,4 @@
+from bili_activity_diff import activity
 """Extra period lenses. No network calls or time-spent inference."""
 from collections import Counter, defaultdict
 from datetime import date, datetime, time, timedelta
@@ -97,4 +98,5 @@ def build_extra(period,start,end,asof,rows,times,meta,raw):
             "top_progress":top,"progress_seconds":sum(prog.values()),"progress_count":len(prog),
             "runtime":sum(durations.values()),"duration_count":len(durations),
             "categories":sorted(Counter(tags.values()).items(),key=lambda kv:(-kv[1],kv[0]))[:6],
-            "category_total":len(tags),"lists":lists(raw,edge(start),min(edge(end),asof))}
+            "category_total":len(tags),"lists":lists(raw,edge(start),min(edge(end),asof)),
+            "activity_changes":activity(raw,edge(start),min(edge(end),asof))}
