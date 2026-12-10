@@ -1,7 +1,7 @@
 """Editorial daily layout: illustrated cover above, varied data panels below."""
 from datetime import datetime
 from bili_daily_charts import run_segments, category_slices
-from draw_panel_illustrations import paste
+from draw_panel_illustrations import paste, scene
 
 NAVY="#243455"; BLUE="#284FD0"; PINK="#BA4279"; PURPLE="#6852B9"
 MINT="#137565"; MUTED="#546482"; PAPER="#FFFAEE"; BG="#E8F0FF"
@@ -224,42 +224,65 @@ def story_body(model,y,d,T,rr,line,wrap,fit,multi,region=None,raster=None,Ink=No
         T(94,zz+9,f"本次 {progress.get('available',0)} 条有数值位点；片长和位点都不是实际观看时间。",16,MUTED)
     y+=h+40
 
-    # Donut and legend arranged as a record sleeve, not the same rectangular sheet.
+    # The desk illustration has two intentionally empty areas: a circular lens
+    # and a ticket. Put all chart ink inside those insets, never across the mascot.
     length=daily.get("lengths"); slices=category_slices(count,e.get("tags",[]),e["top_tags_labelled"])
-    h=408+(41 if length else 0)+(35 if section_notes.get("categories") else 0)
+    has_note=bool(section_notes.get("categories"))
+    art_x=94; art_y=y+113; art_width=910
+    art=scene("desk") if raster is not None else None
+    # An installation without the bundled landscape asset gets clean chart cards:
+    # the generic mascot fallback has no lens or ticket to align with.
+    illustrated=art is not None and art.width*477==art.height*1240
+    art_height=round(art_width*477/1240) if illustrated else 249
+    divider=art_y+art_height+10
+    h=divider-y+55+(37 if length else 0)+(35 if has_note else 0)
     rr(X0+5,y+7,W,h,"#C9D7F5",23);rr(X0,y,W,h,"#F4F0FF",23)
     title(91,y+24,"03","今天看了哪些分区？",PURPLE,"CATEGORY MIX")
     tape(108,y-10,94,21,"#ECE2FA","#D6C3F3")
-    sparkle(356,y+140,10,"#C3A6EB");sparkle(365,y+161,5,"#C3A6EB")
     T(93,y+79,f"{e['top_tags_labelled']} / {count} 条有平台标签。标题词另列，不代替分区。",19,MUTED)
-    rr(93,y+112,290,231,"#E8DFFF",18)
-    artwork("desk",78,y+103,944,.29,(84,y+107,1011,y+351))
-    cx=117;cy=y+121;side=210
+    if illustrated:
+        artwork("desk",art_x,art_y,art_width,1,(art_x,art_y,art_x+art_width,art_y+art_height))
+        # Anchors on live-desk.png measured from its transparent canvas.
+        cx=art_x+round(art_width*.206);cy=art_y+round(art_height*.48)
+        legend_x=art_x+round(art_width*.585);legend_right=art_x+round(art_width*.925)
+        legend_center=art_y+round(art_height*.502)
+    else:
+        rr(art_x,art_y,287,art_height,"#E8DFFF",18)
+        rr(405,art_y,599,art_height,"#FBF8FF",18)
+        cx,cy=art_x+143,art_y+art_height//2
+        legend_x,legend_right,legend_center=431,981,cy
+    r=98
+    circle=(cx-r,cy-r,cx+r,cy+r)
+    d.ellipse(circle,fill="#D2DAEF")
     if slices:
-        a=-90
+        used=0
         for v in slices:
-            delta=360*v["count"]/count
-            d.pieslice((cx,cy,cx+side,cy+side),a,a+delta,fill=v["color"])
-            a+=delta
-    else:d.ellipse((cx,cy,cx+side,cy+side),fill="#D2DAEF")
-    d.ellipse((cx+38,cy+38,cx+side-38,cy+side-38),fill="#F9F6FF")
-    T(cx+side/2,cy+59,str(count) if count else "—",46,NAVY,True,"mt")
-    T(cx+side/2,cy+114,"条历史",20,PURPLE,True,"mt")
+            a=-90+360*used/count
+            used+=v["count"]
+            d.pieslice(circle,a,-90+360*used/count,fill=v["color"])
+    inner=64
+    d.ellipse((cx-inner,cy-inner,cx+inner,cy+inner),fill="#FFF8EC" if illustrated else "#F9F6FF")
+    T(cx,cy-43,str(count) if count else "—",43,NAVY,True,"mt")
+    T(cx,cy+13,"条历史",19,PURPLE,True,"mt")
+    gap=24
     for i,v in enumerate(slices):
-        row_cy=y+148+i*31
-        rr(419,row_cy-6,14,14,v["color"],4)
-        T(448,row_cy,fit(v["label"],19,350,True),19,NAVY,True,"lm",2,"#FFFFFF")
-        T(992,row_cy,f"{v['count']} 条 / {v['count']/count:.0%}",18,MUTED,False,"rm",2,"#FFFFFF")
-    if not slices:T(419,y+149,"暂无可绘制的分区记录。",21,MUTED)
-    dots(94,y+353,1003,"#C4B5E5")
+        row_cy=legend_center+round((i-(len(slices)-1)/2)*gap)
+        rr(legend_x,row_cy-6,13,13,v["color"],4)
+        label_x=legend_x+22
+        T(label_x,row_cy,fit(v["label"],18,legend_right-label_x-113,True),18,NAVY,True,"lm")
+        T(legend_right,row_cy,f"{v['count']} 条 / {v['count']/count:.0%}",17,MUTED,False,"rm")
+    if not slices:T(legend_x,legend_center,"暂无可绘制的分区记录。",19,MUTED,False,"lm")
+    dots(94,divider,1003,"#C4B5E5")
     kw=e.get("keyword_details",[])[:5]
     words="  ·  ".join(f"{k['name']} {k['records']} 条" for k in kw) or "未命中预设词"
-    T(96,y+369,fit("标题词（非平台分区）  /  "+words,18,900,True),18,PURPLE,True)
+    T(96,divider+16,fit("标题词（非平台分区）  /  "+words,18,900,True),18,PURPLE,True)
+    next_y=divider+52
     if length:
         cap="  ·  ".join(f"{label} {n} 条" for label,n in zip(("不足3分","3–10分","10–20分","20分以上"),length["buckets"]))
-        T(96,y+407,"视频片长  /  "+cap+"  （不是实看时长）",17,MUTED)
-    if section_notes.get("categories"):
-        T(96,y+h-31,fit(section_notes["categories"],17,902),17,NAVY,True)
+        T(96,next_y,"视频片长  /  "+cap+"  （不是实看时长）",17,MUTED)
+        next_y+=37
+    if has_note:
+        T(96,next_y,fit(section_notes["categories"],17,902),17,NAVY,True)
     y+=h+40
 
     # Two-column collection of small designed video stubs, not cover thumbnails.
