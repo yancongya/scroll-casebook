@@ -143,6 +143,8 @@ python3 casebook.py report cron --state "$CRON_STATE" plan
 
 ## 插件入口
 
+一个 Skill，两条业务线；共用工具、环境和账号引用，不共用业务账本。新增能力优先归入现有插件的预设，不把预设当插件。
+
 - `python casebook.py report`：日、周、月、季、年报的统一入口；离线渲染用 `report render`，定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
 - `python casebook.py study pipeline`：开始、续跑和离线修订视频／图文笔记，MD、HTML 与长图共用同稿，不使用报告的定时投递或私有账本。
 - 账号准备、只读快照和四件套打包仍可用 `scripts/steward.py`；它是保留的兼容入口，不是第二套业务流程。
