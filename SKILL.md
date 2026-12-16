@@ -30,7 +30,7 @@ description: 接入 B 站，生成可核验的观看报告和视频／课程笔�
 - `python casebook.py report`：日、周、月、季、年报。定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
 - `python casebook.py study`：视频／图文研读、课程预设和产物导出，不使用报告的定时投递或私有账本。
 
-研读交付按[可学习、可复做基线](references/study-delivery-baseline.md)：默认提供 Markdown（MD）和 HTML，PDF 仅按需导出，另留可复用配置与验收；不把截图当完整交付。
+研读交付按[可学习、可复做基线](references/study-delivery-baseline.md)：默认提供 Markdown（MD）和 HTML，PDF 仅按需导出，另留可复用配置与验收；不把截图当完整交付。`tested-blender` 预设须核对本地 `replication/` 中的逐章 Goal、实测回执与截图，缺证据时停在 `awaiting-release-review`，不生成 `course/`。
 
 Blender 系列复刻须先逐 P 枚举需验收的方法，用 study blender-coverage 核对全部声明 Goal；漏项或失败只回报当前状态，不标为完整交付。 若要验证 Agents 能复用经验，另用新 Agent 只拿笔记、带时间戳的原片截图和 Goal 做盲测；见 [Blender 实操验收](references/blender-verification.md)。旧构建器重跑不能替代这项测试。
 已验收的 P6 护链可在平面双关节目标使用 study blender-transfer；这是独立迁移验收，不把原课程通过当成新模型通过。

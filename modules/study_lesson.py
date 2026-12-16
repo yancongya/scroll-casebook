@@ -137,7 +137,8 @@ def safe_asset(root,unit,name):
     return key if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root) else ""
 
 
-def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
+def publish(bundle,authorfile,dest,sources_dir=None,standalone=False,replication_dir=None):
+    from . import study_release as release
     bundle=bundle.resolve(strict=True);dest=dest.resolve()
     if dest.exists():raise ValueError("use a new lesson output directory")
     model=read_json(bundle/"evidence.json",32_000_000)
@@ -147,6 +148,9 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         authored["sources"]={**authored.get("sources",{}),**context}
     lesson,index=normal(model,authored)
     narrative=lesson["presentation"]=="narrative"
+    release.check_outline_coverage(lesson)
+    is_replication=release.needs_replication(lesson)
+    verified=release.accept_replication(lesson,replication_dir) if is_replication else None
     for src in lesson["sources"]:
         original=context.get(str(src["item"]),{})
         if not original:
@@ -160,6 +164,9 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                              for c in take(original.get("comments",[]),12)],
                    comments_status=original.get("comments_status","unavailable"),
                    cover=original.get("cover"))
+    from .study_source import context_links
+    for src in lesson["sources"]:
+        src["context_links"]=context_links(src["description"],src.get("comments",[]))
     discussions=[]
     for note in take(authored.get("discussion",[]),8):
         unit=note["item"]
@@ -179,6 +186,8 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent,prefix=".lesson-") as tmp:
         out=Path(tmp)/"out";out.mkdir(mode=0o700)
+        if verified:
+            lesson["replication"]=release.copy_replication(Path(replication_dir).resolve(strict=True),out,verified)
         def asset(unit,name):
             key=safe_asset(bundle,unit,name)
             if not key:return ""
@@ -237,8 +246,8 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         titlebar=(f'<div class="titlebar"><h1>{esc(lesson["title"])}</h1>'
                   + (f'<p>{"原文" if lesson["scope"]=="article" else "原片"}：{esc(author)}</p>' if author else '')+'</div>')
         tabs='<div class="studio-tabs" role="tablist" aria-label="阅读视图">'+''.join(
-            f'<button role="tab" id="tab-{k}" type="button" data-panel="{k}" aria-selected="{str(k=="study").lower()}">{label}</button>'
-            for k,label in (("study","笔记"),("overview","概要"),("source","原片与字幕"),("reference","术语与讨论")))+'</div>'
+            f'<button role="tab" id="tab-{k}" type="button" data-panel="{k}" aria-selected="{str(k=="study").lower()}">{esc(label)}</button>'
+            for k,label in release.tabs(lesson))+'</div>'
         players=[]
         page=['<section class="page-panel overview" role="tabpanel" aria-labelledby="tab-overview" data-pane="overview">'
               '<h2>'+('这篇图文讲了什么' if lesson["scope"]=="article" else '这段视频讲了什么')+'</h2>'+''.join('<p>'+html_text(p)+'</p>' for p in (lesson['summary'].split('\n\n') if narrative else [lesson['summary']]))]
@@ -251,6 +260,13 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                 notice="取材范围：部分视频区段有素材但未被正文引用，不把这份笔记当作逐段覆盖。"
                 page.append('<p class="minor">'+esc(notice)+'</p>')
                 md += [notice,""]
+        page.append('<h3>全课路线</h3><ol class="overview-route">')
+        for ch in lesson["chapters"]:
+            takeaway=re.split(r"(?<=[。！？])|\n",ch["explain"],maxsplit=1)[0]
+            takeaway=takeaway if len(takeaway)<=120 else takeaway[:117]+"…"
+            page.append(f'<li data-overview-chapter="{ch["id"]}"><a href="#{ch["id"]}" data-chapter="{ch["id"]}">'
+                        f'{esc(ch["heading"])}</a><p>{html_text(takeaway)}</p></li>')
+        page.append('</ol>')
         if lesson["prerequisites"]:
             page.append('<p><b>先备知识：</b>'+esc("；".join(lesson["prerequisites"]))+'</p>')
             md+=["**先备知识：** "+"；".join(lesson["prerequisites"]),""]
@@ -314,8 +330,15 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
                     page.append(f'<li><small>{esc(c["id"])}</small> {esc(c["text"])}</li>')
                     md.append(f"    - {c['id']}：{c['text']}")
                 page.append('</ul></details>')
-            elif s.get("comments_status")=="unavailable":
+            elif s["type"]=="video" and s.get("comments_status","unavailable")=="unavailable":
                 page.append('<p class="minor">本次未读取到评论区，未用评论推断。</p>')
+            if s["context_links"]:
+                page.append('<details><summary>简介与评论引用的外部资料（未核验链接内容）</summary><ul>')
+                md.append("  - 简介与评论引用的外部资料（未核验链接内容）：")
+                for link in s["context_links"]:
+                    page.append(f'<li>{esc(link["from"])}：<a href="{esc(link["url"])}" rel="noreferrer">{esc(link["url"])}</a></li>')
+                    md.append(f"    - {link['from']}：<{link['url']}>")
+                page.append('</ul></details>')
             page.append('</article>')
         if not narrative:md+=["","## 章节提纲",""]
         page.append('</section>')
@@ -414,6 +437,36 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
             nxt=(f'<button data-chapter="{links[number]["id"]}" type="button">下一章 →</button>' if number<len(links) else '')
             page.append(f'<div class="chapter-pagination">{prev}{nxt}</div></article>');md.append("")
         page.append('</section>')
+        if is_replication:
+            page.append('<section class="page-panel" role="tabpanel" aria-labelledby="tab-details" data-pane="details">'
+                        f'<h2>{esc(keys[1])}</h2>')
+            for c in lesson["chapters"]:
+                page.append(f'<h3>{esc(c["heading"])}</h3>')
+                blocks=[b for b in c["blocks"] if b["type"] in ("warning","comparison")]
+                if blocks:
+                    page.extend(render(b) for b in blocks)
+                if c["pitfall"]:
+                    page.append(f'<p>{html_text(c["pitfall"])}</p>')
+                if not blocks and not c["pitfall"]:
+                    page.append('<p class="minor">无独立参数说明；以本章引用的原片证据为准。</p>')
+                page.append(f'<p><a href="#{c["id"]}" data-chapter="{c["id"]}">查看本章原片证据与步骤</a></p>')
+            page.append('</section>')
+            page.append('<section class="page-panel" role="tabpanel" aria-labelledby="tab-verification" data-pane="verification">'
+                        f'<h2>{esc(keys[2])}</h2><p>以下为独立复做实测，不等同于原作者工程。</p>')
+            md += ["","## "+keys[2],""]
+            for m in lesson["replication"]["methods"]:
+                files=m["files"]
+                links=[("组件",files["asset"]),("实测截图",files["proof"]),("验证回执",files["receipt"])]
+                page.append(f'<article class="verification-card"><h3>{esc(m["goal"])}</h3>'
+                            f'<p>通过 · 输入项 {m["part"]}</p><figure class="chapter-still">'
+                            f'<img loading="lazy" src="{web(files["proof"])}" alt="真实 Blender 复做结果">'
+                            '<figcaption>独立工程的验证截图</figcaption></figure><ul>'+
+                            ''.join(f'<li><a href="{esc(target)}"'+(' download' if label=="组件" else '')+
+                                    f'>{label}</a></li>' for label,target in links)+'</ul></article>')
+                md += [f"- {m['goal']}（通过 · 输入项 {m['part']}）："+
+                       " · ".join(f"[{label}]({target})" for label,target in links)]
+            page.append('</section>')
+        extra_sections_start=len(page)
         if lesson["glossary"]:
             page.append('<section class="page-panel terms" role="tabpanel" aria-labelledby="tab-reference" data-pane="reference"><h2>术语表</h2><dl>')
             md+=["## 术语表",""]
@@ -432,6 +485,13 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         if lesson["synthesis"]:
             page.append('<section class="page-panel" role="tabpanel" aria-labelledby="tab-reference" data-pane="reference"><h2>迁移与复盘</h2><p>'+esc(lesson["synthesis"])+'</p></section>')
             md+=["","## 迁移与复盘",lesson["synthesis"]]
+        if is_replication and page[extra_sections_start:]:
+            extra=page[extra_sections_start:]
+            del page[extra_sections_start:]
+            source_end=next(i for i,line in enumerate(page) if line.startswith('<section class="page-panel chapters"'))
+            page[source_end:source_end]=[
+                line.replace('aria-labelledby="tab-reference" data-pane="reference"',
+                             'aria-labelledby="tab-source" data-pane="source"') for line in extra]
         (out/"lesson.md").write_text("\n".join(md)+"\n",encoding="utf8")
         (out/"lesson.json").write_text(json.dumps(lesson,ensure_ascii=False,indent=2),encoding="utf8")
         (out/"evidence.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf8")
@@ -442,7 +502,9 @@ def publish(bundle,authorfile,dest,sources_dir=None,standalone=False):
         has_visuals=any(c.get("visuals") for c in lesson["chapters"])
         html_end=HTML_END.replace("</html>",visuals.SCRIPT+"</html>") if has_visuals else HTML_END
         opening=HTML_OPEN.replace("</style>","</style>"+visuals.STYLE,1) if has_visuals else HTML_OPEN
-        (out/"lesson.html").write_text(opening+header+titlebar+view+html_end,encoding="utf8")
+        html=opening+header+titlebar+view+html_end
+        release.verify_web(lesson,html)
+        (out/"lesson.html").write_text(html,encoding="utf8")
         render_poster(lesson,index,out)
         from .study_longimage import render_long
         render_long(lesson,index,out)

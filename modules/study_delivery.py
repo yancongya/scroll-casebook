@@ -27,4 +27,10 @@ def verify(folder):
         p=folder/name;expected=r["files"][kind]
         if expected["file"]!=name or p.is_symlink() or not p.is_file() or p.stat().st_size!=expected["bytes"] or filehash(p)!=expected["sha256"]:
             raise ValueError(f"study delivery file changed: {name}")
+    lesson=read_json(folder/FORMATS["canonical"])
+    for name,digest in lesson.get("replication",{}).get("files",{}).items():
+        from .study_blender_coverage import local_file
+        file=local_file(folder.resolve(),name)
+        if file is None or filehash(file)!=digest:
+            raise ValueError("replication evidence changed: "+name)
     return r

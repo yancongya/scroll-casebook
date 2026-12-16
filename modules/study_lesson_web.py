@@ -34,7 +34,7 @@ a{color:var(--link);text-underline-offset:.18em}
 .chapter-rail a[aria-current=true] .rail-heading,.chapter-rail a:hover .rail-heading{color:var(--ink);font-weight:720}
 .chapter-rail a:focus-visible{outline-offset:-2px}
 .studio-tabs{display:flex;gap:0 21px;flex-wrap:wrap;position:sticky;top:var(--pin-h,0px);z-index:4;background:var(--paper);border-bottom:1px solid var(--rule);padding-top:6px;margin-bottom:23px}
-.studio-tabs button{color:var(--muted);font-size:.89rem;padding:5px 0 6px;border-bottom:2px solid transparent}.studio-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:710}
+.overview-route{padding-inline-start:1.4rem}.overview-route li{padding:.65rem 0;border-bottom:1px solid var(--rule)}.overview-route li p{margin:.25rem 0 0}.studio-tabs button{color:var(--muted);font-size:.89rem;padding:5px 0 6px;border-bottom:2px solid transparent}.studio-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:710}
 .page-panel,.chapter{scroll-margin-top:calc(var(--pin-h,0px) + 52px)}.page-panel{padding:0 0 19px}.chapter{margin-bottom:22px}.chapter-head{display:flex;align-items:baseline;gap:12px;margin:0 0 9px}
 .chapter-head h3{font-size:clamp(21px,3vw,27px);line-height:1.38;margin:0}.chapter-no{color:var(--muted);font-size:.83rem;font-variant-numeric:tabular-nums}.chapter-tools{color:var(--muted);font-size:.85rem;margin-bottom:10px}.chapter-tools button{padding:0}
 .chapter-lead{font-size:1.06rem;margin:12px 0 18px;color:var(--ink)}p{margin:.5em 0 .85em}h2,h3,h4{margin:.7em 0 .35em;line-height:1.4}
@@ -130,8 +130,8 @@ document.addEventListener('keydown',ev=>{
   ev.preventDefault();step(ev.key==='ArrowRight'?1:-1);
  }
 });
-showPane(chapters.length?'study':'overview');
-if(chapters.length&&!showChapter(location.hash.slice(1),false))showChapter(chapters[0].id,false);
+if(chapters.length&&!showChapter(location.hash.slice(1),false)){showChapter(chapters[0].id,false);showPane('overview');}
+else if(!chapters.length)showPane('overview');
 for(const tab of tabs)if(!panels.some(p=>p.dataset.pane===tab.dataset.panel))tab.hidden=true;
 const store={
  read(){try{return localStorage.getItem('casebook-player')||''}catch{return ''}},

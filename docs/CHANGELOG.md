@@ -103,3 +103,14 @@
   3. 用隔离数据跑一次 `report render` 与 `study pipeline` 冒烟。
   4. 确认线上定时任务没有被改动。
 - 旧分支清理：PR 合并且验收无误后，`lab/study-plugins`、`fix/report-source-reliability`、`lab/landing-workbench` 可评估删除；`7bfc7bf` 找到并补入前，不应按“已整合”处理。
+
+---
+
+# 补记：合并 Dot 学习交付守卫与本地整合基线
+
+- 日期：2026-12-17
+- 基线：以本地快照 `scroll-casebook-2026-12-16-14-33-35` 为最终功能与设计基线，在其上保留 `main` 历史建立整合分支；不用远端 `main` 覆盖本地成果。
+- 来源：只补入 `dot/study-delivery-guards` 的独有提交 `7bfc7bf`（学习交付契约与发布守卫），未带入 `lab/study-plugins` 已被基线包含的旧提交，也未使用 `lab/landing-workbench` 的旧落地页或整分支覆盖。
+- 其他分支：`feat/github-daily-layout`（964b899，合成 GitHub 日报版式预览）、`fix/report-source-reliability`（ada4c6c，与已入主干的 f70d410 补丁一致）、`fix/report-partition-layout`（0cfe844）、`integration/unify-casebook`（a8e7a69）均已包含在基线中，无需重复合并。
+- 交付守卫：新增 `tested-blender` 预设交付声明、只读来源链接提取、网页栏目与全章路线校验、`awaiting-release-review` 状态、Blender `replication/` 验收凭据校验，以及十分钟以上视频的提纲缺口检查；相应更新插件开发规范与研读交付基线文档。
+- 保留基线修改：Windows 端口处理、延迟导入 Pillow、本地交付回执校验等既有基线行为未被远端旧版本覆盖。
