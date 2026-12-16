@@ -1,12 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Cpu, Layers, Sparkles, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Cpu, Layers, Loader2, Sparkles, X } from 'lucide-react';
 import { Lang } from '../data/casebookData';
+import { AgentTaskPhase } from '../utils/agentPipeline';
 import { playStampSound } from '../utils/soundFx';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface GuidedTutorialModalProps {
   open: boolean;
   lang: Lang;
+  stepIdx: number;
+  workbenchOpen: boolean;
+  scaffoldCount: number;
+  installedPluginCount: number;
+  installReady: boolean;
+  taskPhase: AgentTaskPhase;
+  onSelectStep: (nextStepIdx: number) => void;
   onClose: () => void;
 }
 
@@ -17,20 +25,38 @@ interface SpotlightRect {
   height: number;
 }
 
-export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModalProps) {
-  const [stepIdx, setStepIdx] = useState(0);
+function rectsEqual(a: SpotlightRect[], b: SpotlightRect[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (
+      Math.abs(a[i].top - b[i].top) > 0.75 ||
+      Math.abs(a[i].left - b[i].left) > 0.75 ||
+      Math.abs(a[i].width - b[i].width) > 0.75 ||
+      Math.abs(a[i].height - b[i].height) > 0.75
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function GuidedTutorialModal({
+  open,
+  lang,
+  stepIdx,
+  workbenchOpen,
+  scaffoldCount,
+  installedPluginCount,
+  installReady,
+  taskPhase,
+  onSelectStep,
+  onClose,
+}: GuidedTutorialModalProps) {
   useBodyScrollLock(open);
   const [targetRects, setTargetRects] = useState<SpotlightRect[]>([]);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const maskId = `spotlight-mask-${useId().replace(/:/g, '')}`;
-
-  // Always start from Step 1 whenever the guide is opened
-  useEffect(() => {
-    if (open) {
-      setStepIdx(0);
-    }
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,20 +107,25 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  // Measure target element positions for spotlight cutout highlight
+  // Dynamically measure spotlighted target rects while animations run (scaffold draw & USB dock)
   useEffect(() => {
     if (!open) {
       setTargetRects([]);
       return;
     }
-    const updateRects = () => {
-      const selectors =
-        stepIdx === 1
-          ? ['[data-drop-zone="skills-core"]']
-          : stepIdx === 2
-            ? ['[data-socket-plugin="casebook"]', '[data-socket-plugin="video-digest"]']
-            : ['[data-agent-bar]'];
 
+    const selectors =
+      stepIdx === 1
+        ? ['[data-drop-zone="skills-core"]']
+        : stepIdx === 2
+          ? [
+              '[data-socket-plugin="casebook"]',
+              '[data-socket-plugin="video-digest"]',
+              '[data-socket-plugin="github-daily"]',
+            ]
+          : ['[data-agent-bar]'];
+
+    const updateRects = () => {
       const rects: SpotlightRect[] = [];
       for (const selector of selectors) {
         const el = document.querySelector(selector);
@@ -110,62 +141,158 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
           }
         }
       }
-      setTargetRects(rects);
+      setTargetRects((prev) => (rectsEqual(prev, rects) ? prev : rects));
     };
 
     updateRects();
-    const timerId = window.setTimeout(updateRects, 50);
+    const pollId = window.setInterval(updateRects, 90);
     window.addEventListener('resize', updateRects);
     window.addEventListener('scroll', updateRects);
+
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateRects) : null;
+    if (observer) {
+      for (const selector of selectors) {
+        const el = document.querySelector(selector);
+        if (el) observer.observe(el);
+      }
+    }
+
     return () => {
-      window.clearTimeout(timerId);
+      window.clearInterval(pollId);
       window.removeEventListener('resize', updateRects);
       window.removeEventListener('scroll', updateRects);
+      observer?.disconnect();
     };
-  }, [open, stepIdx]);
+  }, [open, stepIdx, workbenchOpen, scaffoldCount, installedPluginCount]);
 
   if (!open) return null;
+
+  const isBuildingScaffolds =
+    taskPhase === 'preparing' || (taskPhase === 'installing' && installedPluginCount === 0 && !installReady);
+  const scaffoldsReadyNoPlugins =
+    (taskPhase === 'scaffolds-ready' || (workbenchOpen && scaffoldCount >= 6)) &&
+    installedPluginCount === 0 &&
+    !installReady;
+  const isInstallingPlugins = !installReady && installedPluginCount > 0 && installedPluginCount < 3;
 
   const steps = [
     {
       icon: Cpu,
       color: '#D94322',
-      titleZh: '第一步：Agent 驱动与命令编译',
-      titleEn: 'Step 1: Agent Prompt & CLI Compilation',
+      titleZh: '第一步：选定 Agent · 准备模拟安装',
+      titleEn: 'Step 1: Choose Agent · Prepare Simulated Install',
       descZh:
-        '工作台顶部的 Agent 舞台支持 Dot、Codex、Grokbot 等任意 CLI 或云端探员。输入自然语言需求后，系统会实时将其编译为本地隔离的纯 CLI 指令与 24h Cron 部署契约。',
+        '上方舞台支持 Dot、Codex、Grokbot 等任意探员，共用同一套纯 CLI 与 24h Cron 契约。现在已准备就绪——点击「下一步」先展开工作台并装配 6 大共有脚手架（暂不安装插件）。',
       descEn:
-        'The Agent stage supports Dot, Codex, Grokbot, or any custom CLI/cloud agent. Natural language prompts compile instantly into isolated pure CLI commands and 24h Cron deployment contracts.',
+        'The Agent stage supports Dot, Codex, Grokbot, and custom runners over one pure CLI contract. Click Next to open the workbench and assemble the 6 shared host scaffolds first (plugins wait for Step 3).',
+      nextLabelZh: installReady || workbenchOpen ? '下一步 · 查看底座' : '下一步 · 安装底座',
+      nextLabelEn: installReady || workbenchOpen ? 'Next · View Scaffolds' : 'Next · Install Scaffolds',
+      statusBadge: !workbenchOpen
+        ? {
+            busy: false,
+            tone: 'amber' as const,
+            zh: '机器人与 Slogan 已就绪 · 准备启动模拟安装',
+            en: 'Bots & slogan ready · Standing by for install',
+          }
+        : {
+            busy: false,
+            tone: 'green' as const,
+            zh: '工作台已展开 · 可进入下一步查看共享底座',
+            en: 'Workbench open · Ready to inspect shared core',
+          },
     },
     {
       icon: Layers,
       color: '#235789',
-      titleZh: '第二步：共有脚手架底座（Shared Host）',
-      titleEn: 'Step 2: Central Skills Mechanical Core (Shared Scaffold)',
+      titleZh: '第二步：执行底座安装（暂未装插件）',
+      titleEn: 'Step 2: Shared Scaffold Assembly (Plugins Pending)',
       descZh:
-        '底座统一管理六大共有脚手架模块：--state 隔离目录（保证凭证绝不进 Git）、faster-whisper 本地 ASR、FFmpeg/Blender 媒体引擎、以及 24h Cron 离机接班状态机。',
+        '机械核心正在装配 6 大共有模块：--state 隔离、faster-whisper ASR、FFmpeg/Blender 工具链与 24h Cron 状态机。底座安装完成后先停在此处，等点击「下一步」再开始安装技能插件。',
       descEn:
-        'The core unifies 6 foundational modules: isolated --state folders (keeping credentials out of Git), local ASR, FFmpeg/Blender multimedia engines, and 24h Cron daemon state machines.',
+        'The core is assembling 6 shared modules: --state isolation, faster-whisper ASR, FFmpeg/Blender toolchain, and 24h Cron. Plugins stay uninstalled until you click Next.',
+      nextLabelZh: installReady ? '下一步 · 查看插件' : '下一步 · 安装插件',
+      nextLabelEn: installReady ? 'Next · View Plugins' : 'Next · Install Plugins',
+      statusBadge: isBuildingScaffolds
+        ? {
+            busy: true,
+            tone: 'amber' as const,
+            zh: `正在装配脚手架 (${scaffoldCount}/6) · 暂不安装插件`,
+            en: `Assembling scaffolds (${scaffoldCount}/6) · No plugins yet`,
+          }
+        : scaffoldsReadyNoPlugins
+          ? {
+              busy: false,
+              tone: 'green' as const,
+              zh: '6/6 共有脚手架已完成 · 插件待命，点「下一步」安装',
+              en: '6/6 scaffolds ready · Click Next to install plugins',
+            }
+          : {
+              busy: false,
+              tone: 'green' as const,
+              zh: '6/6 共有脚手架底座运行中',
+              en: '6/6 shared host scaffolds active',
+            },
     },
     {
       icon: Sparkles,
       color: '#1D6F42',
-      titleZh: '第三步：技能卡热插拔（Hot-Plug Cartridges）',
-      titleEn: 'Step 3: Hot-Pluggable Skill Cartridges & Architecture',
+      titleZh: '第三步：安装技能插件与热插拔体验',
+      titleEn: 'Step 3: Install Plugins & Hot-Plug Cartridges',
       descZh:
-        '「刷案簿」日报与「视频总结」作为独立外围插件，支持鼠标拖拽或点击“插接”入中心机械核心。两套流水线复用同一套 CLI 契约，做到即插即拔、零修改底座。',
+        '「B站日报」「视频研读」与「GitHub 日报」已按热插拔 U 盘形态接入机械核心四周。接入后可往外拉扯热拔出、点击角落开关快速拔插，或点开卡片切换 4+1 预设。',
       descEn:
-        'Casebook self-audit and Video Digest operate as hot-pluggable skill cartridges. Drag or click to dock them into the mechanical core—enabling zero-change modularity on top of the shared CLI core.',
+        'Bilibili Daily, Video Study, and GitHub Daily now mount around the mechanical core as compact USB cartridges. Pull outward to hot-unplug, use the corner toggle, or click to inspect.',
+      nextLabelZh: '完成体验',
+      nextLabelEn: 'Got it',
+      statusBadge: isInstallingPlugins || (!installReady && installedPluginCount === 0)
+        ? {
+            busy: true,
+            tone: 'amber' as const,
+            zh: `正在安装并插接技能插件 (${installedPluginCount}/3)…`,
+            en: `Installing & docking plugins (${installedPluginCount}/3)…`,
+          }
+        : {
+            busy: false,
+            tone: 'green' as const,
+            zh: '三大插件已插接就绪 · 自由拖拽拔插或点击展开',
+            en: 'All 3 plugins mounted · Drag to hot-plug or click to expand',
+          },
     },
   ];
 
-  const current = steps[stepIdx];
+  const safeIdx = Math.max(0, Math.min(steps.length - 1, stepIdx));
+  const current = steps[safeIdx];
   const StepIcon = current.icon;
+
+  // Collision-aware placement: keep card at bottom when clear; otherwise flip to top or wide side-rail
+  const winW = typeof window !== 'undefined' ? window.innerWidth : 1440;
+  const winH = typeof window !== 'undefined' ? window.innerHeight : 900;
+  const maxTargetBottom =
+    targetRects.length > 0 ? Math.max(...targetRects.map((r) => r.top + r.height)) : 0;
+  const minTargetTop =
+    targetRects.length > 0 ? Math.min(...targetRects.map((r) => r.top)) : winH;
+  const maxTargetRight =
+    targetRects.length > 0 ? Math.max(...targetRects.map((r) => r.left + r.width)) : 0;
+
+  const bottomClear = targetRects.length === 0 || maxTargetBottom <= winH - 182;
+  const topClear = targetRects.length > 0 && minTargetTop >= 224;
+  const rightRailClear =
+    winW >= 1200 && targetRects.length > 0 && winW - maxTargetRight >= 360;
+
+  const cardPositionClass = bottomClear
+    ? 'bottom-3.5 left-1/2 w-[min(94vw,660px)] -translate-x-1/2'
+    : topClear
+      ? 'top-16 left-1/2 w-[min(94vw,660px)] -translate-x-1/2'
+      : rightRailClear
+        ? 'right-5 top-1/2 w-[330px] -translate-y-1/2'
+        : 'bottom-3 left-1/2 w-[min(94vw,640px)] -translate-x-1/2';
 
   return (
     <div
       role="region"
-      aria-label={lang === 'zh' ? '工作台架构导览与高光反相蒙版' : 'Workbench Architecture Tour with Spotlight Cutout'}
+      data-guide-step={safeIdx + 1}
+      aria-label={lang === 'zh' ? '工作台三步交互导览' : 'Interactive 3-Step Workbench Tour'}
       className="fixed inset-0 z-50 overflow-hidden pointer-events-none"
     >
       {/* SVG Inverse Mask for Spotlight Cutout over Target Elements */}
@@ -192,10 +319,9 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
             y="0"
             width="100%"
             height="100%"
-            fill="rgba(28, 27, 24, 0.65)"
+            fill="rgba(28, 27, 24, 0.58)"
             mask={`url(#${maskId})`}
           />
-          {/* Spotlight Glowing Border Frames */}
           {targetRects.map((rect, idx) => (
             <rect
               key={idx}
@@ -213,114 +339,151 @@ export function GuidedTutorialModal({ open, lang, onClose }: GuidedTutorialModal
           ))}
         </svg>
       ) : (
-        <div className="absolute inset-0 bg-[#1C1B18]/65 pointer-events-auto" />
+        <div className="absolute inset-0 bg-[#1C1B18]/58 pointer-events-auto" />
       )}
 
-      {/* Bottom-anchored guide card */}
-      <div ref={cardRef} className="absolute bottom-6 left-1/2 z-50 w-[min(94vw,650px)] -translate-x-1/2 pointer-events-auto">
-        <div className="ink-box relative rounded-2xl border-[2.5px] border-[#1C1B18] bg-[#FFFDF8] p-5 sm:p-6 shadow-[8px_8px_0px_#1C1B18] ring-4 ring-[#D94322]/50 text-[#1C1B18] animate-slide-up">
+      {/* Floating Guide Card (Bottom by default when clear; flips cleanly so spotlight target stays unobstructed) */}
+      <div
+        ref={cardRef}
+        className={`absolute z-50 pointer-events-auto ${cardPositionClass}`}
+      >
+        <div className="ink-box relative rounded-2xl border-[2px] border-[#1C1B18] bg-[#FFFDF8] p-3.5 sm:p-4 shadow-[6px_6px_0px_#1C1B18] ring-3 ring-[#D94322]/45 text-[#1C1B18] animate-slide-up">
           {/* Header row */}
-          <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-dashed border-[#1C1B18]/25 pb-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#D94322] text-xs font-black text-[#FFFDF8] shadow-[1px_1px_0px_#1C1B18]">
-                0{stepIdx + 1}
+          <div className="flex items-center justify-between gap-2.5 border-b border-dashed border-[#1C1B18]/22 pb-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-md bg-[#D94322] text-[11px] font-black text-[#FFFDF8] shadow-[1px_1px_0px_#1C1B18]">
+                0{safeIdx + 1}
               </span>
-              <div>
-                <span className="font-mono text-[10px] font-bold text-[#8C8578] uppercase tracking-wider">
-                  {lang === 'zh' ? '架构导览 · 动态高光蒙版' : 'Architecture Tour · Spotlight'}
-                </span>
-                <h3 className="text-xs sm:text-sm font-extrabold text-[#1C1B18]">
-                  {lang === 'zh' ? current.titleZh : current.titleEn}
-                </h3>
-              </div>
+              <h3 className="truncate text-xs sm:text-[13.5px] font-extrabold text-[#1C1B18]">
+                {lang === 'zh' ? current.titleZh : current.titleEn}
+              </h3>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={lang === 'zh' ? '关闭导览' : 'Close guide'}
-              className="ink-box-interactive rounded-lg bg-[#FAF6EE] p-1.5 text-[#1C1B18] cursor-pointer hover:bg-[#EFE9DA]"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                data-guide-status
+                className={`hidden sm:inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                  current.statusBadge.tone === 'amber'
+                    ? 'border-[#B45309]/45 bg-[#FFF8EB] text-[#92400E]'
+                    : 'border-[#1D6F42]/45 bg-[#ECFDF5] text-[#1D6F42]'
+                }`}
+              >
+                {current.statusBadge.busy ? (
+                  <Loader2 className="h-2.5 w-2.5 animate-spin shrink-0" />
+                ) : (
+                  <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
+                )}
+                <span className="max-w-[235px] truncate">
+                  {lang === 'zh' ? current.statusBadge.zh : current.statusBadge.en}
+                </span>
+              </span>
+              <button
+                type="button"
+                data-guide-close-btn
+                onClick={onClose}
+                aria-label={lang === 'zh' ? '关闭导览' : 'Close guide'}
+                className="ink-box-interactive shrink-0 rounded-lg bg-[#FAF6EE] p-1 text-[#1C1B18] cursor-pointer hover:bg-[#EFE9DA]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Content body */}
-          <div className="my-3 flex items-start gap-3 rounded-xl border-[1.5px] border-[#1C1B18] bg-[#FAF6EE] p-3.5 shadow-[2.5px_2.5px_0px_#1C1B18]">
+          <div className="my-2 flex items-start gap-2.5 rounded-xl border-[1.5px] border-[#1C1B18] bg-[#FAF6EE] px-3 py-2 shadow-[2px_2px_0px_#1C1B18]">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] shadow-[2px_2px_0px_#1C1B18]"
+              className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] shadow-[1.5px_1.5px_0px_#1C1B18]"
               style={{ color: current.color }}
             >
-              <StepIcon className="h-5 w-5" />
+              <StepIcon className="h-4 w-4" />
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-[#5A554C]">
-              {lang === 'zh' ? current.descZh : current.descEn}
-            </p>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-[11.5px] sm:text-xs leading-snug text-[#5A554C]">
+                {lang === 'zh' ? current.descZh : current.descEn}
+              </p>
+              <div
+                className={`sm:hidden inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold ${
+                  current.statusBadge.tone === 'amber'
+                    ? 'border-[#B45309]/45 bg-[#FFF8EB] text-[#92400E]'
+                    : 'border-[#1D6F42]/45 bg-[#ECFDF5] text-[#1D6F42]'
+                }`}
+              >
+                {current.statusBadge.busy ? (
+                  <Loader2 className="h-2.5 w-2.5 animate-spin shrink-0" />
+                ) : (
+                  <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
+                )}
+                <span>{lang === 'zh' ? current.statusBadge.zh : current.statusBadge.en}</span>
+              </div>
+            </div>
           </div>
 
           {/* Footer controls & step dots */}
-          <div className="flex items-center justify-between pt-2 border-t border-dashed border-[#1C1B18]/18">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#1C1B18]/18">
+            <div className="flex items-center gap-1.5">
               {steps.map((_, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => {
                     playStampSound();
-                    setStepIdx(idx);
+                    onSelectStep(idx);
                   }}
-                  className="flex h-7 min-w-6 items-center justify-center px-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+                  className="flex h-6 min-w-5 items-center justify-center px-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
                   aria-label={`Go to step ${idx + 1}`}
                 >
                   <span
                     className={`block h-2 rounded-full transition-all ${
-                      stepIdx === idx ? 'w-6 bg-[#D94322]' : 'w-2 bg-[#D94322]/30 hover:bg-[#D94322]/60'
+                      safeIdx === idx ? 'w-6 bg-[#D94322]' : 'w-2 bg-[#D94322]/30 hover:bg-[#D94322]/60'
                     }`}
                   />
                 </button>
               ))}
-              <span className="ml-1 font-mono text-[11px] font-bold text-[#8C8578]">
-                0{stepIdx + 1} / 03
+              <span className="ml-1 font-mono text-[10.5px] font-bold text-[#8C8578]">
+                0{safeIdx + 1} / 03
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              {stepIdx > 0 && (
+            <div className="flex items-center gap-2 shrink-0">
+              {safeIdx > 0 && (
                 <button
                   type="button"
+                  data-guide-prev-btn
                   onClick={() => {
                     playStampSound();
-                    setStepIdx((i) => i - 1);
+                    onSelectStep(safeIdx - 1);
                   }}
-                  className="ink-box-interactive rounded-lg bg-[#FAF6EE] px-3 py-1.5 text-xs font-bold text-[#1C1B18] cursor-pointer"
+                  className="ink-box-interactive rounded-lg bg-[#FAF6EE] px-2.5 py-1 text-xs font-bold text-[#1C1B18] cursor-pointer"
                 >
                   {lang === 'zh' ? '上一步' : 'Prev'}
                 </button>
               )}
 
-              {stepIdx < steps.length - 1 ? (
+              {safeIdx < steps.length - 1 ? (
                 <button
                   type="button"
+                  data-guide-next-btn
                   onClick={() => {
                     playStampSound();
-                    setStepIdx((i) => i + 1);
+                    onSelectStep(safeIdx + 1);
                   }}
-                  className="ink-box-interactive inline-flex items-center gap-1 rounded-lg bg-[#1C1B18] px-3.5 py-1.5 text-xs font-bold text-[#FAF6EE] cursor-pointer"
+                  className="ink-box-interactive inline-flex items-center gap-1 rounded-lg bg-[#1C1B18] px-3 py-1 text-xs font-bold text-[#FAF6EE] cursor-pointer hover:bg-[#D94322]"
                 >
-                  <span>{lang === 'zh' ? '下一步' : 'Next'}</span>
+                  <span>{lang === 'zh' ? current.nextLabelZh : current.nextLabelEn}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               ) : (
                 <button
                   type="button"
+                  data-guide-done-btn
                   onClick={() => {
                     playStampSound();
                     onClose();
                   }}
-                  className="ink-box-interactive inline-flex items-center gap-1.5 rounded-lg bg-[#D94322] px-4 py-1.5 text-xs font-bold text-[#FFFDF8] shadow-[2px_2px_0px_#1C1B18] cursor-pointer"
+                  className="ink-box-interactive inline-flex items-center gap-1.5 rounded-lg bg-[#D94322] px-3 py-1 text-xs font-bold text-[#FFFDF8] shadow-[2px_2px_0px_#1C1B18] cursor-pointer"
                 >
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{lang === 'zh' ? '完成体验' : 'Got it'}</span>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>{lang === 'zh' ? current.nextLabelZh : current.nextLabelEn}</span>
                 </button>
               )}
             </div>

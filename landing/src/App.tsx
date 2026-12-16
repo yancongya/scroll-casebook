@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CustomSkillConfig,
+  GithubFocusPreset,
   Lang,
   PeriodPreset,
   PluginId,
@@ -54,6 +55,7 @@ export default function App() {
   const [activePlugins, setActivePlugins] = useState<PluginId[]>(DEFAULT_PLUGINS);
   const [casebookPeriod, setCasebookPeriod] = useState<PeriodPreset>('季');
   const [videoPreset, setVideoPreset] = useState<VideoPreset>('timeline');
+  const [githubFocus, setGithubFocus] = useState<GithubFocusPreset>('inbox');
   const [scaffold, setScaffold] = useState<ScaffoldOptions>(DEFAULT_SCAFFOLD);
   const [customSkill, setCustomSkill] = useState<CustomSkillConfig>(DEFAULT_CUSTOM_SKILL);
 
@@ -88,11 +90,12 @@ export default function App() {
         activePlugins,
         casebookPeriod,
         videoPreset,
+        githubFocus,
         scaffold,
         customSkill,
         lang,
       }),
-    [activePlugins, casebookPeriod, videoPreset, scaffold, customSkill, lang]
+    [activePlugins, casebookPeriod, videoPreset, githubFocus, scaffold, customSkill, lang]
   );
 
   // Persist language & sound preference so a refresh keeps the reader's setup
@@ -172,12 +175,17 @@ export default function App() {
     const pluginName =
       id === 'casebook'
         ? lang === 'zh'
-          ? '刷案簿 · 日报'
-          : 'Scroll Casebook'
-        : lang === 'zh'
-          ? '视频总结 · 研读'
-          : 'Video Digest';
-    const accentColor = id === 'casebook' ? '#D94322' : '#235789';
+          ? 'B站 · 观看日报'
+          : 'Bilibili Daily'
+        : id === 'video-digest'
+          ? lang === 'zh'
+            ? '视频总结 · 研读'
+            : 'Video Digest'
+          : lang === 'zh'
+            ? 'GitHub · 私人日报'
+            : 'GitHub Daily';
+    const accentColor =
+      id === 'casebook' ? '#D94322' : id === 'video-digest' ? '#235789' : '#1D6F42';
     if (currentlyMounted) {
       addToast(
         lang === 'zh' ? `插件热拔出 · ${pluginName}` : `Unplugged · ${pluginName}`,
@@ -200,25 +208,48 @@ export default function App() {
     bumpPulse();
     addToast(
       lang === 'zh' ? `周期印章 · 已切至「${period}报」` : `Period Stamp · ${period}`,
-      lang === 'zh' ? '刷案簿 CLI 参数与预计产物小票已更新' : 'Casebook CLI flags & projected bundle updated',
+      lang === 'zh' ? 'B站日报 CLI 参数与预计产物小票已更新' : 'Bilibili Daily CLI flags & projected bundle updated',
       '#D94322'
     );
   };
 
   const handleChangeVideoPreset = (preset: VideoPreset) => {
-    playStampSound();
+    playPlugSound();
     setVideoPreset(preset);
     setActivePlugins((prev) => (prev.includes('video-digest') ? prev : [...prev, 'video-digest']));
     bumpPulse();
     const presetLabel = getCopy(lang).colPlugins.videoPresets[preset];
     addToast(
-      lang === 'zh' ? `研读预设 · 已切至「${presetLabel}」` : `Video Preset · ${presetLabel}`,
+      lang === 'zh' ? `预设热插拔 · 已接入「${presetLabel}」` : `Preset Seated · ${presetLabel}`,
       lang === 'zh'
         ? preset === 'blender'
           ? '已激活本地 Blender + Goal 闭环复刻参数'
-          : '视频拆解模板与 CLI 命令已同步切换'
-        : 'Video digest pipeline & CLI flags synced',
-      '#235789'
+          : preset === 'auto'
+            ? '已切换为 Agent 自主判型，将先探测片型再自动选卡'
+            : '视频拆解模板与 CLI 命令已同步热插生效'
+        : preset === 'auto'
+          ? 'Autonomous mode seated — probes signals before routing template'
+          : 'Video digest cartridge & CLI flags hot-swapped',
+      preset === 'auto' ? '#D94322' : '#235789'
+    );
+  };
+
+  const handleChangeGithubFocus = (focus: GithubFocusPreset) => {
+    playPlugSound();
+    setGithubFocus(focus);
+    setActivePlugins((prev) => (prev.includes('github-daily') ? prev : [...prev, 'github-daily']));
+    bumpPulse();
+    const focusLabel = getCopy(lang).colPlugins.githubPresets[focus];
+    addToast(
+      lang === 'zh' ? `晨读焦点 · 已切至「${focusLabel}」` : `Brief Focus · ${focusLabel}`,
+      lang === 'zh'
+        ? focus === 'auto'
+          ? '已开启 Agent 自主判重，将优先梳理 PR 阻塞再编排晨读'
+          : 'GitHub 日报 CLI 焦点与暗色产物卡已同步更新'
+        : focus === 'auto'
+          ? 'Agent auto-focus active — prioritizes PR blockers first'
+          : 'GitHub Daily focus & dark artifact bundle updated',
+      focus === 'auto' ? '#D94322' : '#1D6F42'
     );
   };
 
@@ -245,6 +276,7 @@ export default function App() {
     setActivePlugins(DEFAULT_PLUGINS);
     setCasebookPeriod('季');
     setVideoPreset('timeline');
+    setGithubFocus('inbox');
     setScaffold(DEFAULT_SCAFFOLD);
     setCustomSkill(DEFAULT_CUSTOM_SKILL);
     setSpeedMode('60x');
@@ -358,6 +390,8 @@ export default function App() {
           onChangePeriod={handleChangePeriod}
           videoPreset={videoPreset}
           onChangeVideoPreset={handleChangeVideoPreset}
+          githubFocus={githubFocus}
+          onChangeGithubFocus={handleChangeGithubFocus}
           scaffold={scaffold}
           onChangeScaffold={handleChangeScaffold}
           speedMode={speedMode}
@@ -404,6 +438,8 @@ export default function App() {
         onChangePeriod={handleChangePeriod}
         videoPreset={videoPreset}
         onChangeVideoPreset={handleChangeVideoPreset}
+        githubFocus={githubFocus}
+        onChangeGithubFocus={handleChangeGithubFocus}
         onClose={() => setModalPluginId(null)}
       />
 

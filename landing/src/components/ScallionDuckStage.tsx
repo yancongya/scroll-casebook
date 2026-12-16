@@ -30,7 +30,7 @@ interface ScallionDuckStageProps {
 }
 
 const COMMANDER_QUOTES_ZH = [
-  '脚手架已通电 · 双插件共有底座就绪',
+  '脚手架已通电 · 三插件共有底座就绪',
   '白天就刷五分钟，晚上脚本准点递案卷',
   'CLI 采证 → Cron 提审 → 图表出庭',
   '电脑已关机，24h 云端哨兵继续盯梢中',
@@ -240,11 +240,11 @@ export function ScallionDuckStage({
     bubbleText =
       lang === 'zh'
         ? hasCasebook
-          ? '刷案簿齿轮组：只读快照 → 5 周期四件套出庭'
-          : '左侧空闲插槽：拖入「刷案簿」开始自我视奸'
+          ? 'B站日报齿轮组：只读快照 → 5 周期四件套出庭'
+          : '左侧空闲插槽：拖入「B站日报」开始自我视奸'
         : hasCasebook
-          ? 'Casebook gear: snapshots → 5-period bundle'
-          : 'Left bay idle · plug Casebook in';
+          ? 'Bili Daily gear: snapshots → 5-period bundle'
+          : 'Left bay idle · plug Bili Daily in';
   } else if (hoveredGear === 'right') {
     bubbleText =
       lang === 'zh'
@@ -257,8 +257,8 @@ export function ScallionDuckStage({
   } else if (hoveredGear === 'center') {
     bubbleText =
       lang === 'zh'
-        ? '共有飞轮：一套脚手架喂饱两条流水线 · 点我加速'
-        : 'Shared flywheel: one scaffold, two skills · Click turbo';
+        ? '共有飞轮：一套脚手架喂饱三条流水线 · 点我加速'
+        : 'Shared flywheel: one scaffold, three skills · Click turbo';
   } else if (standbyEmpty) {
     bubbleText =
       lang === 'zh'

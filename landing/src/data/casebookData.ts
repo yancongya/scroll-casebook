@@ -1,5 +1,5 @@
 export type Lang = 'zh' | 'en';
-export type PluginId = 'casebook' | 'video-digest';
+export type PluginId = 'casebook' | 'video-digest' | 'github-daily';
 export type ScaffoldModuleId =
   | 'bili-cli'
   | 'asr'
@@ -8,7 +8,8 @@ export type ScaffoldModuleId =
   | 'stats-core'
   | 'render-bundle';
 export type PeriodPreset = '日' | '周' | '月' | '季' | '年';
-export type VideoPreset = 'timeline' | 'deep-read' | 'mindmap' | 'blender';
+export type VideoPreset = 'auto' | 'timeline' | 'deep-read' | 'mindmap' | 'blender';
+export type GithubFocusPreset = 'auto' | 'inbox' | 'activity' | 'radar' | 'trending';
 export type DeliveryFormat = 'png' | 'html' | 'md' | 'json';
 
 export interface ScaffoldOptions {
@@ -461,6 +462,86 @@ export const VIDEO_PRESETS_CATALOG: VideoPresetSpec[] = [
     cliExample: 'study blender-check toon-face-threshold',
     hasGoalLoop: true,
   },
+  {
+    id: 'auto',
+    flag: 'Agent 自主判型 · 动态调度',
+    nameZh: '自主判型',
+    nameEn: 'Agent Auto-Judge',
+    taglineZh: '不用先猜该用哪套模板：Agent 先扫全片字幕密度、屏幕代码/UI 比例与 3D 特征，再自动路由挂载最合拍的预设卡匣。',
+    taglineEn: 'No guesswork upfront: Agent inspects caption cadence, on-screen UI/code density, and 3D cues to route and mount the right preset.',
+    samplingZh: '动态探针 · 1 次取证 · 自选 OCR',
+    samplingEn: 'Probe scan · 1x capture · Auto OCR',
+    blocksZh: ['扫描片型特征', '匹配 4 选 1 预设', '自生写法指令', '复用证据出稿'],
+    blocksEn: ['Probe Video Signals', 'Pick 1 of 4 Presets', 'Synthesize Rules', 'Reuse Evidence'],
+    autoRuleZh: '当你想直接丢进链接或输入学习目标，由 Agent 自主决定用时间轴、精读、导图还是 Blender 时选用。',
+    autoRuleEn: 'Chosen when you drop a link or goal and let the Agent pick Timeline, Deep-Read, Mindmap, or Blender automatically.',
+    promptTemplateZh:
+      '先运行一次只读探针扫描全片字幕、屏幕文字密度与 3D 操作镜头，判定主导片型后再套用对应预设规范写稿。',
+    promptTemplateEn:
+      'Probe full captions, on-screen text density, and 3D cues first, then dispatch the best matching preset rules.',
+    outputsZh: ['route_plan.json', 'lesson.md', 'lesson.html', 'lesson-long.png'],
+    outputsEn: ['route_plan.json', 'lesson.md', 'lesson.html', 'lesson-long.png'],
+    cliExample: 'study pipeline --preset auto',
+  },
+];
+
+export interface AutoJudgeRouteDemo {
+  id: string;
+  targetPreset: Exclude<VideoPreset, 'auto'>;
+  signalZh: string;
+  signalEn: string;
+  reasonZh: string;
+  reasonEn: string;
+  confidence: number;
+  probeActionZh: string;
+  probeActionEn: string;
+}
+
+export const AUTO_JUDGE_ROUTE_DEMOS: AutoJudgeRouteDemo[] = [
+  {
+    id: 'route-deep-read',
+    targetPreset: 'deep-read',
+    signalZh: '检测到高频代码终端 + IDE 菜单切换（屏幕字占比 68%）',
+    signalEn: 'High terminal & IDE menu transitions detected (68% on-screen text)',
+    reasonZh: '自动切入「逐段精读 + 屏幕识字」，确保菜单路径与命令参数逐字核对不漏。',
+    reasonEn: 'Routes to Deep-Read + OCR so every menu path and CLI parameter is captured verbatim.',
+    confidence: 96,
+    probeActionZh: '开启 5s/帧 + Tesseract OCR',
+    probeActionEn: 'Enable 5s/frame + Tesseract OCR',
+  },
+  {
+    id: 'route-blender',
+    targetPreset: 'blender',
+    signalZh: '识别到 Shader Editor 节点连线与 Viewport 旋转渲染窗口',
+    signalEn: 'Shader Editor node wiring & 3D Viewport orbit detected',
+    reasonZh: '自动路由「Blender 复刻」，拉起本地空白工程与 88 分 Goal 实渲验收闭环。',
+    reasonEn: 'Routes to Blender Replicate and launches the local 88-pt Goal render gate.',
+    confidence: 94,
+    probeActionZh: '探测本地 blender + 3s/帧采样',
+    probeActionEn: 'Probe local blender + 3s/frame sampling',
+  },
+  {
+    id: 'route-mindmap',
+    targetPreset: 'mindmap',
+    signalZh: '字幕以概念对照、因果推导与架构白板为主（无连续实操敲码）',
+    signalEn: 'Concept comparisons, causal reasoning & whiteboard architecture framing',
+    reasonZh: '自动启用「思维导图」，只画按需示意图并明确标注结论的适用边界。',
+    reasonEn: 'Routes to Mindmap & Theory to preserve causal chains and explicit boundary limits.',
+    confidence: 91,
+    probeActionZh: '切换 16s/帧 + 概念边界标注',
+    probeActionEn: 'Switch to 16s/frame + boundary tagging',
+  },
+  {
+    id: 'route-timeline',
+    targetPreset: 'timeline',
+    signalZh: '访谈复盘与多段落话题分享，节奏平滑跨度长',
+    signalEn: 'Multi-topic talk & walkthrough with distinct narrative shifts',
+    reasonZh: '自动挂载「时间轴速览」，先全片扫完再按话题转折精准切章防漏结尾。',
+    reasonEn: 'Routes to Timeline Overview to cover full-video turns including closing caveats.',
+    confidence: 89,
+    probeActionZh: '采用 8s/帧 + 尾段引用查漏',
+    probeActionEn: 'Use 8s/frame + tail-coverage audit',
+  },
 ];
 
 export const BLENDER_GOAL_STEPS: BlenderGoalStep[] = [
@@ -699,3 +780,481 @@ export const THEORY_NODE_DEMOS: TheoryNodeDemo[] = [
     boundaryEn: 'At most 3 visuals per chapter—never pads obvious text with filler pictures.',
   },
 ];
+
+export interface GithubFocusSpec {
+  id: GithubFocusPreset;
+  flag: string;
+  slotCode: string;
+  nameZh: string;
+  nameEn: string;
+  taglineZh: string;
+  taglineEn: string;
+  accent: string;
+  commandSnippet: string;
+  ruleZh: string;
+  ruleEn: string;
+  signals: string[];
+  sectionsZh: string[];
+  sectionsEn: string[];
+}
+
+export const GITHUB_FOCUS_CATALOG: GithubFocusSpec[] = [
+  {
+    id: 'inbox',
+    flag: '--focus inbox',
+    slotCode: 'GH-01',
+    nameZh: '收件箱与 PR 待办',
+    nameEn: 'Inbox & PR Triage',
+    taglineZh: '先分清「需要我改」和「等上游评审」',
+    taglineEn: 'Separate "needs my action" from "waiting upstream"',
+    accent: '#C77D18',
+    commandSnippet: 'python3 casebook.py github daily --focus inbox --out "$GH/daily"',
+    ruleZh: '通知与 PR 队列分两路查询：收件箱 0 未读 ≠ 没有待处理 PR。',
+    ruleEn: 'Notifications & PR search run on separate queries so silent queues never slip.',
+    signals: ['notifications', 'prs-review-requested', 'prs-authored'],
+    sectionsZh: ['今日晨读摘要', '需要我处理 · scroll-casebook #48', '等上游评审 · 2 条 PR', '其他已发出 PR · 3 条'],
+    sectionsEn: ['Morning Summary', 'Action Needed · scroll-casebook #48', 'Awaiting Upstream · 2 PRs', 'Other Outbound PRs · 3'],
+  },
+  {
+    id: 'activity',
+    flag: '--focus activity',
+    slotCode: 'GH-02',
+    nameZh: '昨日活动与贡献',
+    nameEn: 'Activity & Heatmap',
+    taglineZh: '14 条事件分色分段条 + 52 周热力卷轴',
+    taglineEn: '14-event segmented bar + 52-week contribution wall',
+    accent: '#1D6F42',
+    commandSnippet: 'python3 casebook.py github daily --focus activity --out "$GH/daily"',
+    ruleZh: 'Push 事件数 ≠ Commit 提交数，不与年度贡献网格直接相加。',
+    ruleEn: 'Push event count never pretends to equal commit count or heatmap totals.',
+    signals: ['events-24h', 'contribution-grid-52w', 'profile-stats'],
+    sectionsZh: ['账号画像 42 仓库 / 318 星标', '52 周贡献网格 · 金框日报日', '昨日 14 条可见活动分段条', '各仓库动作明细'],
+    sectionsEn: ['Profile 42 Repos / 318 Stars', '52w Heatmap · Gold Focus Day', '14-Event Segmented Strip', 'Per-Repo Action Summary'],
+  },
+  {
+    id: 'radar',
+    flag: '--focus radar',
+    slotCode: 'GH-03',
+    nameZh: '上游仓库雷达',
+    nameEn: 'Upstream Radar',
+    taglineZh: '只比对已登记跟踪分支的领先快照',
+    taglineEn: 'Compare tracked upstream default branch baselines',
+    accent: '#235789',
+    commandSnippet: 'python3 casebook.py github daily --focus radar --out "$GH/daily"',
+    ruleZh: '仅核对跟踪清单上的上游仓库；首次登记先建基线，不瞎猜新增。',
+    ruleEn: 'Tracks registered repos only; first scan establishes an honest baseline.',
+    signals: ['watch-list', 'branch-ahead-diff', 'baseline-lock'],
+    sectionsZh: ['bilibili-api (+3 commits)', 'yt-dlp (+7 commits · 字幕对齐)', 'EOF 口径校准声明'],
+    sectionsEn: ['bilibili-api (+3 commits)', 'yt-dlp (+7 commits · VTT fix)', 'EOF Scope Calibration'],
+  },
+  {
+    id: 'trending',
+    flag: '--focus trending',
+    slotCode: 'GH-04',
+    nameZh: '热榜与为你挑',
+    nameEn: 'Trending & Picks',
+    taglineZh: '全站热榜前五 × 贴合场景的 5 个精选仓库',
+    taglineEn: 'Top-5 global trending + 5 workflow-matched picks',
+    accent: '#4C3D8F',
+    commandSnippet: 'python3 casebook.py github daily --focus trending --out "$GH/daily"',
+    ruleZh: '推荐榜按用途场景排序而非按星标堆砌，累计星标与最近推送分开注明。',
+    ruleEn: 'Recommended picks rank by workflow fit rather than raw star inflation.',
+    signals: ['global-trending-5', 'curated-picks-5', 'lang-filter'],
+    sectionsZh: ['全站热榜前五 (uv / browser-use 等)', '为你挑的项目 (优先看 bilibili-api)', '星标 / 派生 / 推送时间卡'],
+    sectionsEn: ['Top 5 Global Trending (uv / browser-use)', 'Curated Picks (Priority bilibili-api)', 'Stars / Forks / Last Push'],
+  },
+  {
+    id: 'auto',
+    flag: '--focus auto',
+    slotCode: 'AUTO-AI',
+    nameZh: '自主判重点',
+    nameEn: 'Auto-Focus',
+    taglineZh: 'Agent 先扫 PR 阻塞，再自动选晨读编排',
+    taglineEn: 'Agent inspects PR blockers & activity first, then tunes focus',
+    accent: '#D94322',
+    commandSnippet: 'python3 casebook.py github daily --focus auto --out "$GH/daily"',
+    ruleZh: 'Agent 优先把需要你修改的 PR 提至首屏；工作日重评审，周末偏探索热榜。',
+    ruleEn: 'Promotes blocking PRs to the top first; leans review on workdays, discovery on weekends.',
+    signals: ['blocker-triage', 'weekday-balance', 'dynamic-summary'],
+    sectionsZh: ['Agent 晨读优先级重排', '待办 / 活动 / 雷达全量汇总', '热榜前五与为你挑精选'],
+    sectionsEn: ['Agent Morning Triage Order', 'Full Inbox + Activity + Radar', 'Trending Top 5 & Picks'],
+  },
+];
+
+export const GITHUB_PIPELINE_STAGES: PipelineStageSpec[] = [
+  {
+    step: '01',
+    id: 'probe',
+    titleZh: '拉取只读快照',
+    titleEn: 'Fetch Snapshots',
+    artifact: 'gh-snapshot',
+    artifactEn: 'gh-snapshot',
+    inputsZh: '账号统计、52 周贡献、PR 搜索与 24h 事件',
+    inputsEn: 'Account stats, 52w calendar, PR search & 24h events',
+    ruleZh: '分离拉取账号统计、贡献网格与事件流，绝不拿推送事件数混算提交数或年度贡献。',
+    ruleEn: 'Queries stats, calendar, and events separately so PushEvent count never pads commits.',
+    outputsZh: '带只读口径校验的 github-snapshot.json',
+    outputsEn: 'Scope-verified github-snapshot.json',
+  },
+  {
+    step: '02',
+    id: 'triage',
+    titleZh: '分责任裁决队列',
+    titleEn: 'Triage PR Queue',
+    artifact: 'triage-desk',
+    artifactEn: 'triage-desk',
+    inputsZh: 'notifications + Review 请求 + 已发出 PR',
+    inputsEn: 'Notifications + review requests + authored PRs',
+    ruleZh: '严格区分「需要我改」「等上游评审」「我发出的其余 PR」，收件箱 0 未读也不漏单。',
+    ruleEn: 'Separates "my turn" vs "waiting upstream" even when inbox unread count is 0.',
+    outputsZh: '优先处理队列与阻断原因清单',
+    outputsEn: 'Prioritized action queue & blocker reasons',
+  },
+  {
+    step: '03',
+    id: 'radar',
+    titleZh: '对比上游与热榜',
+    titleEn: 'Diff Radar & Picks',
+    artifact: 'radar-diff',
+    artifactEn: 'radar-diff',
+    inputsZh: '已登记跟踪仓库 + 全站热榜前五 + 候选清单',
+    inputsEn: 'Tracked upstream repos + trending top 5 + candidate picks',
+    ruleZh: '检测关注仓库主分支基线（首次建立先锁基线不瞎猜），并按开发场景而非纯星标挑选推荐项目。',
+    ruleEn: 'Checks tracked upstream branch baselines and ranks curated picks by workflow fit.',
+    outputsZh: '上游分支领先报告 + 5 枚精选项目',
+    outputsEn: 'Upstream baseline diff + 5 curated picks',
+  },
+  {
+    step: '04',
+    id: 'render',
+    titleZh: '出齐四件套晨报',
+    titleEn: 'Emit 4-Format Brief',
+    artifact: 'daily/*',
+    artifactEn: 'daily/*',
+    inputsZh: '裁决完的工作台状态 + 52 周热力坐标',
+    inputsEn: 'Triaged queue state + 52w contribution grid',
+    ruleZh: '一并渲染深色黑曜石手账长图 PNG、离线互动 HTML 晨报、Markdown 与 github-daily/v1 JSON。',
+    ruleEn: 'Renders dark obsidian PNG sheet, interactive HTML brief, Markdown, and JSON.',
+    outputsZh: 'PNG + HTML + MD + JSON 晨报四件套',
+    outputsEn: 'PNG + HTML + MD + JSON morning bundle',
+  },
+];
+
+export interface GithubPrItem {
+  repo: string;
+  number: string;
+  titleZh: string;
+  titleEn: string;
+  noteZh?: string;
+  noteEn?: string;
+}
+
+export interface GithubProjectItem {
+  rankLabel: string;
+  name: string;
+  categoryZh: string;
+  categoryEn: string;
+  whatZh: string;
+  whatEn: string;
+  whyZh: string;
+  whyEn: string;
+  stars: string;
+  forks: string;
+  lang: string;
+  pushedAt: string;
+}
+
+export const GITHUB_DAILY_FIXTURE = {
+  dateLabel: '2026.12.13',
+  dateChinese: '2026 年 12 月 13 日 · 08:15 CST · 本地 gh 只读快照 · 仅采集公开事件',
+  dateEnglish: 'Dec 13, 2026 · 08:15 CST · Read-Only gh CLI Snapshot · Public Events',
+  account: {
+    displayNameZh: 'yancongya',
+    displayNameEn: 'yancongya',
+    handle: '@yancongya',
+    stats: [
+      { key: 'repos', labelZh: '自有仓库', labelEn: 'Own Repos', subZh: '当前可见', subEn: 'Visible', value: 42 },
+      { key: 'followers', labelZh: '关注者', labelEn: 'Followers', value: 29 },
+      { key: 'following', labelZh: '正在关注', labelEn: 'Following', value: 36 },
+      { key: 'starred', labelZh: '已加星标', labelEn: 'Starred', value: 318 },
+    ],
+    focusDayCount: 11,
+    noteZh: '仅统计 gh auth 只读范围内的公开仓库与个人 Fork；未抓取组织私有仓，缺口指标如实留空。',
+    noteEn: 'Covers readable public repos and personal forks via gh auth; private org stats remain isolated.',
+  },
+  summary: {
+    eyebrowZh: '今日晨读',
+    eyebrowEn: 'Morning Read',
+    headlineZh: '先解 scroll-casebook #48 阻塞，再合入上游字幕修复',
+    headlineEn: 'Unblock scroll-casebook #48 first, then pull yt-dlp subtitle fix',
+    descZh:
+      'scroll-casebook PR #48 收到边界审阅意见（未读通知为 0，由独立 PR 搜索兜底检出）；昨日共记录 14 条活动事件，yt-dlp 上游领先 7 个提交含 B 站 ai-zh VTT 时间轴补丁。',
+    descEn:
+      'scroll-casebook PR #48 flagged for edge-case guard (caught by standalone PR query despite 0 unread inbox); 14 public events yesterday and yt-dlp is +7 commits ahead with Bilibili ai-zh VTT fix.',
+  },
+  inbox: {
+    unreadNotifications: 0,
+    priority: {
+      repo: 'yancongya/scroll-casebook #48',
+      repoEn: 'yancongya/scroll-casebook #48',
+      titleZh: 'Fix bili-history missing cid fallback · 需要我处理',
+      titleEn: 'Fix bili-history missing cid fallback · Changes requested',
+      noteZh: '审阅指出空 playlist_id 分支未做 None 防护，需补 single-file 回归用例并重跑 pytest。',
+      noteEn: 'Reviewer flagged missing None guard on empty playlist_id branch; add regression test and re-run pytest.',
+    },
+    waitingUpstream: [
+      {
+        repo: 'anthropics/claude-code-action #314',
+        repoEn: 'anthropics/claude-code-action #314',
+        titleZh: 'feat: allow read-only tool profile manifest validation',
+        titleEn: 'feat: allow read-only tool profile manifest validation',
+      },
+      {
+        repo: 'astral-sh/uv #9821',
+        repoEn: 'astral-sh/uv #9821',
+        titleZh: 'docs(cron): clarify --offline wheel cache lockfile behavior',
+        titleEn: 'docs(cron): clarify --offline wheel cache lockfile behavior',
+      },
+    ],
+    trackedOutbound: [
+      {
+        repo: 'yancongya/bili-cli-fork #19',
+        repoEn: 'yancongya/bili-cli-fork #19',
+        titleZh: 'patch: preserve duration when history omits arc.duration',
+        titleEn: 'patch: preserve duration when history omits arc.duration',
+      },
+      {
+        repo: 'oven-sh/bun #15402',
+        repoEn: 'oven-sh/bun #15402',
+        titleZh: 'fix(sqlite): handle WAL checkpoint on read-only mount',
+        titleEn: 'fix(sqlite): handle WAL checkpoint on read-only mount',
+      },
+      {
+        repo: 'Textualize/rich #3612',
+        repoEn: 'Textualize/rich #3612',
+        titleZh: 'fix(table): wide CJK cell wrapping width calculation',
+        titleEn: 'fix(table): wide CJK cell wrapping width calculation',
+      },
+    ],
+    noteZh: '收件箱采集时未读为 0。PR 是另一路 gh search prs 查询：收件箱没未读，不等于没有待改补丁。',
+    noteEn: 'Inbox unread was 0 at snapshot time; standalone gh search prs prevents silent review requests from slipping.',
+  },
+  activity: {
+    totalEvents: 14,
+    segments: [
+      { key: 'push', labelZh: '推送事件', labelEn: 'Push', count: 7, color: '#76dc8f' },
+      { key: 'pr-open', labelZh: '开启 PR', labelEn: 'Open PR', count: 2, color: '#a2baf6' },
+      { key: 'pr-merge', labelZh: '合并 PR', labelEn: 'Merged PR', count: 2, color: '#c4a7ed' },
+      { key: 'star', labelZh: '加星标', labelEn: 'Starred', count: 2, color: '#ecbb72' },
+      { key: 'fork', labelZh: '派生仓库', labelEn: 'Forked', count: 1, color: '#9daaa7' },
+    ],
+    storiesZh: [
+      {
+        repo: 'yancongya/scroll-casebook',
+        detail: '主分支与 feat/github-daily-layout 累计 5 次推送；合入 PR #46 热力卷轴校准与 PR #47 脚手架隔离。',
+      },
+      {
+        repo: 'astral-sh/uv',
+        detail: '派生上游并提交 PR #9821 离线缓存文档补丁，加星并记录到工具链底座。',
+      },
+      {
+        repo: 'yancongya/bili-cli-fork',
+        detail: '向 patch branch 推送 2 次 commit，兼容失效分 P 的空 duration 回退解析。',
+      },
+    ],
+    storiesEn: [
+      {
+        repo: 'yancongya/scroll-casebook',
+        detail: '5 pushes across main & feat/github-daily-layout; merged PR #46 calibration and PR #47 scaffold guard.',
+      },
+      {
+        repo: 'astral-sh/uv',
+        detail: 'Forked repo, starred release, and submitted PR #9821 offline wheel cache docs fix.',
+      },
+      {
+        repo: 'yancongya/bili-cli-fork',
+        detail: 'Pushed 2 commits fixing fallback arc.duration parsing for deleted multi-part entries.',
+      },
+    ],
+    noteZh: '仅统计本次取得的公开活动。PushEvent 事件数不等于 Commit 条数；也绝不与年度热力图直接相加。',
+    noteEn: '24h public event count never equals raw commit count or adds directly into the 52-week grid.',
+  },
+  radar: [
+    {
+      repo: 'Nemo2011/bilibili-api',
+      statusZh: '领先上游 3 个提交',
+      statusEn: '+3 commits ahead of pinned SHA',
+      descZh: '新增 WBI 签名风控退避参数 w_rid 校验，只读历史快照接口无破坏性变更，可保持当前版本。',
+      descEn: 'Added w_rid retry backoff on WBI signing; read-only history endpoints stay backwards-compatible.',
+      tone: '#abc0e9',
+    },
+    {
+      repo: 'yt-dlp/yt-dlp',
+      statusZh: '领先上游 7 个提交',
+      statusEn: '+7 commits ahead · VTT fix',
+      descZh: '包含 B 站多 P 合集 ai-zh 字幕 VTT 毫秒级时间轴对齐补丁，建议执行 uv tool upgrade yt-dlp。',
+      descEn: 'Includes Bilibili multi-part ai-zh VTT millisecond alignment fix; worth running uv tool upgrade yt-dlp.',
+      tone: '#9beba6',
+    },
+  ],
+  trending: [
+    {
+      rankLabel: '01',
+      name: 'astral-sh/uv',
+      categoryZh: 'Python 包与运行时',
+      categoryEn: 'Python Toolchain',
+      whatZh: 'Rust 编写的极速 Python 包与虚拟环境管理器，单文件替代 pip / venv / pipx。',
+      whatEn: 'Ultra-fast Rust Python package & project manager replacing pip, venv, and pipx.',
+      whyZh: '12 秒内锁定 study / report 隔离虚拟环境',
+      whyEn: 'Bootstraps isolated Python environments cleanly',
+      stars: '48,920',
+      forks: '1,420',
+      lang: 'Rust',
+      pushedAt: '2026-12-13 06:42',
+    },
+    {
+      rankLabel: '02',
+      name: 'browser-use/browser-use',
+      categoryZh: '浏览器自动化 Agent',
+      categoryEn: 'Browser Agent',
+      whatZh: '面向 Agent 的结构化 DOM 节点解析与离线 Playwright 动作录制框架。',
+      whatEn: 'Structured DOM extraction and deterministic Playwright browser actions for agents.',
+      whyZh: '验证只读网页手账交互与桌面端/移动端无溢出',
+      whyEn: 'Verifies offline HTML interactions & responsive layouts',
+      stars: '54,180',
+      forks: '5,840',
+      lang: 'Python',
+      pushedAt: '2026-12-13 04:18',
+    },
+    {
+      rankLabel: '03',
+      name: 'cloudflare/agents',
+      categoryZh: '边缘定时运行时',
+      categoryEn: 'Scheduled Runtime',
+      whatZh: '支持持久化状态机、Cron 定时唤醒与流式 RPC 的轻量 Agent 运行时。',
+      whatEn: 'Stateful TypeScript agent SDK with durable SQLite memory and built-in cron alarms.',
+      whyZh: '参考 24h Cron 托管调度与防重发状态锁设计',
+      whyEn: 'Reference model for cron alarms & receipt dedupe',
+      stars: '12,640',
+      forks: '890',
+      lang: 'TypeScript',
+      pushedAt: '2026-12-12 23:10',
+    },
+    {
+      rankLabel: '04',
+      name: 'ggerganov/llama.cpp',
+      categoryZh: '本地端侧推理',
+      categoryEn: 'Local Inference',
+      whatZh: '零外部服务依赖的纯 C/C++ 本地量化推理引擎，离线跑通摘要与分类节点。',
+      whatEn: 'Dependency-free C/C++ local LLM inference engine running quantized models offline.',
+      whyZh: '全离线编辑台在无外网环境下打分与概括标题',
+      whyEn: 'Offline editorial summarization without cloud calls',
+      stars: '74,310',
+      forks: '10,720',
+      lang: 'C++',
+      pushedAt: '2026-12-12 21:55',
+    },
+    {
+      rankLabel: '05',
+      name: 'anomalyco/opencode',
+      categoryZh: '终端 Coding Agent',
+      categoryEn: 'Terminal Agent CLI',
+      whatZh: '开源终端编程 Agent CLI，原生支持多模型路由与只读目录权限边界控制。',
+      whatEn: 'Open-source terminal coding agent with multi-provider routing and read-only guardrails.',
+      whyZh: '直接挂接 casebook.py 三插件脚手架调度矩阵',
+      whyEn: 'Orchestrates casebook.py plugin CLIs directly',
+      stars: '21,450',
+      forks: '1,630',
+      lang: 'Go',
+      pushedAt: '2026-12-12 19:30',
+    },
+  ] as GithubProjectItem[],
+  picks: [
+    {
+      rankLabel: '优先看',
+      name: 'Nemo2011/bilibili-api',
+      categoryZh: 'B 站只读协议',
+      categoryEn: 'Bilibili Read API',
+      whatZh: '完整封装 B 站 WBI 鉴权、观看历史、收藏夹与 CC/AI 字幕时间轴拉取接口。',
+      whatEn: 'Clean Python wrapper covering WBI signing, watch history, favorites, and AI/CC captions.',
+      whyZh: '比对 patches/bili-history-cid.patch 的 cid 缺省字段处理',
+      whyEn: 'Compare missing cid fallback against patches/',
+      stars: '2,840',
+      forks: '394',
+      lang: 'Python',
+      pushedAt: '2026-12-12 17:40',
+    },
+    {
+      rankLabel: '备选',
+      name: 'SYSTRAN/faster-whisper',
+      categoryZh: '离线字幕转写',
+      categoryEn: 'Local ASR Engine',
+      whatZh: '基于 CTranslate2 的 4 倍速本地音频转写，无字幕 B 站长视频自动兜底。',
+      whatEn: '4x faster Whisper reimplementation via CTranslate2 for captionless study videos.',
+      whyZh: '视频研读预设 01「抓片取证」的核心离线转写后端',
+      whyEn: 'Core offline ASR fallback in Video Study pipeline',
+      stars: '14,910',
+      forks: '1,180',
+      lang: 'Python',
+      pushedAt: '2026-12-11 15:20',
+    },
+    {
+      rankLabel: '备选',
+      name: 'typst/typst',
+      categoryZh: '排版长图渲染',
+      categoryEn: 'Fast Typesetting',
+      whatZh: '毫秒级增量编译的现代排版引擎，适合直接渲染高 DPI 纸面手账与 PDF 讲义。',
+      whatEn: 'Fast programmable typesetting engine ideal for dense editorial tickets & study sheets.',
+      whyZh: '对比 Pillow 绘制，大幅减少长图文本换行边界开销',
+      whyEn: 'Benchmark against Pillow study_longimage layout',
+      stars: '39,860',
+      forks: '1,090',
+      lang: 'Rust',
+      pushedAt: '2026-12-11 11:05',
+    },
+    {
+      rankLabel: '备选',
+      name: 'cli/cli',
+      categoryZh: 'GitHub 官方命令行',
+      categoryEn: 'Official GitHub CLI',
+      whatZh: '一条 gh api / gh search prs 只读查询个人通知、待办评审与 52 周贡献日历。',
+      whatEn: 'Official gh CLI for zero-browser read-only querying of PRs, reviews & heatmaps.',
+      whyZh: 'GitHub 日报插件唯一上游采集通道，原生继承本地权限',
+      whyEn: 'Sole read-only collection channel for github-daily',
+      stars: '38,490',
+      forks: '6,120',
+      lang: 'Go',
+      pushedAt: '2026-12-10 22:12',
+    },
+    {
+      rankLabel: '备选',
+      name: 'charmbracelet/gum',
+      categoryZh: '终端交互组件',
+      categoryEn: 'Shell UI Kit',
+      whatZh: '把筛选表格、确认流与分段日志挂进任意 Python / Shell CLI 脚手架。',
+      whatEn: 'Glamorous shell primitives for interactive CLI prompts, pickers & spinners.',
+      whyZh: '快速优化 casebook.py 交互式初始化与 cron 安装确认',
+      whyEn: 'Polishes interactive casebook.py setup & cron flows',
+      stars: '19,320',
+      forks: '430',
+      lang: 'Go',
+      pushedAt: '2026-12-09 18:45',
+    },
+  ] as GithubProjectItem[],
+  heatmapLevels: (() => {
+    // 52 cols x 7 rows (364 cells, first 2 empty for Thursday alignment, last is focus day Dec 13 = 11 acts)
+    const cells: (0 | 1 | 2 | 3 | 4 | -1)[] = [];
+    for (let i = 0; i < 364; i++) {
+      if (i < 2) {
+        cells.push(-1);
+      } else if (i === 363) {
+        cells.push(4);
+      } else {
+        const mod = (i * 11 + (i % 7) * 5) % 17;
+        cells.push(mod === 0 || mod === 6 ? 4 : mod === 2 || mod === 11 ? 3 : mod === 4 || mod === 14 ? 2 : mod === 8 ? 1 : 0);
+      }
+    }
+    return cells;
+  })(),
+};
+

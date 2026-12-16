@@ -1,4 +1,4 @@
-import { CSSProperties, FormEvent, ReactNode, useEffect, useState } from 'react';
+import { CSSProperties, FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Download, Loader2, Play, RefreshCw, RotateCcw, Terminal } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import {
@@ -40,8 +40,10 @@ interface AgentPipelineBarProps {
   onChangeCustomName: (name: string) => void;
   onChangePrompt: (text: string) => void;
   onSimulateInstall: (overridePrompt?: string) => void;
+  onInstallPlugins?: () => void;
   onDispatchPrompt: (overridePrompt?: string) => void;
   onRandomizePrompt: () => void;
+  onIntroSettled?: () => void;
   onClearStatus: () => void;
 }
 
@@ -60,13 +62,17 @@ export function AgentPipelineBar({
   onChangeCustomName,
   onChangePrompt,
   onSimulateInstall,
+  onInstallPlugins,
   onDispatchPrompt,
   onRandomizePrompt,
+  onIntroSettled,
   onClearStatus,
 }: AgentPipelineBarProps) {
   const [lineupReady, setLineupReady] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
+  const onIntroSettledRef = useRef(onIntroSettled);
+  onIntroSettledRef.current = onIntroSettled;
 
   useEffect(() => {
     installAudioGestureUnlock();
@@ -84,6 +90,7 @@ export function AgentPipelineBar({
       clearTimers();
       if (motion.matches) {
         setLineupReady(true);
+        timers.push(window.setTimeout(() => onIntroSettledRef.current?.(), 140));
         return;
       }
       setLineupReady(false);
@@ -98,6 +105,8 @@ export function AgentPipelineBar({
             timers.push(window.setTimeout(() => playIntroPopSound(Number(slot)), delayMs));
           });
           timers.push(window.setTimeout(() => playIntroSloganChime(), 620));
+          // Fire onIntroSettled right after slogan cel + speech-bubble strip finish settling
+          timers.push(window.setTimeout(() => onIntroSettledRef.current?.(), 1040));
         }, 1250)
       );
     };
@@ -294,50 +303,58 @@ export function AgentPipelineBar({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              aria-label={lang === 'zh' ? '随机刷新提示词' : 'Randomize prompt'}
-              disabled={isBusy}
-              onClick={onRandomizePrompt}
-              title={lang === 'zh' ? '随机刷新输入框提示词' : 'Randomize input prompt'}
-              className="inline-flex items-center justify-center rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] p-1.5 text-[#1C1B18] transition-colors hover:border-[#D94322] hover:text-[#D94322] disabled:opacity-55 cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
-
             {installReady ? (
-              <button
-                type="submit"
-                data-agent-run-btn
-                disabled={isBusy}
-                style={{ backgroundColor: isBusy ? '#6D665A' : activeAdapter.color }}
-                className="inline-flex items-center gap-1 rounded-md border-[1.5px] border-[#1C1B18] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0px_#1C1B18] transition-transform active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-65 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {taskPhase === 'dispatching' || taskPhase === 'running' ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Play className="h-3 w-3 fill-current" />
-                )}
-                <span>
-                  {taskPhase === 'dispatching'
-                    ? lang === 'zh'
-                      ? '下发…'
-                      : 'Dispatching…'
-                    : taskPhase === 'running'
+              <>
+                <button
+                  type="button"
+                  aria-label={lang === 'zh' ? '随机刷新提示词' : 'Randomize prompt'}
+                  disabled={isBusy}
+                  onClick={onRandomizePrompt}
+                  title={lang === 'zh' ? '随机刷新输入框提示词' : 'Randomize input prompt'}
+                  className="inline-flex items-center justify-center rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] p-1.5 text-[#1C1B18] transition-colors hover:border-[#D94322] hover:text-[#D94322] disabled:opacity-55 cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  type="submit"
+                  data-agent-run-btn
+                  disabled={isBusy}
+                  style={{ backgroundColor: isBusy ? '#6D665A' : activeAdapter.color }}
+                  className="inline-flex items-center gap-1 rounded-md border-[1.5px] border-[#1C1B18] px-2.5 py-1.5 text-[11px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0px_#1C1B18] transition-transform active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-65 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {taskPhase === 'dispatching' || taskPhase === 'running' ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Play className="h-3 w-3 fill-current" />
+                  )}
+                  <span>
+                    {taskPhase === 'dispatching'
                       ? lang === 'zh'
-                        ? '执行中…'
-                        : 'Running…'
-                      : lang === 'zh'
-                        ? '开始任务'
-                        : 'Run Task'}
-                </span>
-              </button>
+                        ? '下发…'
+                        : 'Dispatching…'
+                      : taskPhase === 'running'
+                        ? lang === 'zh'
+                          ? '执行中…'
+                          : 'Running…'
+                        : lang === 'zh'
+                          ? '开始任务'
+                          : 'Run Task'}
+                  </span>
+                </button>
+              </>
             ) : (
               <button
                 type="button"
                 data-agent-install-btn
                 disabled={isBusy}
-                onClick={() => onSimulateInstall()}
+                onClick={() => {
+                  if (taskPhase === 'scaffolds-ready' && onInstallPlugins) {
+                    onInstallPlugins();
+                  } else {
+                    onSimulateInstall();
+                  }
+                }}
                 className="inline-flex items-center gap-1 rounded-md border border-[#1C1B18]/45 bg-[#FAF6EE] px-2.5 py-1.5 text-[11px] font-bold text-[#1C1B18] transition-colors hover:border-[#B45309] hover:text-[#B45309] disabled:opacity-55 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {taskPhase === 'preparing' || taskPhase === 'installing' ? (
@@ -350,9 +367,13 @@ export function AgentPipelineBar({
                     ? lang === 'zh'
                       ? '安装中…'
                       : 'Installing…'
-                    : lang === 'zh'
-                      ? '开始安装'
-                      : 'Start Install'}
+                    : taskPhase === 'scaffolds-ready'
+                      ? lang === 'zh'
+                        ? '安装插件'
+                        : 'Install Plugins'
+                      : lang === 'zh'
+                        ? '开始安装'
+                        : 'Start Install'}
                 </span>
               </button>
             )}
@@ -393,15 +414,15 @@ export function AgentPipelineBar({
             </span>
           </>
         ) : (
-          <div className="flex flex-wrap items-center justify-center gap-2 max-w-[700px]">
-            {taskPhase === 'done' ? (
+          <div className="flex flex-wrap md:flex-nowrap items-center justify-center gap-2 max-w-[860px]">
+            {taskPhase === 'done' || taskPhase === 'scaffolds-ready' ? (
               <CheckCircle2 className="h-3.5 w-3.5 text-[#1D6F42] shrink-0" />
             ) : (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D94322] shrink-0" />
             )}
-            <span role="status" className="font-bold text-[#1C1B18]">{statusMessage}</span>
+            <span role="status" className="font-bold text-[#1C1B18] truncate max-w-[460px]">{statusMessage}</span>
             {compiledCli && (
-              <code title={lang === 'zh' ? '模拟命令，仅展示' : 'Illustrative command, not executed'} className="hidden md:inline-block truncate max-w-[330px] rounded bg-[#EFE9DA]/85 px-1.5 py-0.5 font-mono text-[10px] text-[#5A554C]">
+              <code title={lang === 'zh' ? '模拟命令，仅展示' : 'Illustrative command, not executed'} className="hidden lg:inline-block truncate max-w-[220px] rounded bg-[#EFE9DA]/85 px-1.5 py-0.5 font-mono text-[10px] text-[#5A554C]">
                 $ {compiledCli}
               </code>
             )}

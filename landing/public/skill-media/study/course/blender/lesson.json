@@ -1,0 +1,195 @@
+{
+  "schema": "casebook-lesson-render/v1",
+  "scope": "single",
+  "preset": "blender",
+  "presentation": "structured",
+  "title": "证据取证与四件套研读实录 · sample-data/lesson.mp4",
+  "summary": "基于 sample-data/lesson.mp4（12.0s）与真实抽帧证据生成的「Blender 实作与核验」离线研读课件。Stage 1 保留音视频、WebVTT/SRT 字幕与 6 张 FFmpeg 关键帧，Stage 2 由 study_lesson + study_lesson_web 校验并同源渲染。",
+  "prerequisites": [
+    "Python >= 3.11 + ffmpeg（提取 16kHz WAV 与 JPEG 关键帧）",
+    "只读 evidence.json：无需重下原片即可切换 5 套研读预设"
+  ],
+  "synthesis": "证据取证与内容排版解耦后，既能随时打开阶段 1 的原片/截图核真伪，又能一键产出统一账户归属和页脚的离线四件套。",
+  "chapters": [
+    {
+      "id": "append-base",
+      "item": 1,
+      "heading": "空白工程追加 ToonFaceMix 节点",
+      "goal": "验证独立 .blend 资产无缺失引用 (append_asset = 1)",
+      "start": 0.0,
+      "end": 4.0,
+      "explain": "先从全新空白工程追加 ToonFaceMix 节点组，确保不依赖原教学环境贴图或驱动；实测 append_asset = 1 达标。",
+      "points": [],
+      "blocks": [
+        {
+          "type": "route",
+          "label": "操作路径",
+          "items": [
+            "选择主节点组",
+            "打包外部灰度图",
+            "空白工程 File > Append",
+            "跑第一轮 Cycles 检查"
+          ]
+        }
+      ],
+      "pitfall": "若眼白仍接在同一路梯度下，调整脸部阈值时眼白边界会跟着飘移。",
+      "check": "append_asset = 1/1，face_edge_min_step_px 当前实测 21.6 px (>= 18 px 门槛)。",
+      "exercise": "",
+      "answer": "",
+      "illustration": "I01-F001",
+      "illustration_caption": "00:01 原片基准界面与节点骨架截图",
+      "refs": [
+        "I01-S001",
+        "I01-F001",
+        "I01-F002"
+      ]
+    },
+    {
+      "id": "eye-decouple",
+      "item": 1,
+      "heading": "眼白灰度隔离与明暗边步长检查",
+      "goal": "校验 face_edge_min_step_px >= 18 且 eye_before <= 4",
+      "start": 4.0,
+      "end": 8.0,
+      "explain": "对照原片 04–08 秒逻辑，把眼白遮罩输入端改为固定灰度 0.50，只在阈值跨过临界角时整体切换受光面。",
+      "points": [],
+      "blocks": [
+        {
+          "type": "warning",
+          "label": "易错提醒",
+          "body": "eye_before_switch_delta 实测 2.1 px (<= 4)；eye_after_switch_delta 实测 52.0 px (>= 45)。"
+        }
+      ],
+      "pitfall": "",
+      "check": "正侧光角度切换前后，眼白边界保持锐利整块跳变，不出现渐隐灰边。",
+      "exercise": "",
+      "answer": "",
+      "illustration": "I01-F003",
+      "illustration_caption": "00:05 明暗边界对比抽样帧",
+      "refs": [
+        "I01-S002",
+        "I01-F003",
+        "I01-F006"
+      ]
+    },
+    {
+      "id": "light-gate",
+      "item": 1,
+      "heading": "旋转灯光多角度实渲门禁",
+      "goal": "确认 rotated_light_pixel_delta = 0 才通过验收",
+      "start": 8.0,
+      "end": 12.0,
+      "explain": "执行 toon-face-threshold 五项声明式门禁打分（93/88 PASS），同时旋转场景主光源确认表面明暗边界稳定（0 px 偏差）。",
+      "points": [],
+      "blocks": [
+        {
+          "type": "check",
+          "label": "验收标准",
+          "body": "5/5 指标全绿灯，仅担保 Blender 5.3 + Cycles CPU 路径；临时音视频在出件后自动清理。"
+        }
+      ],
+      "pitfall": "",
+      "check": "",
+      "exercise": "",
+      "answer": "",
+      "illustration": "I01-F005",
+      "illustration_caption": "00:10 最终交付前全链路复查帧",
+      "refs": [
+        "I01-S003",
+        "I01-F004",
+        "I01-F005"
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "evidence.json",
+      "definition": "Stage 1 产出的只读取证目录，记录全片字幕时段与关键帧文件校验。"
+    },
+    {
+      "term": "contact-sheet.png",
+      "definition": "Stage 1 由 FFmpeg 拼接的全片缩略图联络表，用于快速扫描画面密度。"
+    },
+    {
+      "term": "delivery.json",
+      "definition": "Stage 2 交付清单（casebook-study-delivery/v1），锁定各格式 sha256 修订指纹。"
+    }
+  ],
+  "sources": [
+    {
+      "item": 1,
+      "title": "证据目录整理与离线四件套导出 (sample-data/lesson.mp4)",
+      "type": "video",
+      "part": "1",
+      "url": "",
+      "duration": 12.0,
+      "original": "video.mp4",
+      "creator": "青蓝节点工坊 · 执行台 @yancongya",
+      "description": "使用 sample-data/lesson.mp4 与 sample-data/lesson.srt 实时抽帧、抽取 16kHz PCM 音频并绑定章节时间戳的真实全流程样例。",
+      "subtitles": {
+        "source": "captions-srt",
+        "srt": "captions.srt",
+        "vtt": "captions.vtt",
+        "count": 3
+      },
+      "coverage": []
+    }
+  ],
+  "blender_verification": {
+    "passed": true,
+    "status": "accepted",
+    "checks": [
+      {
+        "id": "append_asset",
+        "min": 1,
+        "max": 1,
+        "revise": "修复节点组资产标记、接口或外部依赖；从新工程重新导入。",
+        "actual": 1,
+        "passed": true
+      },
+      {
+        "id": "face_edge_min_step_px",
+        "min": 18,
+        "revise": "检查灰度 Mask 接线与控制值是否真的移动皮肤边界。",
+        "actual": 21.6,
+        "passed": true
+      },
+      {
+        "id": "eye_before_switch_delta",
+        "max": 4,
+        "revise": "眼白输入固定灰度，而不是沿用皮肤的渐变。",
+        "actual": 2.1,
+        "passed": true
+      },
+      {
+        "id": "eye_after_switch_delta",
+        "min": 45,
+        "revise": "确认眼白固定灰度位于前后控制值之间，且使用同一阈值。",
+        "actual": 52.0,
+        "passed": true
+      },
+      {
+        "id": "rotated_light_pixel_delta",
+        "max": 0,
+        "revise": "排查任何意外的受光节点；保持阈值由显式输入控制。",
+        "actual": 0.0,
+        "passed": true
+      }
+    ],
+    "revise": [],
+    "goal": "toon-face-threshold",
+    "schema": "casebook-blender-verification/v1",
+    "domain": "Blender 复做笔记",
+    "score": 93,
+    "threshold": 88
+  },
+  "stage1_capture_dir": "/skill-media/study/capture/item-01",
+  "account_profile": {
+    "handle": "@yancongya",
+    "creator": "青蓝节点工坊",
+    "creator_uid": "UID: 29184710"
+  },
+  "footer": {
+    "repository": "https://github.com/yancongya/scroll-casebook"
+  }
+}

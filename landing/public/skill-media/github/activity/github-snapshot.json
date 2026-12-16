@@ -1,0 +1,246 @@
+{
+  "schema": "github-daily/v1",
+  "synthetic": true,
+  "focus": "activity",
+  "edition_date": "2026-12-13",
+  "account": {
+    "display_name": "葱鸭 (yancongya)",
+    "handle": "@yancongya",
+    "location": "Hangzhou, CN · Python / TypeScript / Blender",
+    "stats": {
+      "repos": 42,
+      "followers": 29,
+      "following": 36,
+      "starred": 318
+    },
+    "heatmap_focus_count": 11
+  },
+  "summary": {
+    "headline": "先解 scroll-casebook #48 阻塞，再合入上游字幕修复",
+    "description": "scroll-casebook PR #48 收到边界审阅意见（未读通知为 0，由独立 PR 搜索兜底检出）；昨日共记录 14 条活动事件，yt-dlp 上游领先 7 个提交含 B 站 ai-zh VTT 时间轴补丁。"
+  },
+  "inbox": {
+    "unread_notifications": 0,
+    "action_needed": {
+      "repo": "yancongya/scroll-casebook #48",
+      "title": "Fix bili-history missing cid fallback · 需要我处理",
+      "note": "审阅指出空 playlist_id 分支未做 None 防护，需补 single-file 回归用例并重跑 pytest。"
+    },
+    "waiting_upstream": [
+      {
+        "repo": "anthropics/claude-code-action #314",
+        "title": "feat: allow read-only tool profile manifest validation"
+      },
+      {
+        "repo": "astral-sh/uv #9821",
+        "title": "docs(cron): clarify --offline wheel cache lockfile behavior"
+      }
+    ],
+    "outbound_prs": [
+      {
+        "repo": "yancongya/bili-cli-fork #19",
+        "title": "patch: preserve duration when history omits arc.duration"
+      },
+      {
+        "repo": "oven-sh/bun #15402",
+        "title": "fix(sqlite): handle WAL checkpoint on read-only mount"
+      },
+      {
+        "repo": "Textualize/rich #3612",
+        "title": "fix(table): wide CJK cell wrapping width calculation"
+      }
+    ]
+  },
+  "activity": {
+    "total_events": 14,
+    "segments": [
+      {
+        "label": "推送事件",
+        "count": 7,
+        "color": "#76dc8f"
+      },
+      {
+        "label": "开启 PR",
+        "count": 2,
+        "color": "#a2baf6"
+      },
+      {
+        "label": "合并 PR",
+        "count": 2,
+        "color": "#c4a7ed"
+      },
+      {
+        "label": "加星标",
+        "count": 2,
+        "color": "#ecbb72"
+      },
+      {
+        "label": "派生仓库",
+        "count": 1,
+        "color": "#9daaa7"
+      }
+    ]
+  },
+  "radar": [
+    {
+      "repo": "Nemo2011/bilibili-api",
+      "status": "领先上游 3 个提交",
+      "desc": "新增 WBI 签名风控退避参数 w_rid 校验，只读历史快照接口无破坏性变更，可保持当前版本。",
+      "tone": "#abc0e9"
+    },
+    {
+      "repo": "yt-dlp/yt-dlp",
+      "status": "领先上游 7 个提交",
+      "desc": "包含 B 站多 P 合集 ai-zh 字幕 VTT 毫秒级时间轴对齐补丁，建议执行 uv tool upgrade yt-dlp。",
+      "tone": "#9beba6"
+    }
+  ],
+  "trending_top_5": [
+    {
+      "rankLabel": "01",
+      "name": "astral-sh/uv",
+      "categoryZh": "Python 包与运行时",
+      "categoryEn": "Python Toolchain",
+      "whatZh": "Rust 编写的极速 Python 包与虚拟环境管理器，单文件替代 pip / venv / pipx。",
+      "whatEn": "Ultra-fast Rust Python package & project manager replacing pip, venv, and pipx.",
+      "whyZh": "12 秒内锁定 study / report 隔离虚拟环境",
+      "whyEn": "Bootstraps isolated Python environments cleanly",
+      "stars": "48,920",
+      "forks": "1,420",
+      "lang": "Rust",
+      "pushedAt": "2026-12-13 06:42"
+    },
+    {
+      "rankLabel": "02",
+      "name": "browser-use/browser-use",
+      "categoryZh": "浏览器自动化 Agent",
+      "categoryEn": "Browser Agent",
+      "whatZh": "面向 Agent 的结构化 DOM 节点解析与离线 Playwright 动作录制框架。",
+      "whatEn": "Structured DOM extraction and deterministic Playwright browser actions for agents.",
+      "whyZh": "验证只读网页手账交互与桌面端/移动端无溢出",
+      "whyEn": "Verifies offline HTML interactions & responsive layouts",
+      "stars": "54,180",
+      "forks": "5,840",
+      "lang": "Python",
+      "pushedAt": "2026-12-13 04:18"
+    },
+    {
+      "rankLabel": "03",
+      "name": "cloudflare/agents",
+      "categoryZh": "边缘定时运行时",
+      "categoryEn": "Scheduled Runtime",
+      "whatZh": "支持持久化状态机、Cron 定时唤醒与流式 RPC 的轻量 Agent 运行时。",
+      "whatEn": "Stateful TypeScript agent SDK with durable SQLite memory and built-in cron alarms.",
+      "whyZh": "参考 24h Cron 托管调度与防重发状态锁设计",
+      "whyEn": "Reference model for cron alarms & receipt dedupe",
+      "stars": "12,640",
+      "forks": "890",
+      "lang": "TypeScript",
+      "pushedAt": "2026-12-12 23:10"
+    },
+    {
+      "rankLabel": "04",
+      "name": "ggerganov/llama.cpp",
+      "categoryZh": "本地端侧推理",
+      "categoryEn": "Local Inference",
+      "whatZh": "零外部服务依赖的纯 C/C++ 本地量化推理引擎，离线跑通摘要与分类节点。",
+      "whatEn": "Dependency-free C/C++ local LLM inference engine running quantized models offline.",
+      "whyZh": "全离线编辑台在无外网环境下打分与概括标题",
+      "whyEn": "Offline editorial summarization without cloud calls",
+      "stars": "74,310",
+      "forks": "10,720",
+      "lang": "C++",
+      "pushedAt": "2026-12-12 21:55"
+    },
+    {
+      "rankLabel": "05",
+      "name": "anomalyco/opencode",
+      "categoryZh": "终端 Coding Agent",
+      "categoryEn": "Terminal Agent CLI",
+      "whatZh": "开源终端编程 Agent CLI，原生支持多模型路由与只读目录权限边界控制。",
+      "whatEn": "Open-source terminal coding agent with multi-provider routing and read-only guardrails.",
+      "whyZh": "直接挂接 casebook.py 三插件脚手架调度矩阵",
+      "whyEn": "Orchestrates casebook.py plugin CLIs directly",
+      "stars": "21,450",
+      "forks": "1,630",
+      "lang": "Go",
+      "pushedAt": "2026-12-12 19:30"
+    }
+  ],
+  "curated_picks": [
+    {
+      "rankLabel": "优先看",
+      "name": "Nemo2011/bilibili-api",
+      "categoryZh": "B 站只读协议",
+      "categoryEn": "Bilibili Read API",
+      "whatZh": "完整封装 B 站 WBI 鉴权、观看历史、收藏夹与 CC/AI 字幕时间轴拉取接口。",
+      "whatEn": "Clean Python wrapper covering WBI signing, watch history, favorites, and AI/CC captions.",
+      "whyZh": "比对 patches/bili-history-cid.patch 的 cid 缺省字段处理",
+      "whyEn": "Compare missing cid fallback against patches/",
+      "stars": "2,840",
+      "forks": "394",
+      "lang": "Python",
+      "pushedAt": "2026-12-12 17:40"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "SYSTRAN/faster-whisper",
+      "categoryZh": "离线字幕转写",
+      "categoryEn": "Local ASR Engine",
+      "whatZh": "基于 CTranslate2 的 4 倍速本地音频转写，无字幕 B 站长视频自动兜底。",
+      "whatEn": "4x faster Whisper reimplementation via CTranslate2 for captionless study videos.",
+      "whyZh": "视频研读预设 01「抓片取证」的核心离线转写后端",
+      "whyEn": "Core offline ASR fallback in Video Study pipeline",
+      "stars": "14,910",
+      "forks": "1,180",
+      "lang": "Python",
+      "pushedAt": "2026-12-11 15:20"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "typst/typst",
+      "categoryZh": "排版长图渲染",
+      "categoryEn": "Fast Typesetting",
+      "whatZh": "毫秒级增量编译的现代排版引擎，适合直接渲染高 DPI 纸面手账与 PDF 讲义。",
+      "whatEn": "Fast programmable typesetting engine ideal for dense editorial tickets & study sheets.",
+      "whyZh": "对比 Pillow 绘制，大幅减少长图文本换行边界开销",
+      "whyEn": "Benchmark against Pillow study_longimage layout",
+      "stars": "39,860",
+      "forks": "1,090",
+      "lang": "Rust",
+      "pushedAt": "2026-12-11 11:05"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "cli/cli",
+      "categoryZh": "GitHub 官方命令行",
+      "categoryEn": "Official GitHub CLI",
+      "whatZh": "一条 gh api / gh search prs 只读查询个人通知、待办评审与 52 周贡献日历。",
+      "whatEn": "Official gh CLI for zero-browser read-only querying of PRs, reviews & heatmaps.",
+      "whyZh": "GitHub 日报插件唯一上游采集通道，原生继承本地权限",
+      "whyEn": "Sole read-only collection channel for github-daily",
+      "stars": "38,490",
+      "forks": "6,120",
+      "lang": "Go",
+      "pushedAt": "2026-12-10 22:12"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "charmbracelet/gum",
+      "categoryZh": "终端交互组件",
+      "categoryEn": "Shell UI Kit",
+      "whatZh": "把筛选表格、确认流与分段日志挂进任意 Python / Shell CLI 脚手架。",
+      "whatEn": "Glamorous shell primitives for interactive CLI prompts, pickers & spinners.",
+      "whyZh": "快速优化 casebook.py 交互式初始化与 cron 安装确认",
+      "whyEn": "Polishes interactive casebook.py setup & cron flows",
+      "stars": "19,320",
+      "forks": "430",
+      "lang": "Go",
+      "pushedAt": "2026-12-09 18:45"
+    }
+  ],
+  "footer": {
+    "repo": "https://github.com/yancongya/scroll-casebook",
+    "scope_note": "账号、通知与仓库状态以采集时为准。星标与派生均为累计值，最近推送不等于发布新版本，没有数据的指标不作零。"
+  }
+}

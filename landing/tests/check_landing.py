@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -32,7 +33,7 @@ def check_entrance(browser, width, slow=False):
         }""")
         assert abs(coords[0]-coords[1]) < 1.5, (width,coords)
     expect(page.locator("[data-landing-bot]").first).to_be_hidden()
-    expect(page.get_by_role("heading", name="一套脚手架打底，技能插件即插即拔。")).to_be_hidden()
+    expect(page.get_by_role("heading", name=re.compile(r"闲置的云电脑怎么处理.*挂机的云服务"))).to_be_hidden()
     page.clock.run_for(760)
     expect(bar).to_have_attribute("data-landing-lineup-ready", "true")
     metrics = page.locator("[data-landing-lineup]").evaluate("""el => {

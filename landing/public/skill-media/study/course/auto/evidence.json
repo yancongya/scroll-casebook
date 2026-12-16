@@ -1,0 +1,230 @@
+{
+  "schema": "casebook-study/v1",
+  "kind": "single",
+  "preset": "practical",
+  "profile": {
+    "label": "软件实操",
+    "guide": "画面里反复出现软件界面、参数面板、命令行或代码，目标是让人照着做出来。",
+    "sections": [
+      "操作步骤",
+      "容易踩的坑",
+      "动手练习"
+    ],
+    "blocks": [
+      "route",
+      "steps",
+      "check",
+      "warning"
+    ],
+    "editorial": {
+      "tag": "WORKSHOP NOTES",
+      "focus": "结果对照",
+      "body": "按图复做",
+      "ink": "#403470",
+      "accent": "#c2b3f6"
+    },
+    "sampling_ref": "practical",
+    "prompt_refs": [
+      "practical"
+    ],
+    "sampling": {
+      "sample": 5,
+      "frames": 14,
+      "ocr": true
+    },
+    "engines": {
+      "vid2md": {
+        "interval": 6,
+        "scene_threshold": 8,
+        "no_ocr": false
+      },
+      "video2course": {
+        "max_frames": 48,
+        "scene_threshold": 0.3,
+        "chunk_minutes": 12
+      }
+    },
+    "prompts": {
+      "evidence": "关注原片演示了哪些界面、操作和关键选择。有理由再研究可核实参数、版本差异或报错；参数看不清就留待核对，不从软件常识补写作者未展示的值。",
+      "brief": "用遇到的问题、实际操作和结果串成一条能跟着做的路线。关键入口或参数有证据才写，顺序和并列设置确有需要才用清单。"
+    }
+  },
+  "sampling": {
+    "schema": "casebook-study-sampling/v1",
+    "profiles": {
+      "practical": {
+        "sampling": {
+          "sample": 5,
+          "frames": 14,
+          "ocr": true
+        },
+        "engines": {
+          "vid2md": {
+            "interval": 6,
+            "scene_threshold": 8,
+            "no_ocr": false
+          },
+          "video2course": {
+            "max_frames": 48,
+            "scene_threshold": 0.3,
+            "chunk_minutes": 12
+          }
+        }
+      },
+      "theory": {
+        "sampling": {
+          "sample": 16,
+          "frames": 8,
+          "ocr": false
+        },
+        "engines": {
+          "vid2md": {
+            "interval": 20,
+            "scene_threshold": 13,
+            "no_ocr": true
+          },
+          "video2course": {
+            "max_frames": 20,
+            "scene_threshold": 0.48,
+            "chunk_minutes": 18
+          }
+        }
+      },
+      "case": {
+        "sampling": {
+          "sample": 8,
+          "frames": 12,
+          "ocr": true
+        },
+        "engines": {
+          "vid2md": {
+            "interval": 10,
+            "scene_threshold": 9,
+            "no_ocr": false
+          },
+          "video2course": {
+            "max_frames": 36,
+            "scene_threshold": 0.36,
+            "chunk_minutes": 14
+          }
+        }
+      },
+      "auto": {
+        "sampling": {
+          "sample": 8,
+          "frames": 12,
+          "ocr": false
+        },
+        "engines": {}
+      }
+    }
+  },
+  "title": "证据取证与四件套研读实录 · sample-data/lesson.mp4",
+  "account": {
+    "name": "@yancongya",
+    "creator": "青蓝节点工坊",
+    "creator_uid": "UID: 29184710"
+  },
+  "items": [
+    {
+      "item": 1,
+      "type": "video",
+      "title": "证据目录整理与离线四件套导出 (sample-data/lesson.mp4)",
+      "part": "1",
+      "url": "https://www.bilibili.com/video/BV14K421v7r/",
+      "creator": "青蓝节点工坊",
+      "duration": 12.0,
+      "original": "video.mp4",
+      "subtitles": {
+        "source": "captions-srt",
+        "srt": "captions.srt",
+        "vtt": "captions.vtt",
+        "count": 3
+      },
+      "audio": {
+        "file": "audio.wav",
+        "sample_rate": 16000,
+        "channels": 1,
+        "codec": "pcm_s16le"
+      },
+      "coverage": [],
+      "evidence": [
+        {
+          "id": "I01-S001",
+          "type": "subtitle",
+          "start": 0.0,
+          "end": 4.0,
+          "text": "选中立方体，进入编辑模式，切到边选择。"
+        },
+        {
+          "id": "I01-S002",
+          "type": "subtitle",
+          "start": 4.0,
+          "end": 8.0,
+          "text": "对同一组边按 Ctrl+B 做倒角，拖动控制宽度。"
+        },
+        {
+          "id": "I01-S003",
+          "type": "subtitle",
+          "start": 8.0,
+          "end": 12.0,
+          "text": "转到斜侧看高光是否沿新边连续。"
+        },
+        {
+          "id": "I01-F001",
+          "type": "frame",
+          "at": 1.2,
+          "image": "frame-001.jpg",
+          "sha256": "a271a74937c345e8",
+          "bytes": 6304,
+          "ocr": ""
+        },
+        {
+          "id": "I01-F002",
+          "type": "frame",
+          "at": 3.2,
+          "image": "frame-002.jpg",
+          "sha256": "a271a74937c345e8",
+          "bytes": 6304,
+          "ocr": "preset=practical --ocr | ffmpeg frame capture"
+        },
+        {
+          "id": "I01-F003",
+          "type": "frame",
+          "at": 5.6,
+          "image": "frame-003.jpg",
+          "sha256": "8f58c64e189d14c3",
+          "bytes": 6486,
+          "ocr": "preset=practical --ocr | ffmpeg frame capture"
+        },
+        {
+          "id": "I01-F004",
+          "type": "frame",
+          "at": 8.4,
+          "image": "frame-004.jpg",
+          "sha256": "5833e49cf38f31c7",
+          "bytes": 7535,
+          "ocr": "shader node inspect | edge threshold 0.42"
+        },
+        {
+          "id": "I01-F005",
+          "type": "frame",
+          "at": 10.8,
+          "image": "frame-005.jpg",
+          "sha256": "5833e49cf38f31c7",
+          "bytes": 7535,
+          "ocr": ""
+        },
+        {
+          "id": "I01-F006",
+          "type": "frame",
+          "at": 6.5,
+          "image": "adaptive-shot-001.jpg",
+          "sha256": "8f58c64e189d14c3",
+          "bytes": 6486,
+          "ocr": "dense high-res crop (2x zoom fallback)"
+        }
+      ]
+    }
+  ]
+}

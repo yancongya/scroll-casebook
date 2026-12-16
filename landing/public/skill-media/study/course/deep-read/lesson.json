@@ -1,0 +1,147 @@
+{
+  "schema": "casebook-lesson-render/v1",
+  "scope": "single",
+  "preset": "practical",
+  "presentation": "structured",
+  "title": "证据取证与四件套研读实录 · sample-data/lesson.mp4",
+  "summary": "基于 sample-data/lesson.mp4（12.0s）与真实抽帧证据生成的「逐段精读」离线研读课件。Stage 1 保留音视频、WebVTT/SRT 字幕与 6 张 FFmpeg 关键帧，Stage 2 由 study_lesson + study_lesson_web 校验并同源渲染。",
+  "prerequisites": [
+    "Python >= 3.11 + ffmpeg（提取 16kHz WAV 与 JPEG 关键帧）",
+    "只读 evidence.json：无需重下原片即可切换 5 套研读预设"
+  ],
+  "synthesis": "证据取证与内容排版解耦后，既能随时打开阶段 1 的原片/截图核真伪，又能一键产出统一账户归属和页脚的离线四件套。",
+  "chapters": [
+    {
+      "id": "capture-catalog",
+      "item": 1,
+      "heading": "01 · 证据目录先行与去噪抽帧",
+      "goal": "先建字幕时间段与关键帧索引，不直接拿文案覆盖原片",
+      "start": 0.0,
+      "end": 4.0,
+      "explain": "选中立方体，进入编辑模式，再切到边选择。先确认选中的确实是同一组边。",
+      "points": [],
+      "blocks": [
+        {
+          "type": "route",
+          "label": "操作路径",
+          "items": [
+            "ffmpeg 抽 16kHz audio.wav",
+            "字幕转写写 captions.vtt",
+            "按步长抽 5 张关键帧 + contact-sheet",
+            "输出只读 evidence.json"
+          ]
+        }
+      ],
+      "pitfall": "切勿跳过证据包直接凭模型记忆写步骤；画面参数模糊时须老实标记待核对。",
+      "check": "",
+      "exercise": "",
+      "answer": "",
+      "illustration": "I01-F001",
+      "illustration_caption": "00:01 视频起手取证关键帧 (frame-001.jpg)",
+      "refs": [
+        "I01-S001",
+        "I01-F001",
+        "I01-F002"
+      ]
+    },
+    {
+      "id": "trace-back",
+      "item": 1,
+      "heading": "02 · 时间码与图文双轨互证",
+      "goal": "每条结论都能回溯到原片时间点与抽样截图",
+      "start": 4.0,
+      "end": 8.0,
+      "explain": "对同一组边按 Ctrl+B，拖动调整宽度。示例没有给出固定数值，不必照抄一个参数。",
+      "points": [],
+      "blocks": [
+        {
+          "type": "warning",
+          "label": "易错提醒",
+          "body": "截图引用 I01-F003 (00:05.6s) 与高分辨率自适应裁切 adaptive-shot-001.jpg (00:06.5s)，并与同期字幕 [I01-S002] 严格对齐。"
+        }
+      ],
+      "pitfall": "",
+      "check": "",
+      "exercise": "点按章节跳转按钮后，固定播放器能否精准停在 00:04–00:08 字幕区间并同步亮起 WebVTT 字幕？",
+      "answer": "可以：study_lesson_web 通过 JSON cues 自动注入 VTTCue 并在点击 [data-sec] 时跳转到精确秒数。",
+      "illustration": "I01-F003",
+      "illustration_caption": "00:05 字幕与画面证据对齐帧 (frame-003.jpg)",
+      "refs": [
+        "I01-S002",
+        "I01-F003",
+        "I01-F006"
+      ]
+    },
+    {
+      "id": "multi-bundle",
+      "item": 1,
+      "heading": "03 · 四件套离线打包与复用",
+      "goal": "一次采证离线生成 HTML / MD / 长图 PNG / 元数据 JSON",
+      "start": 8.0,
+      "end": 12.0,
+      "explain": "最后将同一份已核验结构同步导出为交互式离线 HTML 课件、结构化 Markdown 笔记、竖版长图 PNG 与 sha256 交付清单 JSON。",
+      "points": [],
+      "blocks": [
+        {
+          "type": "check",
+          "label": "尾段防漏与磁盘清理",
+          "body": "08–12 秒片尾区段已被 I01-S003 与 I01-F005 全覆盖引用；临时大体积媒体按 --retain-media 策略按需清理。"
+        }
+      ],
+      "pitfall": "",
+      "check": "",
+      "exercise": "",
+      "answer": "",
+      "illustration": "I01-F005",
+      "illustration_caption": "00:10 片尾多格式打包检验帧 (frame-005.jpg)",
+      "refs": [
+        "I01-S003",
+        "I01-F004",
+        "I01-F005"
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "evidence.json",
+      "definition": "Stage 1 产出的只读取证目录，记录全片字幕时段与关键帧文件校验。"
+    },
+    {
+      "term": "contact-sheet.png",
+      "definition": "Stage 1 由 FFmpeg 拼接的全片缩略图联络表，用于快速扫描画面密度。"
+    },
+    {
+      "term": "delivery.json",
+      "definition": "Stage 2 交付清单（casebook-study-delivery/v1），锁定各格式 sha256 修订指纹。"
+    }
+  ],
+  "sources": [
+    {
+      "item": 1,
+      "title": "证据目录整理与离线四件套导出 (sample-data/lesson.mp4)",
+      "type": "video",
+      "part": "1",
+      "url": "",
+      "duration": 12.0,
+      "original": "video.mp4",
+      "creator": "青蓝节点工坊 · 执行台 @yancongya",
+      "description": "使用 sample-data/lesson.mp4 与 sample-data/lesson.srt 实时抽帧、抽取 16kHz PCM 音频并绑定章节时间戳的真实全流程样例。",
+      "subtitles": {
+        "source": "captions-srt",
+        "srt": "captions.srt",
+        "vtt": "captions.vtt",
+        "count": 3
+      },
+      "coverage": []
+    }
+  ],
+  "stage1_capture_dir": "/skill-media/study/capture/item-01",
+  "account_profile": {
+    "handle": "@yancongya",
+    "creator": "青蓝节点工坊",
+    "creator_uid": "UID: 29184710"
+  },
+  "footer": {
+    "repository": "https://github.com/yancongya/scroll-casebook"
+  }
+}

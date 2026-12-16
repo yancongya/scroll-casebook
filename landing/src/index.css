@@ -141,6 +141,81 @@
   }
 }
 
+/* Multi-layer Mecha USB expansion choreography (chassis -> wings -> bay -> deck) */
+@keyframes mechaChassisDeploy {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mechaArmorHeaderUnfold {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scaleX(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleX(1);
+  }
+}
+
+@keyframes mechaBaySlideOpen {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-8px) scale(0.97);
+  }
+  65% {
+    opacity: 1;
+    clip-path: inset(-4px);
+    transform: translateY(1px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(-4px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mechaDeckLockIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scaleY(0.82);
+    transform-origin: top center;
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-1px) scaleY(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes mechaTraceGlint {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
 @layer utilities {
   .animate-scaffold-draw {
     animation: scaffoldDrawIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -148,6 +223,22 @@
   .animate-artifact-pop {
     animation: artifactPopIn 280ms cubic-bezier(0.22, 1.16, 0.36, 1) both;
   }
+  .animate-mecha-chassis {
+    animation: mechaChassisDeploy 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-mecha-header {
+    animation: mechaArmorHeaderUnfold 220ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+  }
+  .animate-mecha-bay {
+    animation: mechaBaySlideOpen 280ms cubic-bezier(0.22, 1, 0.36, 1) 105ms both;
+  }
+  .animate-mecha-deck {
+    animation: mechaDeckLockIn 260ms cubic-bezier(0.22, 1.16, 0.36, 1) 175ms both;
+  }
+}
+
+.usb-mecha-shell:hover .usb-glint-bar {
+  animation: mechaTraceGlint 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,7 +246,12 @@
     scroll-behavior: auto;
   }
   .animate-scaffold-draw,
-  .animate-artifact-pop {
+  .animate-artifact-pop,
+  .animate-mecha-chassis,
+  .animate-mecha-header,
+  .animate-mecha-bay,
+  .animate-mecha-deck,
+  .usb-mecha-shell:hover .usb-glint-bar {
     animation: none;
   }
 }
@@ -485,8 +581,15 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 [data-socket-plugin="video-digest"] .plugin-card-caption {
   border-left-color: #235789;
 }
+[data-socket-plugin="github-daily"] .plugin-card-caption {
+  color: #9BAAB2;
+  border-left-color: #9BEBA6;
+}
 .plugin-skill-card:is(:hover, :focus-within) .plugin-card-caption {
   color: #1C1B18;
+}
+[data-socket-plugin="github-daily"].plugin-skill-card:is(:hover, :focus-within) .plugin-card-caption {
+  color: #EAF0EB;
 }
 .plugin-card-stage {
   position: relative;
@@ -509,32 +612,32 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 .scout-far, .scout-mid, .scout-body, .scout-near, .scout-pupils {
   transition: transform 150ms cubic-bezier(.2,.65,.27,1);
 }
-:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-far {
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"],.plugin-feature-hero) .scout-far {
   transform: translate(calc(var(--scout-x,0) * -4px), calc(var(--scout-y,0) * -2.5px));
 }
-:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-mid {
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"],.plugin-feature-hero) .scout-mid {
   transform: translate(calc(var(--scout-x,0) * 3.5px), calc(var(--scout-y,0) * 2px));
 }
-:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-body {
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"],.plugin-feature-hero) .scout-body {
   transform: translate(calc(var(--scout-x,0) * 6px), calc(var(--scout-y,0) * 3px));
 }
-:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-near {
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"],.plugin-feature-hero) .scout-near {
   transform: translate(calc(var(--scout-x,0) * 10px), calc(var(--scout-y,0) * 5px));
 }
-:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],.plugin-feature-hero) .scout-pupils {
+:is([data-socket-plugin="casebook"],[data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"],.plugin-feature-hero) .scout-pupils {
   transform: translate(calc(var(--scout-x,0) * 3.5px), calc(var(--scout-y,0) * 2.2px));
 }
 
-/* Casebook card: duck & "盯——" are hidden below the ledge at rest; peek up & cel-loop on hover */
-.plugin-card-preview .scout-lift {
+/* Casebook card & compact USB: duck & "盯——" are hidden at rest; peek up & cel-loop on hover */
+:is(.plugin-card-preview, [data-usb-hover-art="casebook"]) .scout-lift {
   transform-origin: center bottom;
   transform: translateY(112px);
   opacity: 0;
-  transition: transform 300ms cubic-bezier(.22,1.16,.36,1), opacity 180ms ease;
+  transition: transform 280ms cubic-bezier(.22,1.16,.36,1), opacity 160ms ease;
 }
-.plugin-card-preview .scout-stare {
+:is(.plugin-card-preview, [data-usb-hover-art="casebook"]) .scout-stare {
   opacity: 0;
-  transition: opacity 200ms ease;
+  transition: opacity 180ms ease;
 }
 [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-lift {
   transform: translateY(0);
@@ -544,71 +647,89 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
   opacity: 1;
 }
 [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-body {
-  transform-origin: 158px 80px;
+  transform-origin: center 80%;
   animation: scout-peek-cel 1.4s steps(1,end) infinite;
 }
 [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-stare-dash {
-  transform-origin: 119px 52px;
+  transform-origin: left center;
   animation: scout-stare-cel 1.2s steps(1,end) infinite;
 }
 
-/* Video Digest card: quiet at rest; thinking Scallion Duck + looping stop-motion scan on hover */
+/* Video Digest & GitHub Daily card & compact USB: quiet at rest; thinking Scallion Duck + looping scan on hover */
 .study-pixel { opacity:.2; }
-.study-scan-beam { opacity:0; }
+.study-scan-beam, .usb-mini-scan-beam { opacity:0; }
 .study-progress { stroke-dasharray:1; stroke-dashoffset:1; }
 .study-output { opacity:1; }
 .plugin-card-preview .study-output { opacity:0; }
-.plugin-card-preview .study-duck-think {
+:is(.plugin-card-preview, [data-usb-hover-art="video-digest"], [data-usb-hover-art="github-daily"]) .study-duck-think {
   opacity: 0;
   transform: translateY(96px);
-  transition: transform 300ms cubic-bezier(.22,1.16,.36,1), opacity 200ms ease;
+  transition: transform 280ms cubic-bezier(.22,1.16,.36,1), opacity 180ms ease;
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-duck-think {
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-duck-think {
   opacity: 1;
   transform: translateY(0);
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-duck-bob {
-  transform-origin: 192px 84px;
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-duck-bob {
+  transform-origin: center bottom;
   animation: study-duck-cel 1.5s steps(1,end) infinite;
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-thought-spark {
-  transform-origin: 235px 20px;
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-thought-spark {
+  transform-origin: center center;
   animation: study-spark-cel 1.5s steps(1,end) infinite;
 }
 .study-card-scan {
   opacity: 0;
   transition: opacity 180ms ease;
 }
+:is([data-usb-hover-art="video-digest"], [data-usb-hover-art="github-daily"]) {
+  opacity: 0.34;
+  transition: opacity 180ms ease;
+}
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) :is([data-usb-hover-art="video-digest"], [data-usb-hover-art="github-daily"]) {
+  opacity: 1;
+}
 .study-full-beam {
   opacity: 0;
   transform: translateX(-44px);
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-card-scan {
+.usb-compact-full-beam {
+  opacity: 0;
+  left: -30%;
+}
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-card-scan {
   opacity: 1;
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-full-beam {
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-full-beam {
   animation: study-full-sweep 1.8s steps(14,end) infinite;
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-pixel,
-.plugin-feature-hero[data-plugin-art="study"] .study-pixel {
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .usb-compact-full-beam {
+  animation: usb-compact-full-sweep 1.6s steps(12,end) infinite;
+}
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .usb-mini-scan-beam {
+  animation: usb-mini-sweep 1.6s steps(10,end) infinite;
+}
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-pixel,
+.plugin-feature-hero:is([data-plugin-art="study"],[data-plugin-art="github"]) .study-pixel {
   animation: study-tile 1.8s steps(4,end) var(--pixel-delay) infinite;
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-scan-beam,
-.plugin-feature-hero[data-plugin-art="study"] .study-scan-beam {
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-scan-beam,
+.plugin-feature-hero:is([data-plugin-art="study"],[data-plugin-art="github"]) .study-scan-beam {
   animation: study-sweep 1.8s steps(10,end) infinite;
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-progress,
-.plugin-feature-hero[data-plugin-art="study"] .study-progress {
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-progress,
+.plugin-feature-hero:is([data-plugin-art="study"],[data-plugin-art="github"]) .study-progress {
   animation: study-progress 1.8s steps(14,end) infinite;
 }
-[data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-output,
-.plugin-feature-hero[data-plugin-art="study"] .study-output {
+:is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-output,
+.plugin-feature-hero:is([data-plugin-art="study"],[data-plugin-art="github"]) .study-output {
   animation: study-result 1.8s steps(1,end) infinite;
 }
 
 /* Unified Plugin Modal Hero: transparent-background loose-ink SVG integrated into the paper modal */
 [data-plugin-dialog="casebook"] { --plugin-ink:#D94322; }
 [data-plugin-dialog="video-digest"] { --plugin-ink:#235789; }
+[data-plugin-dialog="github-daily"] { --plugin-ink:#1D6F42; }
 
 .plugin-feature-hero {
   display: grid;
@@ -713,6 +834,7 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 
 [data-plugin-dialog="casebook"] .plugin-feature-hero { animation: landing-strip 240ms var(--land-in) both; }
 [data-plugin-dialog="video-digest"] .plugin-feature-hero { animation: landing-strip 240ms var(--land-in) both; }
+[data-plugin-dialog="github-daily"] .plugin-feature-hero { animation: landing-strip 240ms var(--land-in) both; }
 
 @keyframes scout-peek-cel {
   0%,100% { rotate: 0deg; scale: 1; }
@@ -750,6 +872,16 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
   45% { opacity:.9; transform:translateX(124px); }
   55%,100% { opacity:0; transform:translateX(124px); }
 }
+@keyframes usb-compact-full-sweep {
+  0% { opacity:.95; left:-28%; }
+  62% { opacity:.95; left:108%; }
+  70%,100% { opacity:0; left:108%; }
+}
+@keyframes usb-mini-sweep {
+  0% { opacity:.95; transform:translateX(0); }
+  55% { opacity:.95; transform:translateX(44px); }
+  65%,100% { opacity:0; transform:translateX(44px); }
+}
 @keyframes study-progress {
   0% { stroke-dashoffset: 1; }
   78%,92% { stroke-dashoffset: 0; }
@@ -762,12 +894,12 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 }
 
 @media (prefers-reduced-motion:reduce) {
-  .plugin-card-preview *, .study-card-scan *, .plugin-feature-hero *, [data-plugin-dialog] .plugin-feature-hero {
+  .plugin-card-preview *, [data-usb-hover-art] *, .study-card-scan *, .plugin-feature-hero *, [data-plugin-dialog] .plugin-feature-hero {
     animation:none !important; transition:none !important;
   }
-  [data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-card-scan,
-  [data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-output,
-  [data-socket-plugin="video-digest"]:is(:hover,:focus-within) .study-duck-think { opacity:1; transform:none; }
+  :is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-card-scan,
+  :is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-output,
+  :is([data-socket-plugin="video-digest"],[data-socket-plugin="github-daily"]):is(:hover,:focus-within) .study-duck-think { opacity:1; transform:none; }
   [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-lift,
   [data-socket-plugin="casebook"]:is(:hover,:focus-within) .scout-stare { opacity:1; transform:none; }
 }
@@ -787,15 +919,22 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
   50% { opacity: 1; }
 }
 .core-pose-tag { animation: core-pose-tag 1.6s ease-in-out infinite; }
+@keyframes cartridge-seat {
+  0% { transform: translateY(-6px) scale(0.98); }
+  55% { transform: translateY(4px) scale(1.01); }
+  100% { transform: translateY(3px) scale(1); }
+}
+.animate-cartridge-seat { animation: cartridge-seat 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .core-pose-scan { display: none; }
   .core-pose-tag { animation: none; }
+  .animate-cartridge-seat { animation: none; }
 }
 
-/* Portrait staging: a wide-but-tall window cannot host the side rail, so the
-   whole stage ladders into a single column — hub, scaffold, then the plug tray.
-   Matches `isRailLayout()` in WorkbenchHero (width >= 1024 AND landscape). */
-@media (min-width: 1024px) and (orientation: portrait) {
+/* Portrait & square staging: when viewport width <= height, isRailLayout() switches
+   data-plugin-layout to "tray" even at >= 1024px so Hub, Core, and USB tray stack
+   cleanly vertically with all plugins parked below the panel. */
+@media (min-width: 1024px) {
   [data-landing-stage="workbench"][data-plugin-layout="tray"] {
     display: flex;
     flex-direction: column;
@@ -819,7 +958,7 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
   }
   [data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
 }

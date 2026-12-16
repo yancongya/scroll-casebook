@@ -1,0 +1,36 @@
+{
+  "schema": "casebook-study-delivery/v1",
+  "revision": "cf2241b18bd481c8b94b1d8a70e4f45069ff987699d63f465b29d7bc7d04d9a6",
+  "files": {
+    "markdown": {
+      "file": "lesson.md",
+      "sha256": "d8426bf13715e0d023f13bbb9500dd75166d17044f404146819a1dab3306e41a",
+      "bytes": 4297
+    },
+    "html": {
+      "file": "lesson.html",
+      "sha256": "dd117865b7cb89cf581b4e1ae3cb04e4821bb37fd99f5739f9ba00bdb4d47b29",
+      "bytes": 46872
+    },
+    "long_image": {
+      "file": "lesson-long.png",
+      "sha256": "029e1c00723c7638129b58c8915ef6da03a354fdc87ee8d2e63fc9d9a1c97a25",
+      "bytes": 235258
+    },
+    "quick_image": {
+      "file": "lesson.png",
+      "sha256": "029e1c00723c7638129b58c8915ef6da03a354fdc87ee8d2e63fc9d9a1c97a25",
+      "bytes": 235258
+    },
+    "canonical": {
+      "file": "lesson.json",
+      "sha256": "cf2241b18bd481c8b94b1d8a70e4f45069ff987699d63f465b29d7bc7d04d9a6",
+      "bytes": 6705
+    },
+    "evidence": {
+      "file": "evidence.json",
+      "sha256": "dfe38974f44d898eddca86ddcc1e47d66369cb57119fd8212a1485041ea185ee",
+      "bytes": 5884
+    }
+  }
+}

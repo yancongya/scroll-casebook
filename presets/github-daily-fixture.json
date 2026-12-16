@@ -1,0 +1,281 @@
+{
+  "schema": "casebook-github-fixture/v1",
+  "dateLabel": "2026-12-13",
+  "dateChinese": "2026年12月13日 周日 · @yancongya · 公开与个人授权汇总",
+  "dateEnglish": "Sun, Dec 13, 2026 · @yancongya · Read-only gh CLI snapshot",
+  "account": {
+    "displayNameZh": "葱鸭 (yancongya)",
+    "displayNameEn": "ScallionDuck (yancongya)",
+    "handle": "@yancongya",
+    "locationZh": "Hangzhou, CN · Python / TypeScript / Blender",
+    "locationEn": "Hangzhou, CN · OSS Tooling",
+    "bioZh": "构建本地只读自动化工作台（scroll-casebook 作者 · 只拉取公开 GitHub 快照）",
+    "bioEn": "Author of scroll-casebook · Read-only gh snapshot collector",
+    "stats": [
+      { "labelZh": "公开仓库", "labelEn": "Public Repos", "subZh": "含个人 Fork", "subEn": "incl. forks", "value": 42 },
+      { "labelZh": "粉丝", "labelEn": "Followers", "value": 29 },
+      { "labelZh": "关注", "labelEn": "Following", "value": 36 },
+      { "labelZh": "收藏项目", "labelEn": "Starred", "subZh": "累计星标", "subEn": "total stars", "value": 318 }
+    ],
+    "focusDayCount": 11,
+    "noteZh": "仅统计 gh auth 只读范围内的公开仓库与个人 Fork；未抓取组织私有仓，缺口指标如实留空。",
+    "noteEn": "Covers readable public repos and personal forks via gh auth; private org stats remain isolated."
+  },
+  "summary": {
+    "eyebrowZh": "今日晨读",
+    "eyebrowEn": "Morning Read",
+    "headlineZh": "先解 scroll-casebook #48 阻塞，再合入上游字幕修复",
+    "headlineEn": "Unblock scroll-casebook #48 first, then pull yt-dlp subtitle fix",
+    "descZh": "scroll-casebook PR #48 收到边界审阅意见（未读通知为 0，由独立 PR 搜索兜底检出）；昨日共记录 14 条活动事件，yt-dlp 上游领先 7 个提交含 B 站 ai-zh VTT 时间轴补丁。",
+    "descEn": "scroll-casebook PR #48 flagged for edge-case guard (caught by standalone PR query despite 0 unread inbox); 14 public events yesterday and yt-dlp is +7 commits ahead with Bilibili ai-zh VTT fix."
+  },
+  "inbox": {
+    "unreadNotifications": 0,
+    "priority": {
+      "repo": "yancongya/scroll-casebook #48",
+      "repoEn": "yancongya/scroll-casebook #48",
+      "titleZh": "Fix bili-history missing cid fallback · 需要我处理",
+      "titleEn": "Fix bili-history missing cid fallback · Changes requested",
+      "noteZh": "审阅指出空 playlist_id 分支未做 None 防护，需补 single-file 回归用例并重跑 pytest。",
+      "noteEn": "Reviewer flagged missing None guard on empty playlist_id branch; add regression test and re-run pytest."
+    },
+    "waitingUpstream": [
+      {
+        "repo": "anthropics/claude-code-action #314",
+        "repoEn": "anthropics/claude-code-action #314",
+        "titleZh": "feat: allow read-only tool profile manifest validation",
+        "titleEn": "feat: allow read-only tool profile manifest validation"
+      },
+      {
+        "repo": "astral-sh/uv #9821",
+        "repoEn": "astral-sh/uv #9821",
+        "titleZh": "docs(cron): clarify --offline wheel cache lockfile behavior",
+        "titleEn": "docs(cron): clarify --offline wheel cache lockfile behavior"
+      }
+    ],
+    "trackedOutbound": [
+      {
+        "repo": "yancongya/bili-cli-fork #19",
+        "repoEn": "yancongya/bili-cli-fork #19",
+        "titleZh": "patch: preserve duration when history omits arc.duration",
+        "titleEn": "patch: preserve duration when history omits arc.duration"
+      },
+      {
+        "repo": "oven-sh/bun #15402",
+        "repoEn": "oven-sh/bun #15402",
+        "titleZh": "fix(sqlite): handle WAL checkpoint on read-only mount",
+        "titleEn": "fix(sqlite): handle WAL checkpoint on read-only mount"
+      },
+      {
+        "repo": "Textualize/rich #3612",
+        "repoEn": "Textualize/rich #3612",
+        "titleZh": "fix(table): wide CJK cell wrapping width calculation",
+        "titleEn": "fix(table): wide CJK cell wrapping width calculation"
+      }
+    ],
+    "noteZh": "收件箱采集时未读为 0。PR 是另一路 gh search prs 查询：收件箱没未读，不等于没有待改补丁。",
+    "noteEn": "Inbox unread was 0 at snapshot time; standalone gh search prs prevents silent review requests from slipping."
+  },
+  "activity": {
+    "totalEvents": 14,
+    "segments": [
+      { "key": "push", "labelZh": "推送事件", "labelEn": "Push", "count": 7, "color": "#76dc8f" },
+      { "key": "pr-open", "labelZh": "开启 PR", "labelEn": "Open PR", "count": 2, "color": "#a2baf6" },
+      { "key": "pr-merge", "labelZh": "合并 PR", "labelEn": "Merged PR", "count": 2, "color": "#c4a7ed" },
+      { "key": "star", "labelZh": "加星标", "labelEn": "Starred", "count": 2, "color": "#ecbb72" },
+      { "key": "fork", "labelZh": "派生仓库", "labelEn": "Forked", "count": 1, "color": "#9daaa7" }
+    ],
+    "storiesZh": [
+      {
+        "repo": "yancongya/scroll-casebook",
+        "detail": "主分支与 feat/github-daily-layout 累计 5 次推送；合入 PR #46 热力卷轴校准与 PR #47 脚手架隔离。"
+      },
+      {
+        "repo": "astral-sh/uv",
+        "detail": "派生上游并提交 PR #9821 离线缓存文档补丁，加星并记录到工具链底座。"
+      },
+      {
+        "repo": "yancongya/bili-cli-fork",
+        "detail": "向 patch branch 推送 2 次 commit，兼容失效分 P 的空 duration 回退解析。"
+      }
+    ],
+    "storiesEn": [
+      {
+        "repo": "yancongya/scroll-casebook",
+        "detail": "5 pushes across main & feat/github-daily-layout; merged PR #46 calibration and PR #47 scaffold guard."
+      },
+      {
+        "repo": "astral-sh/uv",
+        "detail": "Forked repo, starred release, and submitted PR #9821 offline wheel cache docs fix."
+      },
+      {
+        "repo": "yancongya/bili-cli-fork",
+        "detail": "Pushed 2 commits fixing fallback arc.duration parsing for deleted multi-part entries."
+      }
+    ],
+    "noteZh": "仅统计本次取得的公开活动。PushEvent 事件数不等于 Commit 条数；也绝不与年度热力图直接相加。",
+    "noteEn": "24h public event count never equals raw commit count or adds directly into the 52-week grid."
+  },
+  "radar": [
+    {
+      "repo": "Nemo2011/bilibili-api",
+      "statusZh": "领先上游 3 个提交",
+      "statusEn": "+3 commits ahead of pinned SHA",
+      "descZh": "新增 WBI 签名风控退避参数 w_rid 校验，只读历史快照接口无破坏性变更，可保持当前版本。",
+      "descEn": "Added w_rid retry backoff on WBI signing; read-only history endpoints stay backwards-compatible.",
+      "tone": "#abc0e9"
+    },
+    {
+      "repo": "yt-dlp/yt-dlp",
+      "statusZh": "领先上游 7 个提交",
+      "statusEn": "+7 commits ahead · VTT fix",
+      "descZh": "包含 B 站多 P 合集 ai-zh 字幕 VTT 毫秒级时间轴对齐补丁，建议执行 uv tool upgrade yt-dlp。",
+      "descEn": "Includes Bilibili multi-part ai-zh VTT millisecond alignment fix; worth running uv tool upgrade yt-dlp.",
+      "tone": "#9beba6"
+    }
+  ],
+  "trending": [
+    {
+      "rankLabel": "01",
+      "name": "astral-sh/uv",
+      "categoryZh": "Python 包与运行时",
+      "categoryEn": "Python Toolchain",
+      "whatZh": "Rust 编写的极速 Python 包与虚拟环境管理器，单文件替代 pip / venv / pipx。",
+      "whatEn": "Ultra-fast Rust Python package & project manager replacing pip, venv, and pipx.",
+      "whyZh": "12 秒内锁定 study / report 隔离虚拟环境",
+      "whyEn": "Bootstraps isolated Python environments cleanly",
+      "stars": "48,920",
+      "forks": "1,420",
+      "lang": "Rust",
+      "pushedAt": "2026-12-13 06:42"
+    },
+    {
+      "rankLabel": "02",
+      "name": "browser-use/browser-use",
+      "categoryZh": "浏览器自动化 Agent",
+      "categoryEn": "Browser Agent",
+      "whatZh": "面向 Agent 的结构化 DOM 节点解析与离线 Playwright 动作录制框架。",
+      "whatEn": "Structured DOM extraction and deterministic Playwright browser actions for agents.",
+      "whyZh": "验证只读网页手账交互与桌面端/移动端无溢出",
+      "whyEn": "Verifies offline HTML interactions & responsive layouts",
+      "stars": "54,180",
+      "forks": "5,840",
+      "lang": "Python",
+      "pushedAt": "2026-12-13 04:18"
+    },
+    {
+      "rankLabel": "03",
+      "name": "cloudflare/agents",
+      "categoryZh": "边缘定时运行时",
+      "categoryEn": "Scheduled Runtime",
+      "whatZh": "支持持久化状态机、Cron 定时唤醒与流式 RPC 的轻量 Agent 运行时。",
+      "whatEn": "Stateful TypeScript agent SDK with durable SQLite memory and built-in cron alarms.",
+      "whyZh": "参考 24h Cron 托管调度与防重发状态锁设计",
+      "whyEn": "Reference model for cron alarms & receipt dedupe",
+      "stars": "12,640",
+      "forks": "890",
+      "lang": "TypeScript",
+      "pushedAt": "2026-12-12 23:10"
+    },
+    {
+      "rankLabel": "04",
+      "name": "ggerganov/llama.cpp",
+      "categoryZh": "本地端侧推理",
+      "categoryEn": "Local Inference",
+      "whatZh": "零外部服务依赖的纯 C/C++ 本地量化推理引擎，离线跑通摘要与分类节点。",
+      "whatEn": "Dependency-free C/C++ local LLM inference engine running quantized models offline.",
+      "whyZh": "全离线编辑台在无外网环境下打分与概括标题",
+      "whyEn": "Offline editorial summarization without cloud calls",
+      "stars": "74,310",
+      "forks": "10,720",
+      "lang": "C++",
+      "pushedAt": "2026-12-12 21:55"
+    },
+    {
+      "rankLabel": "05",
+      "name": "anomalyco/opencode",
+      "categoryZh": "终端 Coding Agent",
+      "categoryEn": "Terminal Agent CLI",
+      "whatZh": "开源终端编程 Agent CLI，原生支持多模型路由与只读目录权限边界控制。",
+      "whatEn": "Open-source terminal coding agent with multi-provider routing and read-only guardrails.",
+      "whyZh": "直接挂接 casebook.py 三插件脚手架调度矩阵",
+      "whyEn": "Orchestrates casebook.py plugin CLIs directly",
+      "stars": "21,450",
+      "forks": "1,630",
+      "lang": "Go",
+      "pushedAt": "2026-12-12 19:30"
+    }
+  ],
+  "picks": [
+    {
+      "rankLabel": "优先看",
+      "name": "Nemo2011/bilibili-api",
+      "categoryZh": "B 站只读协议",
+      "categoryEn": "Bilibili Read API",
+      "whatZh": "完整封装 B 站 WBI 鉴权、观看历史、收藏夹与 CC/AI 字幕时间轴拉取接口。",
+      "whatEn": "Clean Python wrapper covering WBI signing, watch history, favorites, and AI/CC captions.",
+      "whyZh": "比对 patches/bili-history-cid.patch 的 cid 缺省字段处理",
+      "whyEn": "Compare missing cid fallback against patches/",
+      "stars": "2,840",
+      "forks": "394",
+      "lang": "Python",
+      "pushedAt": "2026-12-12 17:40"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "SYSTRAN/faster-whisper",
+      "categoryZh": "离线字幕转写",
+      "categoryEn": "Local ASR Engine",
+      "whatZh": "基于 CTranslate2 的 4 倍速本地音频转写，无字幕 B 站长视频自动兜底。",
+      "whatEn": "4x faster Whisper reimplementation via CTranslate2 for captionless study videos.",
+      "whyZh": "视频研读预设 01「抓片取证」的核心离线转写后端",
+      "whyEn": "Core offline ASR fallback in Video Study pipeline",
+      "stars": "14,910",
+      "forks": "1,180",
+      "lang": "Python",
+      "pushedAt": "2026-12-11 15:20"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "typst/typst",
+      "categoryZh": "排版长图渲染",
+      "categoryEn": "Fast Typesetting",
+      "whatZh": "毫秒级增量编译的现代排版引擎，适合直接渲染高 DPI 纸面手账与 PDF 讲义。",
+      "whatEn": "Fast programmable typesetting engine ideal for dense editorial tickets & study sheets.",
+      "whyZh": "对比 Pillow 绘制，大幅减少长图文本换行边界开销",
+      "whyEn": "Benchmark against Pillow study_longimage layout",
+      "stars": "39,860",
+      "forks": "1,090",
+      "lang": "Rust",
+      "pushedAt": "2026-12-11 11:05"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "cli/cli",
+      "categoryZh": "GitHub 官方命令行",
+      "categoryEn": "Official GitHub CLI",
+      "whatZh": "一条 gh api / gh search prs 只读查询个人通知、待办评审与 52 周贡献日历。",
+      "whatEn": "Official gh CLI for zero-browser read-only querying of PRs, reviews & heatmaps.",
+      "whyZh": "GitHub 日报插件唯一上游采集通道，原生继承本地权限",
+      "whyEn": "Sole read-only collection channel for github-daily",
+      "stars": "38,490",
+      "forks": "6,120",
+      "lang": "Go",
+      "pushedAt": "2026-12-10 22:12"
+    },
+    {
+      "rankLabel": "备选",
+      "name": "charmbracelet/gum",
+      "categoryZh": "终端交互组件",
+      "categoryEn": "Shell UI Kit",
+      "whatZh": "把筛选表格、确认流与分段日志挂进任意 Python / Shell CLI 脚手架。",
+      "whatEn": "Glamorous shell primitives for interactive CLI prompts, pickers & spinners.",
+      "whyZh": "快速优化 casebook.py 交互式初始化与 cron 安装确认",
+      "whyEn": "Polishes interactive casebook.py setup & cron flows",
+      "stars": "19,320",
+      "forks": "430",
+      "lang": "Go",
+      "pushedAt": "2026-12-09 18:45"
+    }
+  ]
+}

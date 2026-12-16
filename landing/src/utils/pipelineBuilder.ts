@@ -1,5 +1,6 @@
 import {
   CustomSkillConfig,
+  GithubFocusPreset,
   Lang,
   PERIOD_CRON_MAP,
   PeriodPreset,
@@ -12,6 +13,7 @@ export interface PipelineStateInput {
   activePlugins: PluginId[];
   casebookPeriod: PeriodPreset;
   videoPreset: VideoPreset;
+  githubFocus?: GithubFocusPreset;
   scaffold: ScaffoldOptions;
   customSkill: CustomSkillConfig;
   lang: Lang;
@@ -53,7 +55,7 @@ export function validateCustomSkill(config: CustomSkillConfig, lang: Lang): { va
 }
 
 export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildResult {
-  const { activePlugins, casebookPeriod, videoPreset, scaffold, lang } = input;
+  const { activePlugins, casebookPeriod, videoPreset, githubFocus = 'inbox', scaffold, lang } = input;
   const statePrefix = scaffold.stateIsolation ? '--state "$HOME/.local/state/scroll-casebook" ' : '';
   const commands: string[] = [];
 
@@ -61,8 +63,8 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
     commands.push(
       `python3 casebook.py --profile "$PROFILE" doctor`,
       lang === 'zh'
-        ? '# 请在左侧或右侧插入至少一个 Skill 插件以组装流水线'
-        : '# Plug at least one Skill on either side to assemble your pipeline'
+        ? '# 请在左侧、右侧或底部插入至少一个 Skill 插件以组装流水线'
+        : '# Plug at least one Skill on any core socket to assemble your pipeline'
     );
   } else {
     commands.push(`python3 casebook.py --profile "$PROFILE" doctor`);
@@ -83,6 +85,14 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
         `python3 casebook.py --profile "$PROFILE" study pipeline --bundle "$STUDY/evidence" --sources "$STUDY/sources" --preset ${videoPreset}${blenderFlags} --out "$STUDY/course"`
       );
     }
+
+    if (activePlugins.includes('github-daily')) {
+      const editorialFlag = scaffold.agentEditorial ? ' --editorial ./gh-editorial.json' : '';
+      commands.push(
+        `python3 casebook.py github ${statePrefix}snapshot --out "$GH/github-snapshot.json"`,
+        `python3 casebook.py github daily --snapshot "$GH/github-snapshot.json" --focus ${githubFocus}${editorialFlag} --out "$GH/daily"`
+      );
+    }
   }
 
   const cronLines: string[] = [];
@@ -97,6 +107,9 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
     if (activePlugins.includes('video-digest')) {
       cronLines.push(`# study host schedule: preset=${videoPreset} (reuses bili-cli + whisper ASR + ffmpeg)`);
     }
+    if (activePlugins.includes('github-daily')) {
+      cronLines.push(`# github daily cron: 08:30 CST -> focus=${githubFocus} (deliver=${scaffold.deliveryFormat})`);
+    }
   }
 
   const profileObj = {
@@ -105,6 +118,7 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
       bili: '/abs/tools/bili',
       'bili-report': '/abs/tools/bili-periods',
       'bili-activity': '/abs/tools/bili-actions-read',
+      gh: '/abs/tools/gh',
       ffmpeg: '/abs/tools/ffmpeg',
       ffprobe: '/abs/tools/ffprobe',
       whisper: '/abs/tools/whisper',
@@ -127,13 +141,25 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
           outputs: ['png', 'html', 'md', 'json'],
         };
       }
+      if (id === 'github-daily') {
+        return {
+          id: 'github-daily',
+          focus: githubFocus,
+          cron: '30 8 * * *',
+          endpoints: ['user/stats', 'contributions-52w', 'pulls/queue', 'events-24h', 'trending'],
+          outputs: ['png', 'html', 'md', 'json'],
+          readOnly: true,
+        };
+      }
       return {
         id: 'study',
         preset: videoPreset,
         sharedEngines:
           videoPreset === 'blender'
             ? ['bili video subtitle', 'ffmpeg keyframes', 'blender -b (Goal >= 88)']
-            : ['bili video subtitle', 'faster-whisper ASR', 'ffmpeg / tesseract'],
+            : videoPreset === 'auto'
+              ? ['probe signals -> auto-route preset', 'faster-whisper ASR', 'ffmpeg / tesseract / blender']
+              : ['bili video subtitle', 'faster-whisper ASR', 'ffmpeg / tesseract'],
         readOnly: true,
       };
     }),
@@ -142,19 +168,27 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
   const executionLog: string[] =
     lang === 'zh'
       ? [
-          `$ casebook.py doctor -> 共有脚手架体检通过 (bili-cli / whisper ASR / ffmpeg / blender / state=${scaffold.stateIsolation ? '隔离' : '本地'})`,
+          `$ casebook.py doctor -> 共有脚手架体检通过 (bili-cli / gh / whisper ASR / ffmpeg / state=${scaffold.stateIsolation ? '隔离' : '本地'})`,
           ...(activePlugins.includes('casebook')
             ? [
-                `[插件: 刷案簿 report] steward.py 只读快照 -> report_core.py 核算周期「${casebookPeriod}」(${PERIOD_CRON_MAP[casebookPeriod].scheduleZh})`,
-                `[渲染器 export_report_bundle] 已生成 report.png / report.html / report.md / report.json`,
+                `[插件: B站日报 report] steward.py 只读快照 -> report_core.py 核算周期「${casebookPeriod}」(${PERIOD_CRON_MAP[casebookPeriod].scheduleZh})`,
+                `[渲染器 export_report_bundle] 已生成新版手账 report.png / report.html / report.md / report.json`,
               ]
             : []),
           ...(activePlugins.includes('video-digest')
             ? [
                 videoPreset === 'blender'
                   ? `[插件: 视频研读 study] 本地检测/安装 blender -> headless 复刻场景，Goal 机制评判推进 (Iter 1->3: 93/88 达标)`
-                  : `[插件: 视频研读 study] 预设「${videoPreset}」· Agent 自判/生成提示词 + ASR/OCR 证据对齐`,
-                `[渲染器 study_render] 已输出预设结构化产物 (${videoPreset === 'blender' ? 'scene_build.py + goal_eval.json' : 'MD / HTML 联动'})`,
+                  : videoPreset === 'auto'
+                    ? `[插件: 视频研读 study] 自主判型模式 (auto) -> 先探测字幕密度/UI文字/3D特征，再热插最佳预设卡匣`
+                    : `[插件: 视频研读 study] 预设「${videoPreset}」· Agent 自判/生成提示词 + ASR/OCR 证据对齐`,
+                `[渲染器 study_render] 已输出新版研读长图与互动页 (${videoPreset === 'blender' ? 'goal_eval.png + html' : 'lesson-long.png + lesson.html'})`,
+              ]
+            : []),
+          ...(activePlugins.includes('github-daily')
+            ? [
+                `[插件: GitHub 日报 github-daily] 焦点「${githubFocus}」· 分离查询 PR 待办队列 + 52 周贡献热力 + 上游雷达`,
+                `[渲染器 github_daily_render] 已输出暗色终端风 github-daily.png / github-daily.html / MD / JSON`,
               ]
             : []),
           ...(scaffold.cronHosted && activePlugins.length > 0
@@ -162,7 +196,7 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
             : [`[提示] 当前为单次手动执行模式，未开启 24h Cron 托管`]),
         ]
       : [
-          `$ casebook.py doctor -> Shared runtime verified (bili-cli / whisper ASR / ffmpeg / blender)`,
+          `$ casebook.py doctor -> Shared runtime verified (bili-cli / gh / whisper ASR / ffmpeg / blender)`,
           ...(activePlugins.includes('casebook')
             ? [
                 `[plugin: report] steward.py read-only snapshot -> report_core.py "${casebookPeriod}" (${PERIOD_CRON_MAP[casebookPeriod].scheduleEn})`,
@@ -173,8 +207,16 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
             ? [
                 videoPreset === 'blender'
                   ? `[plugin: study] local blender ensure/invoke -> Goal judge loop passed (Iter 1->3: 93/88)`
-                  : `[plugin: study] preset "${videoPreset}" · Agent prompt routing/synthesis + ASR/OCR`,
-                `[renderer] Emitted structured preset artifacts (${videoPreset === 'blender' ? 'scene_build.py + goal_eval.json' : 'MD / HTML'})`,
+                  : videoPreset === 'auto'
+                    ? `[plugin: study] autonomous preset (auto) -> probes caption/OCR/3D cues and hot-mounts matching style`
+                    : `[plugin: study] preset "${videoPreset}" · Agent prompt routing/synthesis + ASR/OCR`,
+                `[renderer] Emitted structured preset artifacts (${videoPreset === 'blender' ? 'goal_eval.png + html' : 'lesson-long.png + lesson.html'})`,
+              ]
+            : []),
+          ...(activePlugins.includes('github-daily')
+            ? [
+                `[plugin: github-daily] focus "${githubFocus}" -> PR queue triage + 52w heatmap + upstream radar`,
+                `[renderer] Emitted dark obsidian github-daily.png / github-daily.html / MD / JSON`,
               ]
             : []),
           ...(scaffold.cronHosted && activePlugins.length > 0

@@ -2,10 +2,13 @@
   "name": "scroll-casebook-workspace",
   "private": true,
   "scripts": {
+    "postinstall": "npm --prefix landing install --no-audit --no-fund",
     "dev": "npm --prefix landing run dev",
     "build": "npm --prefix landing run build",
     "preview": "npm --prefix landing run preview",
     "lint": "npm --prefix landing run lint",
-    "test": "npm --prefix landing test"
+    "test": "npm --prefix landing test",
+    "sync:artifacts": "python3 scripts/sync_landing_artifacts.py",
+    "sync:verify": "python3 scripts/sync_landing_artifacts.py --verify"
   }
 }

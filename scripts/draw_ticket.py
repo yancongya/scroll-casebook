@@ -103,7 +103,18 @@ def compose(model, cover=None, avatar=None, name=None, regions=None, live_base=F
             return ImageOps.fit(im.convert("RGB"),size,method=Image.Resampling.LANCZOS,centering=center)
     # Original 1100×720 hero artwork and text positions from the reference layout.
     d.rectangle((0,0,1099,719),fill="#0749E6")
-    if cover:raster.paste(checked_fit(cover,(1100,720)),(0,0))
+    if cover:
+        raster.paste(checked_fit(cover,(1100,720)),(0,0))
+    else:
+        from draw_panel_illustrations import paste as paste_panel
+        # Concentric luminous orbital halo + subtle stars behind bundled repo TV explorer
+        d.ellipse((656,112,1076,532),fill="#1357EC")
+        d.ellipse((702,158,1030,486),fill="#1D64F6")
+        d.arc((640,94,1088,542),start=204,end=346,fill="#6BA4FF",width=3)
+        d.arc((658,136,1076,554),start=16,end=154,fill="#FF98C0",width=3)
+        paste_panel(raster,"orbit",(632,168),452,1.0,(632,60,1095,694))
+        for sx,sy,sr,sc in ((698,138,13,"#FFD761"),(1038,128,10,"#FFA2BE"),(1026,534,14,"#FFD761"),(724,578,10,"#9BE8FF")):
+            d.polygon([(sx,sy-sr),(sx+3,sy-3),(sx+sr,sy),(sx+3,sy+3),(sx,sy+sr),(sx-3,sy+3),(sx-sr,sy),(sx-3,sy-3)],fill=sc)
     rr(62,55,304 if story else 244,47,"#FFF2E7",12)
     T(81,67,"BILIBILI / "+("合成样稿" if (story and story["example"]) or model.get("synthetic") else mode+"度手账"),20,BLUE,True)
     T(55,126,"我的 B 站",83,WHITE,True,stroke=3)

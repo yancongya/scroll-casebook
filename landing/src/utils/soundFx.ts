@@ -210,6 +210,106 @@ export function playMagneticTick(): void {
   tick.stop(now + 0.03);
 }
 
+/**
+ * Progressive rising mechanical tension ratchet while holding inside the
+ * disconnect time-threshold interval (`progress` in [0, 1]).
+ */
+export function playDisconnectThresholdTick(progress: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const t = Math.max(0, Math.min(1, progress));
+  const now = ctx.currentTime;
+  const baseFreq = 310 + t * 430;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.038);
+  gain.gain.setValueAtTime(0.055 + t * 0.035, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.05);
+
+  const click = ctx.createOscillator();
+  const clickGain = ctx.createGain();
+  click.type = 'square';
+  click.frequency.setValueAtTime(1080 + t * 540, now);
+  clickGain.gain.setValueAtTime(0.022 + t * 0.018, now);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+  click.connect(clickGain);
+  clickGain.connect(ctx.destination);
+  click.start(now);
+  click.stop(now + 0.026);
+}
+
+/**
+ * Ascending electromagnetic alignment pulse while holding an unmounted USB
+ * inside Core's connect time-threshold interval (`progress` in [0, 1]).
+ */
+export function playConnectThresholdTick(progress: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const t = Math.max(0, Math.min(1, progress));
+  const now = ctx.currentTime;
+  const baseFreq = 460 + t * 460;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.12, now + 0.042);
+  gain.gain.setValueAtTime(0.05 + t * 0.035, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.052);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.058);
+}
+
+/** Crisp two-note magnetic lock-ready confirmation once connect hold hits 100%. */
+export function playConnectReadyChime(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  [783.99, 1046.5].forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+    gain.gain.setValueAtTime(0.07, now + idx * 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + idx * 0.045);
+    osc.stop(now + idx * 0.045 + 0.12);
+  });
+}
+
+/** Soft descending elastic recoil / magnetic disengage when aborting a hold early. */
+export function playThresholdAbortSound(mode: 'connect' | 'disconnect'): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = mode === 'disconnect' ? 'triangle' : 'sine';
+  osc.frequency.setValueAtTime(mode === 'disconnect' ? 410 : 540, now);
+  osc.frequency.exponentialRampToValueAtTime(mode === 'disconnect' ? 185 : 275, now + 0.065);
+  gain.gain.setValueAtTime(0.06, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.072);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.078);
+}
+
 /** Tactile ink-stamp thud when pressing/dropping a preset seal */
 export function playStampSound(): void {
   const ctx = getAudioContext();

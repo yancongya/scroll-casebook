@@ -1,28 +1,22 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
-  Braces,
   Clock,
   Cog,
   Download,
-  FileImage,
-  FileText,
   Film,
-  Globe,
-  GripHorizontal,
   Languages,
   Layers,
-  Loader2,
   Mic,
   Play,
-  Plug,
   RotateCcw,
   Terminal,
   TerminalSquare,
   Zap,
 } from 'lucide-react';
 import {
+  GithubFocusPreset,
   Lang,
   PeriodPreset,
   PluginId,
@@ -31,25 +25,34 @@ import {
   VideoPreset,
 } from '../data/casebookData';
 import {
-  ArtifactFormat,
   GeneratedArtifactBatch,
   generatePluginArtifacts,
 } from '../data/mockArtifacts';
 import { getCopy } from '../data/i18n';
 import {
   clampOffset2D,
+  computeAdaptiveExpandLayout,
   computeEdgeGapToCore,
-  CORD_EDGE_TOLERANCE,
-  CORD_MIN_STRETCH,
+  computePullDamping,
+  computeThresholdStep,
+  CONNECT_LOCK_HOLD_MS,
   CORD_SNAP_HOLD_MS,
+  DEFAULT_PLUGIN_DOCK_SIDES,
   DEFAULT_PLUGIN_OFFSETS,
+  DockSide,
   DragSession,
   DragToken,
-  getMagneticDockOffset,
+  getUnpluggedEjectOffset,
+  getUsbCompactDimensions,
+  getUsbFlushDockOffset,
   isPointInDropZone,
   Offset2D,
-  resolvePluginDrop,
+  resolveDockSide,
   SNAP_ACCEPT_GAP,
+  USB_EXPANDED_ESTIMATED_HEIGHT,
+  USB_EXPANDED_WIDTH,
+  USB_PORT_ANCHOR_Y,
+  USB_PULL_UNPLUG_DISTANCE,
 } from '../utils/dragDropHelpers';
 import {
   formatSimulatedClock,
@@ -58,6 +61,9 @@ import {
 } from '../utils/pipelineBuilder';
 import {
   playCableSnapSound,
+  playConnectReadyChime,
+  playConnectThresholdTick,
+  playDisconnectThresholdTick,
   playDispatchSound,
   playDoneChime,
   playDuckHonkSound,
@@ -65,6 +71,7 @@ import {
   playPlugSound,
   playScaffoldBuiltSound,
   playStampSound,
+  playThresholdAbortSound,
 } from '../utils/soundFx';
 import {
   AgentId,
@@ -75,7 +82,7 @@ import {
 import { AgentPipelineBar } from './AgentPipelineBar';
 import { ArtifactPreviewModal } from './ArtifactPreviewModal';
 import { GuidedTutorialModal } from './GuidedTutorialModal';
-import { moveScout, PluginCardPreview, resetScout, StudyCardScanOverlay } from './PluginArtwork';
+import { PluginUsbDongle } from './PluginUsbDongle';
 import { ScallionDuckStage } from './ScallionDuckStage';
 import type { PanelMode } from './ScallionDuckStage';
 import type { DragVisualState } from './SketchCanvasStage';
@@ -98,6 +105,8 @@ interface WorkbenchHeroProps {
   onChangePeriod: (period: PeriodPreset) => void;
   videoPreset: VideoPreset;
   onChangeVideoPreset: (preset: VideoPreset) => void;
+  githubFocus: GithubFocusPreset;
+  onChangeGithubFocus: (focus: GithubFocusPreset) => void;
   scaffold: ScaffoldOptions;
   onChangeScaffold: (next: ScaffoldOptions) => void;
   speedMode: '1x' | '60x';
@@ -116,8 +125,6 @@ interface WorkbenchHeroProps {
   onNotify: (title: string, desc: string, color?: string) => void;
 }
 
-const PERIODS: PeriodPreset[] = ['日', '周', '月', '季', '年'];
-const VIDEO_PRESETS: VideoPreset[] = ['timeline', 'deep-read', 'mindmap', 'blender'];
 const PANEL_MODE_ORDER: PanelMode[] = ['install', 'run', 'turbo'];
 const GUIDE_SEEN_KEY = 'scroll-casebook:guide-seen-v1';
 
@@ -146,12 +153,6 @@ function markGuideSeen(): void {
     // Private mode or blocked storage: fall back to always showing the guide
   }
 }
-const ARTIFACT_FORMAT_ICONS: Record<ArtifactFormat, typeof FileImage> = {
-  png: FileImage,
-  html: Globe,
-  md: FileText,
-  json: Braces,
-};
 
 export function WorkbenchHero({
   lang,
@@ -167,6 +168,8 @@ export function WorkbenchHero({
   onChangePeriod,
   videoPreset,
   onChangeVideoPreset,
+  githubFocus,
+  onChangeGithubFocus,
   scaffold,
   onChangeScaffold,
   speedMode,
@@ -193,21 +196,38 @@ export function WorkbenchHero({
   const skillMountedCount = activePlugins.length;
   const isCasebookMounted = activePlugins.includes('casebook');
   const isVideoMounted = activePlugins.includes('video-digest');
+  const isGithubMounted = activePlugins.includes('github-daily');
 
   const [isDesktop, setIsDesktop] = useState<boolean>(() => isRailLayout());
+  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
+    width: 1440,
+    height: 820,
+  });
   const [stageBounds, setStageBounds] = useState<{ maxX: number; maxY: number }>({
-    maxX: 540,
-    maxY: 280,
+    maxX: 560,
+    maxY: 290,
   });
   const [pluginOffsets, setPluginOffsets] = useState<Record<PluginId, Offset2D>>(
     DEFAULT_PLUGIN_OFFSETS
   );
+  const [pluginDockSides, setPluginDockSides] = useState<Record<PluginId, DockSide>>(
+    DEFAULT_PLUGIN_DOCK_SIDES
+  );
+  const [expandedPlugins, setExpandedPlugins] = useState<Record<PluginId, boolean>>({
+    casebook: false,
+    'video-digest': false,
+    'github-daily': false,
+  });
+  const anyPluginExpanded =
+    expandedPlugins.casebook || expandedPlugins['video-digest'] || expandedPlugins['github-daily'];
 
   const [dragSession, setDragSession] = useState<DragSession | null>(null);
   const [overCore, setOverCore] = useState(false);
   const [frontPlugin, setFrontPlugin] = useState<PluginId>('casebook');
-  /** 0 → cable relaxed, 1 → cable fully strained and about to give way. */
+  /** 0 → resting in socket, 1 → pulled past distance+time damping threshold and popped free. */
   const [cordStrain, setCordStrain] = useState(0);
+  /** 0 → outside dock bay, 1 → held past magnetic connect lock threshold. */
+  const [connectProgress, setConnectProgress] = useState(0);
 
   const [coreDragOffset, setCoreDragOffset] = useState<Offset2D>({ x: 0, y: 0 });
   const [isCoreDragging, setIsCoreDragging] = useState<boolean>(false);
@@ -291,6 +311,7 @@ export function WorkbenchHero({
     const listZh = [
       '每天 08:30 帮我出 B 站季报 PNG，并交给 24h Cron 离机托管',
       '用 ASR 提取公开 BV 视频字幕并拆解成思维导图课件',
+      '早上 08:30 整理 GitHub PR 收件箱、贡献热力图、上游雷达与热榜推荐',
       '安装 scroll-casebook 并校验 6 大共有脚手架',
       '每周一自动抓取历史观看手账并生成 Markdown 研读快照',
       '复刻指定 Blender 3D 资产，目标阀值 88 分并启用 Goal 机制',
@@ -298,6 +319,7 @@ export function WorkbenchHero({
     const listEn = [
       'Generate quarterly Bilibili journal PNG daily at 08:30 via 24h Cron',
       'Extract BV video captions with ASR and build a mindmap study digest',
+      'Compile my GitHub PR inbox, heatmap, upstream radar, and picks at 08:30',
       'Install scroll-casebook and check all 6 shared scaffolds',
       'Auto-fetch weekly watch journal every Monday into Markdown snapshot',
       'Ensure local Blender tool, set target goal threshold 88 and run Goal loop',
@@ -313,6 +335,7 @@ export function WorkbenchHero({
 
   const [taskPhase, setTaskPhase] = useState<AgentTaskPhase>('idle');
   const [installReady, setInstallReady] = useState(false);
+  const [tutorialStepIdx, setTutorialStepIdx] = useState(0);
   const [revealedScaffoldCount, setRevealedScaffoldCount] = useState<number>(6);
   const [installedPlugins, setInstalledPlugins] = useState<PluginId[]>([]);
   const [spawningPlugin, setSpawningPlugin] = useState<PluginId | null>(null);
@@ -328,6 +351,7 @@ export function WorkbenchHero({
     artifactId: string;
   } | null>(null);
   const agentTimersRef = useRef<number[]>([]);
+  const pluginPhaseStartedRef = useRef(false);
   const prevSnapActiveRef = useRef(false);
   const cordSnappedRef = useRef(false);
   /** Guards against a single pointerup being served by two live listeners (duplicate plug sound / toasts). */
@@ -336,6 +360,14 @@ export function WorkbenchHero({
   const cordHoldTimerRef = useRef<number | null>(null);
   const cordStrainTickerRef = useRef<number | null>(null);
   const cordHoldStartRef = useRef(0);
+  const disconnectLastStepRef = useRef(-1);
+  const preStretchTriggeredRef = useRef(false);
+  /** Connect-lock dwell: ascending magnetic coil ticks + ready chime inside snap bay. */
+  const connectHoldTimerRef = useRef<number | null>(null);
+  const connectTickerRef = useRef<number | null>(null);
+  const connectHoldStartRef = useRef(0);
+  const connectLockedRef = useRef(false);
+  const connectLastStepRef = useRef(-1);
   const suppressNextClickRef = useRef(false);
 
   const [statusMessage, setStatusMessage] = useState<string>(
@@ -370,9 +402,10 @@ export function WorkbenchHero({
       if (container) {
         const w = container.clientWidth;
         const h = container.clientHeight;
+        setStageSize({ width: w, height: h });
         setStageBounds({
-          maxX: Math.max(360, Math.floor(w / 2 - 156)),
-          maxY: Math.max(240, Math.floor(h / 2 - 72)),
+          maxX: Math.max(380, Math.floor(w / 2 - 96)),
+          maxY: Math.max(250, Math.floor(h / 2 - 48)),
         });
       }
     };
@@ -397,10 +430,14 @@ export function WorkbenchHero({
       prevResetSignalRef.current = resetSignal;
       clearAgentTimers();
       setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
+      setPluginDockSides(DEFAULT_PLUGIN_DOCK_SIDES);
+      setExpandedPlugins({ casebook: false, 'video-digest': false, 'github-daily': false });
       setPromptText(getCopy(lang).deploySection.agentPrompt);
       setWorkbenchOpen(false);
       setInstallReady(false);
+      setTutorialStepIdx(0);
       setTaskPhase('idle');
+      pluginPhaseStartedRef.current = false;
       setStatusMessage(
         lang === 'zh'
           ? '请点击上方「一键安装与装配底座」或输入指令让 Agent 接管'
@@ -420,6 +457,12 @@ export function WorkbenchHero({
       applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
     }
   }, [resetSignal, lang, speedMode]);
+
+  useEffect(() => {
+    if (tutorialOpen) {
+      setTutorialStepIdx(0);
+    }
+  }, [tutorialOpen]);
 
   // Keep the header speed dial and the panel mode dial in sync. Reading the ref
   // (not panelMode) keeps this effect keyed to speedMode only, so the burst path
@@ -443,6 +486,29 @@ export function WorkbenchHero({
         : activeAdapter.labelEn;
 
   const spawnPluginWithPop = (id: PluginId, targetList: PluginId[]) => {
+    const side: DockSide = 'right';
+    const coreHalfW = getCoreHalfWidth();
+    const coreHalfH = getCoreHalfHeight();
+    const coreOffY = getCoreCenterOffsetY();
+    const dims = getUsbCompactDimensions(side);
+    const laneOffsetY = id === 'casebook' ? -114 : id === 'video-digest' ? 0 : 114;
+    const seedOffset = { x: coreHalfW + 100, y: coreOffY + laneOffsetY };
+    const flush = clampOffset2D(
+      getUsbFlushDockOffset(
+        seedOffset,
+        side,
+        coreHalfW,
+        coreHalfH,
+        coreOffY,
+        dims.width / 2,
+        dims.height / 2
+      ),
+      stageBounds.maxX,
+      stageBounds.maxY
+    );
+    setPluginDockSides((prev) => ({ ...prev, [id]: side }));
+    setPluginOffsets((prev) => ({ ...prev, [id]: flush }));
+    setExpandedPlugins((prev) => ({ ...prev, [id]: false }));
     setSpawningPlugin(id);
     onSetPlugins(targetList);
     setInstalledPlugins((prev) => Array.from(new Set([...prev, id])));
@@ -464,7 +530,7 @@ export function WorkbenchHero({
             : adapter.labelEn;
       addToast(
         lang === 'zh' ? `Agent 驱动已切换 · ${label}` : `Agent Switched · ${label}`,
-        lang === 'zh' ? '底层共有脚手架与双插件零改动接管' : 'Shared CLI core & plugins seamlessly handed over',
+        lang === 'zh' ? '底层共有脚手架与三插件零改动接管' : 'Shared CLI core & 3 plugins seamlessly handed over',
         adapter.color
       );
     }
@@ -473,6 +539,9 @@ export function WorkbenchHero({
   const handleResetMobile = () => {
     onReset();
     clearAgentTimers();
+    setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
+    setPluginDockSides(DEFAULT_PLUGIN_DOCK_SIDES);
+    setExpandedPlugins({ casebook: false, 'video-digest': false, 'github-daily': false });
     setWorkbenchOpen(false);
     setTaskPhase('idle');
     setInstallReady(false);
@@ -492,10 +561,137 @@ export function WorkbenchHero({
     setSeenArtifactIds({});
     setArtifactPreview(null);
     applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
+    pluginPhaseStartedRef.current = false;
   };
 
-  const handleSimulateInstall = (overridePrompt?: string) => {
+  const schedulePluginInstallPhase = (initialDelayMs: number) => {
+    pluginPhaseStartedRef.current = true;
+    const plugin1Start = initialDelayMs;
+    const p1Tid = window.setTimeout(() => {
+      setHighlightedScaffold(null);
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (1/3): B站 · 观看日报`
+          : `${agentDisplayLabel} installing plugin (1/3): Bilibili Daily`
+      );
+      setDuckBubbleText(lang === 'zh' ? '下载安装插件 1/3: B站日报!' : 'Installing Bilibili Daily 1/3!');
+      spawnPluginWithPop('casebook', ['casebook']);
+      addToast(
+        lang === 'zh' ? '插件热插拔 · B站日报已接入' : 'Plugin Hot-Plug · Bilibili Daily Plugged',
+        lang === 'zh' ? '只读快照、周期预设与四件套产物已就位' : 'Read-only snapshot & bundle online'
+      );
+    }, plugin1Start);
+    agentTimersRef.current.push(p1Tid);
+
+    const plugin2Start = plugin1Start + 620;
+    const p2Tid = window.setTimeout(() => {
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (2/3): 视频总结`
+          : `${agentDisplayLabel} installing plugin (2/3): Video Digest`
+      );
+      setDuckBubbleText(
+        lang === 'zh' ? '下载安装插件 2/3: 视频总结!' : 'Installing Video Digest 2/3!'
+      );
+      spawnPluginWithPop('video-digest', ['casebook', 'video-digest']);
+      addToast(
+        lang === 'zh' ? '插件热插拔 · 视频总结已接入' : 'Plugin Hot-Plug · Video Digest Plugged',
+        lang === 'zh' ? '字幕 ASR 与结构化研读预设已就位' : 'ASR subtitles & structured study ready',
+        '#235789'
+      );
+    }, plugin2Start);
+    agentTimersRef.current.push(p2Tid);
+
+    const plugin3Start = plugin2Start + 620;
+    const p3Tid = window.setTimeout(() => {
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (3/3): GitHub 日报`
+          : `${agentDisplayLabel} installing plugin (3/3): GitHub Daily`
+      );
+      setDuckBubbleText(
+        lang === 'zh' ? '下载安装插件 3/3: GitHub 日报!' : 'Installing GitHub Daily 3/3!'
+      );
+      spawnPluginWithPop('github-daily', ['casebook', 'video-digest', 'github-daily']);
+      addToast(
+        lang === 'zh' ? '插件热插拔 · GitHub 日报已接入' : 'Plugin Hot-Plug · GitHub Daily Plugged',
+        lang === 'zh' ? 'PR 队列、52 周贡献热力与上游雷达已就位' : 'PR triage, 52w heatmap & radar ready',
+        '#1D6F42'
+      );
+    }, plugin3Start);
+    agentTimersRef.current.push(p3Tid);
+
+    const finishId = window.setTimeout(() => {
+      setHighlightedScaffold(null);
+      setTaskPhase('done');
+      setInstallReady(true);
+      applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
+      playDoneChime();
+      onBumpPulse();
+      setStatusMessage(
+        lang === 'zh'
+          ? `${agentDisplayLabel} 安装体检通过 · 6 大脚手架与三插件已就绪`
+          : `${agentDisplayLabel} setup verified · 6 scaffolds & 3 plugins ready`
+      );
+      setDuckBubbleText(lang === 'zh' ? '出发巡航！三插件与底座已就位' : 'Scaffolds & 3 plugins online!');
+      addToast(
+        lang === 'zh' ? '全部安装与热插拔就绪！' : 'Full Installation & Hot-Plugging Complete!',
+        lang === 'zh'
+          ? '需要复盘架构可随时点右上角「?」重开导览'
+          : 'Re-open the architecture tour anytime from the “?” button'
+      );
+      const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2000);
+      agentTimersRef.current.push(clearBubbleId);
+      // Let the finished assembly read for a beat, then fade the day/night sky in.
+      const skyRevealId = window.setTimeout(() => onInstallComplete(), 600);
+      agentTimersRef.current.push(skyRevealId);
+    }, plugin3Start + 760);
+    agentTimersRef.current.push(finishId);
+  };
+
+  const handleInstallPluginsOnly = () => {
+    if (installReady || installedPlugins.length >= 3) return;
+    if (['dispatching', 'running'].includes(taskPhase)) return;
+    clearAgentTimers();
+    const effectiveText =
+      promptText.trim() ||
+      (lang === 'zh'
+        ? '安装 scroll-casebook 并校验 6 大共有脚手架'
+        : 'Install scroll-casebook and check all 6 shared scaffolds');
+    if (!compiledCli) {
+      const compiled = compileAgentPrompt({
+        agentId,
+        customAgentName,
+        promptText: effectiveText,
+        currentPlugins: activePlugins,
+        currentPeriod: casebookPeriod,
+        currentVideoPreset: videoPreset,
+        currentGithubFocus: githubFocus,
+        forceInstall: true,
+        lang,
+      });
+      setCompiledCli(compiled.wrappedCli);
+    }
+    setWorkbenchOpen(true);
+    setRevealedScaffoldCount(6);
+    setHighlightedScaffold(null);
+    setTaskPhase('installing');
+    playDispatchSound();
+    onBumpPulse();
+    setStatusMessage(
+      lang === 'zh'
+        ? `${agentDisplayLabel} 准备接入技能插件 (1/3): B站 · 观看日报`
+        : `${agentDisplayLabel} preparing plugin hot-plug (1/3): Bilibili Daily`
+    );
+    schedulePluginInstallPhase(120);
+  };
+
+  const handleSimulateInstall = (
+    overridePrompt?: string,
+    options?: { stopAfterScaffolds?: boolean }
+  ) => {
     if (['preparing', 'installing', 'dispatching', 'running'].includes(taskPhase)) return;
+    const stopAfterScaffolds = Boolean(options?.stopAfterScaffolds);
     clearAgentTimers();
     const effectiveText =
       overridePrompt ??
@@ -510,6 +706,7 @@ export function WorkbenchHero({
       currentPlugins: activePlugins,
       currentPeriod: casebookPeriod,
       currentVideoPreset: videoPreset,
+      currentGithubFocus: githubFocus,
       forceInstall: true,
       lang,
     });
@@ -532,6 +729,7 @@ export function WorkbenchHero({
     setRevealedScaffoldCount(0);
     setInstalledPlugins([]);
     setSpawningPlugin(null);
+    pluginPhaseStartedRef.current = false;
     if (activePlugins.length > 0) {
       onSetPlugins([]);
     }
@@ -560,86 +758,64 @@ export function WorkbenchHero({
     const scaffoldFinishTime = installStart + compiled.installSteps.length * scaffoldStepMs + 180;
     agentTimersRef.current.push(
       window.setTimeout(() => {
+        setHighlightedScaffold(null);
         playScaffoldBuiltSound();
         onBumpPulse();
-        addToast(
-          lang === 'zh' ? '共有脚手架安装完成' : 'Shared Scaffold Installed',
-          lang === 'zh' ? '6 大底座模块、状态隔离与运行工具已通电就绪' : '6 core modules & state isolation ready'
-        );
+        if (stopAfterScaffolds) {
+          setTaskPhase('scaffolds-ready');
+          setStatusMessage(
+            lang === 'zh'
+              ? '6 大共有脚手架安装完成（暂未装插件）· 请在导览点击「下一步」安装插件'
+              : '6 shared scaffolds installed (no plugins yet) · Click Next to install plugins'
+          );
+          setDuckBubbleText(
+            lang === 'zh' ? '底座已就位！下一步装插件' : 'Scaffolds built! Next for plugins'
+          );
+          addToast(
+            lang === 'zh' ? '共有脚手架安装完成（插件待安装）' : 'Shared Scaffolds Ready (Plugins Pending)',
+            lang === 'zh'
+              ? '6 大底座模块已就绪，点击导览「下一步」开始热插插件'
+              : '6 core modules active; click Next in tour to install plugins'
+          );
+        } else {
+          addToast(
+            lang === 'zh' ? '共有脚手架安装完成' : 'Shared Scaffold Installed',
+            lang === 'zh' ? '6 大底座模块、状态隔离与运行工具已通电就绪' : '6 core modules & state isolation ready'
+          );
+        }
       }, scaffoldFinishTime)
     );
 
-    const plugin1Start = scaffoldFinishTime + 450;
-    const p1Tid = window.setTimeout(() => {
-      setHighlightedScaffold(null);
-      setStatusMessage(
-        lang === 'zh'
-          ? `${agentDisplayLabel} 正在下载并插接技能插件 (1/2): 刷案簿 · 日报`
-          : `${agentDisplayLabel} installing plugin (1/2): Scroll Casebook`
-      );
-      setDuckBubbleText(lang === 'zh' ? '下载安装插件 1/2: 刷案簿!' : 'Installing Casebook 1/2!');
-      spawnPluginWithPop('casebook', ['casebook']);
-      addToast(
-        lang === 'zh' ? '插件热插拔 · 刷案簿日报已接入' : 'Plugin Hot-Plug · Casebook Plugged',
-        lang === 'zh' ? '只读快照、周期预设与四件套产物已就位' : 'Read-only snapshot & bundle online'
-      );
-    }, plugin1Start);
-    agentTimersRef.current.push(p1Tid);
+    if (!stopAfterScaffolds) {
+      schedulePluginInstallPhase(scaffoldFinishTime + 450);
+    }
+  };
 
-    const plugin2Start = plugin1Start + 750;
-    const p2Tid = window.setTimeout(() => {
-      setStatusMessage(
-        lang === 'zh'
-          ? `${agentDisplayLabel} 正在下载并插接技能插件 (2/2): 视频总结`
-          : `${agentDisplayLabel} installing plugin (2/2): Video Digest`
-      );
-      setDuckBubbleText(
-        lang === 'zh' ? '下载安装插件 2/2: 视频总结!' : 'Installing Video Digest 2/2!'
-      );
-      spawnPluginWithPop('video-digest', ['casebook', 'video-digest']);
-      addToast(
-        lang === 'zh' ? '插件热插拔 · 视频总结已接入' : 'Plugin Hot-Plug · Video Digest Plugged',
-        lang === 'zh' ? '字幕 ASR 与结构化研读预设已就位' : 'ASR subtitles & structured study ready'
-      );
-    }, plugin2Start);
-    agentTimersRef.current.push(p2Tid);
+  const handleIntroSettled = () => {
+    if (hasSeenGuide() || workbenchOpen || taskPhase !== 'idle' || tutorialOpen) return;
+    markGuideSeen();
+    setTutorialStepIdx(0);
+    onChangeTutorialOpen(true);
+  };
 
-    const finishId = window.setTimeout(() => {
-      setHighlightedScaffold(null);
-      setTaskPhase('done');
-      setInstallReady(true);
-      applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
-      playDoneChime();
-      onBumpPulse();
-      setStatusMessage(
-        lang === 'zh'
-          ? `${agentDisplayLabel} 安装体检通过 · 6 大脚手架与双插件已就绪`
-          : `${agentDisplayLabel} setup verified · 6 scaffolds & plugins ready`
-      );
-      setDuckBubbleText(lang === 'zh' ? '出发巡航！双插件与底座已就位' : 'Scaffolds & plugins online!');
-      const guideAlreadySeen = hasSeenGuide();
-      addToast(
-        lang === 'zh' ? '全部安装与热插拔就绪！' : 'Full Installation & Hot-Plugging Complete!',
-        guideAlreadySeen
-          ? lang === 'zh'
-            ? '需要复盘架构可随时点右上角「?」重开导览'
-            : 'Re-open the architecture tour anytime from the “?” button'
-          : lang === 'zh'
-            ? '正在为您展开三步架构指导说明…'
-            : 'Opening 3-step architecture tour…'
-      );
-      if (!guideAlreadySeen) {
-        markGuideSeen();
-        const tutorialTid = window.setTimeout(() => onChangeTutorialOpen(true), 650);
-        agentTimersRef.current.push(tutorialTid);
+  const handleGuideStepSelect = (nextStep: number) => {
+    const clamped = Math.max(0, Math.min(2, nextStep));
+    setTutorialStepIdx(clamped);
+
+    if (clamped === 1) {
+      // Step 1 -> Step 2: run shared host scaffold installation ONLY (plugins wait for Step 3)
+      if (!installReady && !workbenchOpen && taskPhase === 'idle') {
+        handleSimulateInstall(undefined, { stopAfterScaffolds: true });
       }
-      const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2000);
-      agentTimersRef.current.push(clearBubbleId);
-      // Let the finished assembly read for a beat, then fade the day/night sky in.
-      const skyRevealId = window.setTimeout(() => onInstallComplete(), 600);
-      agentTimersRef.current.push(skyRevealId);
-    }, plugin2Start + 850);
-    agentTimersRef.current.push(finishId);
+      return;
+    }
+
+    if (clamped === 2) {
+      // Step 2 -> Step 3: now install all three hot-pluggable skill plugins
+      if (!installReady && installedPlugins.length < 3 && !pluginPhaseStartedRef.current) {
+        handleInstallPluginsOnly();
+      }
+    }
   };
 
   /** Panel mode dial: install (assembly pose, no auto-replay) → run (1x) → turbo (60x default). */
@@ -720,6 +896,7 @@ export function WorkbenchHero({
       currentPlugins: activePlugins,
       currentPeriod: casebookPeriod,
       currentVideoPreset: videoPreset,
+      currentGithubFocus: githubFocus,
       lang,
     });
 
@@ -756,6 +933,7 @@ export function WorkbenchHero({
 
     const effectivePeriod = compiled.detectedPeriod ?? casebookPeriod;
     const effectiveVideoPreset = compiled.detectedVideoPreset ?? videoPreset;
+    const effectiveGithubFocus = compiled.detectedGithubFocus ?? githubFocus;
     const nowTime = `${clockStr}:08`;
 
     const runId = window.setTimeout(() => {
@@ -769,6 +947,9 @@ export function WorkbenchHero({
       if (compiled.detectedVideoPreset) {
         onChangeVideoPreset(compiled.detectedVideoPreset);
       }
+      if (compiled.detectedGithubFocus) {
+        onChangeGithubFocus(compiled.detectedGithubFocus);
+      }
       if (compiled.enableCron && !scaffold.cronHosted) {
         onChangeScaffold({ ...scaffold, cronHosted: true });
       }
@@ -779,13 +960,20 @@ export function WorkbenchHero({
           pluginId: pid,
           casebookPeriod: effectivePeriod,
           videoPreset: effectiveVideoPreset,
+          githubFocus: effectiveGithubFocus,
           lang,
           timestampStr: nowTime,
         });
       });
       setArtifactBatches((prev) => ({ ...prev, ...freshBatches }));
       setGeneratingPlugins(targets);
-      setHighlightedScaffold(targets.includes('video-digest') ? 'asr' : 'stats-core');
+      setHighlightedScaffold(
+        targets.includes('video-digest')
+          ? 'asr'
+          : targets.includes('github-daily')
+            ? 'cron-daemon'
+            : 'stats-core'
+      );
       playDuckHonkSound();
       setDuckBubbleText(
         lang === 'zh'
@@ -856,12 +1044,167 @@ export function WorkbenchHero({
     agentTimersRef.current.push(doneId);
   };
 
+  /** Independent per-plugin task trigger mounted on both compact USB & expanded card buttons. */
+  const handleRunPluginTask = (id: PluginId) => {
+    if (['preparing', 'installing', 'dispatching', 'running'].includes(taskPhase)) return;
+
+    const singleTaskPromptsZh: Record<PluginId, string> = {
+      casebook: `运行 B站 观看手账，按「${casebookPeriod}」生成 4 件套`,
+      'video-digest': `运行视频研读 (${t.colPlugins.videoPresets[videoPreset]})，抽取音视频字幕关键帧并打包`,
+      'github-daily': `运行 GitHub 仓库与 PR (${t.colPlugins.githubPresets[githubFocus]}) 整理`,
+    };
+    const singleTaskPromptsEn: Record<PluginId, string> = {
+      casebook: `Run Bilibili journal (${t.periods[casebookPeriod]}) and export 4-format bundle`,
+      'video-digest': `Run Video digest (${t.colPlugins.videoPresets[videoPreset]}) and capture media + study bundle`,
+      'github-daily': `Run GitHub repo & PR (${t.colPlugins.githubPresets[githubFocus]}) daily brief`,
+    };
+    const pluginLabel =
+      id === 'casebook'
+        ? lang === 'zh'
+          ? 'B站 · 观看日报'
+          : 'Bilibili Daily'
+        : id === 'video-digest'
+          ? lang === 'zh'
+            ? '视频总结 · 研读'
+            : 'Video Digest'
+          : lang === 'zh'
+            ? 'GitHub · 私人日报'
+            : 'GitHub Daily';
+    const pluginAccent = id === 'casebook' ? '#D94322' : id === 'video-digest' ? '#235789' : '#1D6F42';
+
+    const compiled = compileAgentPrompt({
+      agentId,
+      customAgentName,
+      promptText: lang === 'zh' ? singleTaskPromptsZh[id] : singleTaskPromptsEn[id],
+      currentPlugins: [id],
+      currentPeriod: casebookPeriod,
+      currentVideoPreset: videoPreset,
+      currentGithubFocus: githubFocus,
+      lang,
+    });
+
+    clearAgentTimers();
+    playDispatchSound();
+    onBumpPulse();
+    setWorkbenchOpen(true);
+    setFrontPlugin(id);
+    if (revealedScaffoldCount < 6) {
+      setRevealedScaffoldCount(6);
+    }
+    if (!installedPlugins.includes(id)) {
+      setInstalledPlugins((prev) => Array.from(new Set([...prev, id])));
+    }
+    if (!activePlugins.includes(id)) {
+      onSetPlugins([...activePlugins, id]);
+      if (isDesktop) {
+        const coreHalfW = getCoreHalfWidth();
+        const coreHalfH = getCoreHalfHeight();
+        const coreOffY = getCoreCenterOffsetY();
+        const side = pluginDockSides[id] ?? 'right';
+        const dims = getUsbCompactDimensions(side);
+        setPluginOffsets((prev) => ({
+          ...prev,
+          [id]: clampOffset2D(
+            getUsbFlushDockOffset(
+              prev[id],
+              side,
+              coreHalfW,
+              coreHalfH,
+              coreOffY,
+              dims.width / 2,
+              dims.height / 2
+            ),
+            stageBounds.maxX,
+            stageBounds.maxY
+          ),
+        }));
+      }
+    }
+
+    setTaskPhase('dispatching');
+    setGeneratingPlugins([]);
+    setCompiledCli(compiled.wrappedCli);
+    setRevealedArtifacts((prev) => ({ ...prev, [id]: 0 }));
+    setStatusMessage(
+      lang === 'zh'
+        ? `${pluginLabel} 单独启动任务 · ${agentDisplayLabel} 正在执行流水线`
+        : `${pluginLabel} started independently · ${agentDisplayLabel} executing pipeline`
+    );
+    setDuckBubbleText(lang === 'zh' ? `独立启动 ${pluginLabel}!` : `Running ${pluginLabel}!`);
+
+    const nowTime = `${clockStr}:08`;
+    const runTid = window.setTimeout(() => {
+      setTaskPhase('running');
+      const freshBatch = generatePluginArtifacts({
+        pluginId: id,
+        casebookPeriod,
+        videoPreset,
+        githubFocus,
+        lang,
+        timestampStr: nowTime,
+      });
+      setArtifactBatches((prev) => ({ ...prev, [id]: freshBatch }));
+      setGeneratingPlugins([id]);
+      setHighlightedScaffold(
+        id === 'video-digest' ? 'asr' : id === 'github-daily' ? 'cron-daemon' : 'stats-core'
+      );
+      playDuckHonkSound();
+      setDuckBubbleText(lang === 'zh' ? `${pluginLabel} 产出生成中!` : `${pluginLabel} emitting!`);
+      onBumpPulse();
+    }, 240);
+    agentTimersRef.current.push(runTid);
+
+    [460, 680, 900, 1120].forEach((ms, idx) => {
+      const stepCount = idx + 1;
+      const emitTid = window.setTimeout(() => {
+        if (stepCount === 3) {
+          setHighlightedScaffold('render-bundle');
+        }
+        if (stepCount === 1 || stepCount === 4) {
+          playMagneticTick();
+          setArtifactBurstNonce((n) => n + 1);
+        }
+        setRevealedArtifacts((prev) => ({ ...prev, [id]: stepCount }));
+      }, ms);
+      agentTimersRef.current.push(emitTid);
+    });
+
+    const doneTid = window.setTimeout(() => {
+      setInstallReady(true);
+      setTaskPhase('done');
+      setGeneratingPlugins([]);
+      setHighlightedScaffold(null);
+      setRevealedArtifacts((prev) => ({ ...prev, [id]: 4 }));
+      setArtifactBurstNonce((n) => n + 1);
+      playDoneChime();
+      onBumpPulse();
+      setStatusMessage(
+        lang === 'zh'
+          ? `${pluginLabel} 任务完成 · 点外侧产物徽章或「查看产出」预览`
+          : `${pluginLabel} completed · click emitted tags to preview`
+      );
+      setDuckBubbleText(lang === 'zh' ? `${pluginLabel} 产物已就绪!` : `${pluginLabel} ready!`);
+      addToast(
+        lang === 'zh' ? `独立任务完成 · ${pluginLabel}` : `Task Ready · ${pluginLabel}`,
+        lang === 'zh'
+          ? '已生成该插件的最新 Stage 1 + Stage 2 真实产物'
+          : 'Fresh Stage 1 + Stage 2 artifacts emitted for this plugin',
+        pluginAccent
+      );
+      const clearBubbleTid = window.setTimeout(() => setDuckBubbleText(null), 2200);
+      agentTimersRef.current.push(clearBubbleTid);
+    }, 1360);
+    agentTimersRef.current.push(doneTid);
+  };
+
   const startDrag = (token: DragToken, e: React.PointerEvent) => {
     if (e.button !== 0) return;
     prevSnapActiveRef.current = false;
     cordSnappedRef.current = false;
     dropHandledRef.current = false;
-    cancelCordHold(true);
+    preStretchTriggeredRef.current = false;
+    cancelCordHold(true, false);
+    cancelConnectHold(false);
     if (token.kind === 'plugin') {
       setFrontPlugin(token.id);
     }
@@ -875,8 +1218,9 @@ export function WorkbenchHero({
     });
   };
 
-  /** Stop the cable-strain dwell (and reset its progress unless the cord already broke). */
-  const cancelCordHold = (force = false) => {
+  /** Stop the outward pull damping timer, optionally firing a recoil cue if aborted mid-threshold. */
+  const cancelCordHold = (force = false, playAbort = false) => {
+    const wasArmed = cordHoldTimerRef.current !== null && !cordSnappedRef.current;
     if (cordHoldTimerRef.current !== null) {
       window.clearTimeout(cordHoldTimerRef.current);
       cordHoldTimerRef.current = null;
@@ -886,13 +1230,79 @@ export function WorkbenchHero({
       cordStrainTickerRef.current = null;
     }
     cordHoldStartRef.current = 0;
+    disconnectLastStepRef.current = -1;
+    if (wasArmed && playAbort) {
+      playThresholdAbortSound('disconnect');
+    }
     if (force || !cordSnappedRef.current) setCordStrain(0);
   };
 
-  /** Start (or keep) straining the cable while the cartridge is pinned at the drag boundary. */
-  const armCordHold = () => {
+  /** Stop the magnetic connect threshold timer, optionally firing a disengage cue if pulled away early. */
+  const cancelConnectHold = (playAbort = false) => {
+    const wasActive = connectHoldTimerRef.current !== null || connectLockedRef.current;
+    if (connectHoldTimerRef.current !== null) {
+      window.clearTimeout(connectHoldTimerRef.current);
+      connectHoldTimerRef.current = null;
+    }
+    if (connectTickerRef.current !== null) {
+      window.clearInterval(connectTickerRef.current);
+      connectTickerRef.current = null;
+    }
+    connectHoldStartRef.current = 0;
+    connectLockedRef.current = false;
+    connectLastStepRef.current = -1;
+    setConnectProgress(0);
+    if (wasActive && playAbort) {
+      playThresholdAbortSound('connect');
+    }
+  };
+
+  /** Start (or keep) the magnetic connect align hold timer once inside Core's snap zone. */
+  const armConnectHold = () => {
+    if (connectHoldTimerRef.current !== null || connectLockedRef.current) return;
+    connectHoldStartRef.current = performance.now();
+    connectLastStepRef.current = 0;
+    setConnectProgress(0.18);
+    playConnectThresholdTick(0.15);
+
+    connectHoldTimerRef.current = window.setTimeout(() => {
+      connectHoldTimerRef.current = null;
+      if (connectTickerRef.current !== null) {
+        window.clearInterval(connectTickerRef.current);
+        connectTickerRef.current = null;
+      }
+      connectLockedRef.current = true;
+      setConnectProgress(1);
+      playConnectReadyChime();
+    }, CONNECT_LOCK_HOLD_MS);
+
+    if (connectTickerRef.current === null) {
+      connectTickerRef.current = window.setInterval(() => {
+        const started = connectHoldStartRef.current;
+        const holdProgress =
+          started > 0 ? Math.min(1, (performance.now() - started) / CONNECT_LOCK_HOLD_MS) : 0;
+        const visualRatio = Math.min(1, 0.18 + holdProgress * 0.82);
+        setConnectProgress(visualRatio);
+        const step = computeThresholdStep(holdProgress, 4);
+        if (step > connectLastStepRef.current && holdProgress < 0.98) {
+          connectLastStepRef.current = step;
+          playConnectThresholdTick(0.15 + holdProgress * 0.85);
+        }
+        if (holdProgress >= 1 && connectTickerRef.current !== null) {
+          window.clearInterval(connectTickerRef.current);
+          connectTickerRef.current = null;
+        }
+      }, 36);
+    }
+  };
+
+  /** Start (or keep) the damping hold timer once pulled beyond USB_PULL_UNPLUG_DISTANCE. */
+  const armCordHold = (pluginId: PluginId, baseRatio: number) => {
     if (cordHoldTimerRef.current !== null || cordSnappedRef.current) return;
     cordHoldStartRef.current = performance.now();
+    disconnectLastStepRef.current = 0;
+    playDisconnectThresholdTick(0.28);
+
     cordHoldTimerRef.current = window.setTimeout(() => {
       cordHoldTimerRef.current = null;
       if (cordStrainTickerRef.current !== null) {
@@ -900,20 +1310,47 @@ export function WorkbenchHero({
         cordStrainTickerRef.current = null;
       }
       cordSnappedRef.current = true;
+      disconnectLastStepRef.current = -1;
       setCordStrain(1);
       setOverCore(false);
       playCableSnapSound();
+      onSetPlugins(activePlugins.filter((id) => id !== pluginId));
+      const pluginName =
+        pluginId === 'casebook'
+          ? lang === 'zh'
+            ? 'B站 · 观看日报'
+            : 'Bilibili Daily'
+          : pluginId === 'video-digest'
+            ? lang === 'zh'
+              ? '视频总结 · 研读'
+              : 'Video Digest'
+            : lang === 'zh'
+              ? 'GitHub · 私人日报'
+              : 'GitHub Daily';
+      const accent =
+        pluginId === 'casebook' ? '#D94322' : pluginId === 'video-digest' ? '#235789' : '#1D6F42';
+      addToast(
+        lang === 'zh' ? `阻尼拔出 · ${pluginName}已卸载` : `Unplugged · ${pluginName}`,
+        lang === 'zh' ? '拉过阻尼阈值已断开插口，松手或重新靠近即可插回' : 'Pulled past threshold; drag back to Core to re-plug',
+        accent
+      );
     }, CORD_SNAP_HOLD_MS);
     if (cordStrainTickerRef.current === null) {
       cordStrainTickerRef.current = window.setInterval(() => {
         const started = cordHoldStartRef.current;
-        const progress = started > 0 ? (performance.now() - started) / CORD_SNAP_HOLD_MS : 0;
-        setCordStrain(Math.min(1, Math.max(0, progress)));
-        if (progress >= 1 && cordStrainTickerRef.current !== null) {
+        const holdProgress = started > 0 ? (performance.now() - started) / CORD_SNAP_HOLD_MS : 0;
+        const visualRatio = Math.min(1, Math.max(baseRatio, 0.48 + holdProgress * 0.52));
+        setCordStrain(visualRatio);
+        const step = computeThresholdStep(holdProgress, 4);
+        if (step > disconnectLastStepRef.current && holdProgress < 0.98) {
+          disconnectLastStepRef.current = step;
+          playDisconnectThresholdTick(0.28 + Math.min(1, holdProgress) * 0.72);
+        }
+        if (holdProgress >= 1 && cordStrainTickerRef.current !== null) {
           window.clearInterval(cordStrainTickerRef.current);
           cordStrainTickerRef.current = null;
         }
-      }, 40);
+      }, 36);
     }
   };
 
@@ -921,6 +1358,8 @@ export function WorkbenchHero({
     () => () => {
       if (cordHoldTimerRef.current !== null) window.clearTimeout(cordHoldTimerRef.current);
       if (cordStrainTickerRef.current !== null) window.clearInterval(cordStrainTickerRef.current);
+      if (connectHoldTimerRef.current !== null) window.clearTimeout(connectHoldTimerRef.current);
+      if (connectTickerRef.current !== null) window.clearInterval(connectTickerRef.current);
     },
     []
   );
@@ -928,23 +1367,13 @@ export function WorkbenchHero({
   const getCoreHalfWidth = () => {
     const rect = coreDropRef.current?.getBoundingClientRect();
     if (rect && rect.width > 0) return rect.width / 2;
-    return typeof window !== 'undefined' && window.innerWidth >= 1280 ? 300 : 260;
+    return typeof window !== 'undefined' && window.innerWidth >= 1280 ? 300 : 270;
   };
 
   /** Live half-height of the Core, so gap maths matches the rendered box. */
   const getCoreHalfHeight = () => {
     const rect = coreDropRef.current?.getBoundingClientRect();
-    return rect && rect.height > 0 ? rect.height / 2 : 250;
-  };
-
-  /** Live half-extents of a plugin card (cards change height with content). */
-  const getPluginHalfSize = (id: PluginId) => {
-    const el = document.querySelector<HTMLElement>(`[data-socket-plugin="${id}"]`);
-    const rect = el?.getBoundingClientRect();
-    return {
-      halfW: rect && rect.width > 0 ? rect.width / 2 : 148,
-      halfH: rect && rect.height > 0 ? rect.height / 2 : 140,
-    };
+    return rect && rect.height > 0 ? rect.height / 2 : 196;
   };
 
   const getCoreCenterOffsetY = () => {
@@ -954,6 +1383,97 @@ export function WorkbenchHero({
     const cRect = cEl.getBoundingClientRect();
     const hRect = hEl.getBoundingClientRect();
     return hRect.top + hRect.height * 0.5 - (cRect.top + cRect.height * 0.5);
+  };
+
+  useEffect(() => {
+    if (!anyPluginExpanded) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (dragSession?.isDragging || suppressNextClickRef.current || artifactPreview) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = e.target;
+      if (target instanceof Node && !target.isConnected) return;
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      const clickedInsideProtected =
+        path.some(
+          (node) =>
+            node instanceof Element &&
+            node.matches('[data-plugin-cartridge], [data-artifact-tray], [role="dialog"]')
+        ) ||
+        (target instanceof Element &&
+          Boolean(target.closest('[data-plugin-cartridge], [data-artifact-tray], [role="dialog"]')));
+      if (clickedInsideProtected) {
+        return;
+      }
+      setExpandedPlugins({
+        casebook: false,
+        'video-digest': false,
+        'github-daily': false,
+      });
+    };
+    window.addEventListener('click', handleOutsideClick);
+    return () => window.removeEventListener('click', handleOutsideClick);
+  }, [anyPluginExpanded, dragSession?.isDragging, artifactPreview]);
+
+  const handleToggleUsbExpand = (id: PluginId) => {
+    playStampSound();
+    setFrontPlugin(id);
+    setExpandedPlugins((prev) => {
+      const nextOpen = !prev[id];
+      if (!nextOpen) {
+        return {
+          casebook: false,
+          'video-digest': false,
+          'github-daily': false,
+        };
+      }
+      return {
+        casebook: id === 'casebook',
+        'video-digest': id === 'video-digest',
+        'github-daily': id === 'github-daily',
+      };
+    });
+  };
+
+  const handleCornerToggleMount = (id: PluginId) => {
+    const currentlyMounted = activePlugins.includes(id);
+    onTogglePlugin(id);
+    if (!isDesktop) return;
+
+    const coreHalfW = getCoreHalfWidth();
+    const coreHalfH = getCoreHalfHeight();
+    const coreOffY = getCoreCenterOffsetY();
+    const side = pluginDockSides[id];
+
+    if (currentlyMounted) {
+      setPluginOffsets((prev) => ({
+        ...prev,
+        [id]: clampOffset2D(
+          getUnpluggedEjectOffset(prev[id], side),
+          stageBounds.maxX,
+          stageBounds.maxY
+        ),
+      }));
+    } else {
+      const nextSide = resolveDockSide(pluginOffsets[id], coreHalfW, coreHalfH, coreOffY, side);
+      const dims = getUsbCompactDimensions(nextSide);
+      setPluginDockSides((prev) => ({ ...prev, [id]: nextSide }));
+      setPluginOffsets((prev) => ({
+        ...prev,
+        [id]: clampOffset2D(
+          getUsbFlushDockOffset(
+            prev[id],
+            nextSide,
+            coreHalfW,
+            coreHalfH,
+            coreOffY,
+            dims.width / 2,
+            dims.height / 2
+          ),
+          stageBounds.maxX,
+          stageBounds.maxY
+        ),
+      }));
+    }
   };
 
   useEffect(() => {
@@ -975,48 +1495,100 @@ export function WorkbenchHero({
         const rect = coreEl.getBoundingClientRect();
         const pointerInsideCore = isPointInDropZone(ev.clientX, ev.clientY, rect, 20);
         if (dragSession.token.kind === 'plugin') {
+          const tok = dragSession.token;
           liveOff = clampOffset2D(
             {
-              x: dragSession.token.originOffset.x + dx,
-              y: dragSession.token.originOffset.y + dy,
+              x: tok.originOffset.x + dx,
+              y: tok.originOffset.y + dy,
             },
             stageBounds.maxX,
             stageBounds.maxY
           );
-          const pluginHalf = getPluginHalfSize(dragSession.token.id);
+          const coreHalfW = getCoreHalfWidth();
+          const coreHalfH = getCoreHalfHeight();
+          const coreOffY = getCoreCenterOffsetY();
+          const liveSide = resolveDockSide(
+            liveOff,
+            coreHalfW,
+            coreHalfH,
+            coreOffY,
+            pluginDockSides[tok.id]
+          );
+          const liveCompactDims = getUsbCompactDimensions(liveSide);
+          const activeHalfW = tok.expanded ? tok.cardWidth / 2 : liveCompactDims.width / 2;
+          const activeHalfH = tok.expanded ? tok.cardHeight / 2 : liveCompactDims.height / 2;
           const edgeGap = computeEdgeGapToCore(
             liveOff,
-            getCoreHalfWidth(),
-            pluginHalf.halfW,
-            getCoreHalfHeight(),
-            pluginHalf.halfH,
-            getCoreCenterOffsetY()
+            coreHalfW,
+            activeHalfW,
+            coreHalfH,
+            activeHalfH,
+            coreOffY
           );
           snapHot = pointerInsideCore || edgeGap <= SNAP_ACCEPT_GAP;
+
+          if (tok.currentlyMounted && !cordSnappedRef.current) {
+            cancelConnectHold(false);
+            if (snapHot) {
+              // Sliding smoothly along Core boundary: update facing side & cancel pull timer
+              preStretchTriggeredRef.current = false;
+              cancelCordHold(true, true);
+              if (liveSide !== pluginDockSides[tok.id]) {
+                playMagneticTick();
+                setPluginDockSides((prev) => ({ ...prev, [tok.id]: liveSide }));
+              }
+            } else {
+              // Pulling outward away from Core wall: apply physical damping + distance/time threshold
+              const mountedSide = pluginDockSides[tok.id];
+              const mountedDims = getUsbCompactDimensions(mountedSide);
+              const pullHalfW = tok.expanded ? tok.cardWidth / 2 : mountedDims.width / 2;
+              const pullHalfH = tok.expanded ? tok.cardHeight / 2 : mountedDims.height / 2;
+              const damping = computePullDamping(
+                liveOff,
+                mountedSide,
+                coreHalfW,
+                coreHalfH,
+                coreOffY,
+                pullHalfW,
+                pullHalfH,
+                USB_PULL_UNPLUG_DISTANCE
+              );
+              if (damping.exceedsDistance) {
+                armCordHold(tok.id, damping.strainRatio * 0.48);
+              } else {
+                cancelCordHold(false, true);
+                if (damping.strainRatio >= 0.48 && !preStretchTriggeredRef.current) {
+                  preStretchTriggeredRef.current = true;
+                  playDisconnectThresholdTick(0.14);
+                } else if (damping.strainRatio < 0.25) {
+                  preStretchTriggeredRef.current = false;
+                }
+                setCordStrain(damping.strainRatio * 0.45);
+              }
+            }
+          } else {
+            // Unmounted (or already popped out): auto-orient toward Core + drive connect threshold window
+            if (liveSide !== pluginDockSides[tok.id]) {
+              if (snapHot) playMagneticTick();
+              setPluginDockSides((prev) => ({ ...prev, [tok.id]: liveSide }));
+            }
+            if (snapHot) {
+              armConnectHold();
+            } else {
+              cancelConnectHold(true);
+            }
+          }
         } else {
           snapHot = pointerInsideCore;
         }
       }
 
-      // Cable strain: a mounted cartridge must be pushed all the way to the drag
-      // boundary and *held* there before the cord gives way (CORD_SNAP_HOLD_MS).
-      if (dragSession.token.kind === 'plugin' && movedEnough) {
-        const tok = dragSession.token;
-        const canStrain = tok.currentlyMounted && !snapHot && !cordSnappedRef.current;
-        const pinnedAtEdge =
-          liveOff !== null &&
-          ((Math.abs(liveOff.x) >= stageBounds.maxX - CORD_EDGE_TOLERANCE &&
-            Math.abs(liveOff.x) - Math.abs(tok.originOffset.x) >= CORD_MIN_STRETCH) ||
-            (Math.abs(liveOff.y) >= stageBounds.maxY - CORD_EDGE_TOLERANCE &&
-              Math.abs(liveOff.y) - Math.abs(tok.originOffset.y) >= CORD_MIN_STRETCH));
-        if (canStrain && pinnedAtEdge) {
-          armCordHold();
-        } else if (!cordSnappedRef.current) {
-          cancelCordHold();
-        }
-      }
-
-      if (snapHot && !prevSnapActiveRef.current && dragSession.token.kind === 'plugin') {
+      if (
+        snapHot &&
+        !prevSnapActiveRef.current &&
+        dragSession.token.kind === 'plugin' &&
+        dragSession.token.currentlyMounted
+      ) {
         playMagneticTick();
       }
       prevSnapActiveRef.current = snapHot;
@@ -1053,76 +1625,118 @@ export function WorkbenchHero({
             stageBounds.maxX,
             stageBounds.maxY
           );
-          const coreHalf = getCoreHalfWidth();
+          const coreHalfW = getCoreHalfWidth();
+          const coreHalfH = getCoreHalfHeight();
           const coreOffY = getCoreCenterOffsetY();
-          const pluginHalf = getPluginHalfSize(tok.id);
+          const nextSide = resolveDockSide(
+            rawDropped,
+            coreHalfW,
+            coreHalfH,
+            coreOffY,
+            pluginDockSides[tok.id]
+          );
+          const nextCompactDims = getUsbCompactDimensions(nextSide);
+          const activeHalfW = tok.expanded ? tok.cardWidth / 2 : nextCompactDims.width / 2;
+          const activeHalfH = tok.expanded ? tok.cardHeight / 2 : nextCompactDims.height / 2;
           const edgeGap = computeEdgeGapToCore(
             rawDropped,
-            coreHalf,
-            pluginHalf.halfW,
-            getCoreHalfHeight(),
-            pluginHalf.halfH,
+            coreHalfW,
+            activeHalfW,
+            coreHalfH,
+            activeHalfH,
             coreOffY
           );
           const snapped = pointerInsideCore || edgeGap <= SNAP_ACCEPT_GAP;
-          // Only the cable actually giving way (1s held at the boundary) unplugs.
-          const shouldUnplug = tok.currentlyMounted && !snapped && cordSnappedRef.current;
 
-          const { nextPlugins, changed } = resolvePluginDrop(
-            activePlugins,
-            tok.id,
-            snapped,
-            tok.currentlyMounted,
-            shouldUnplug ? 999 : 0,
-            500
-          );
-          if (changed) {
-            onSetPlugins(nextPlugins);
-            const mountedNow = nextPlugins.includes(tok.id);
+          if (tok.currentlyMounted) {
+            if (cordSnappedRef.current) {
+              // Already popped out past distance + time damping threshold: stay unmounted at release point
+              if (isDesktop) {
+                setPluginDockSides((prev) => ({ ...prev, [tok.id]: nextSide }));
+                setPluginOffsets((prev) => ({ ...prev, [tok.id]: rawDropped }));
+              }
+            } else {
+              // Released before damping threshold (or slid along Core): latch holds, seat flush!
+              const targetSide = snapped ? nextSide : pluginDockSides[tok.id];
+              const targetDims = getUsbCompactDimensions(targetSide);
+              playMagneticTick();
+              if (isDesktop) {
+                const anchorForFlush =
+                  tok.expanded && (targetSide === 'left' || targetSide === 'right')
+                    ? { x: rawDropped.x, y: rawDropped.y - tok.cardHeight / 2 + USB_PORT_ANCHOR_Y }
+                    : rawDropped;
+                const flushOffset = clampOffset2D(
+                  getUsbFlushDockOffset(
+                    anchorForFlush,
+                    targetSide,
+                    coreHalfW,
+                    coreHalfH,
+                    coreOffY,
+                    targetDims.width / 2,
+                    targetDims.height / 2
+                  ),
+                  stageBounds.maxX,
+                  stageBounds.maxY
+                );
+                setPluginDockSides((prev) => ({ ...prev, [tok.id]: targetSide }));
+                setPluginOffsets((prev) => ({ ...prev, [tok.id]: flushOffset }));
+              }
+            }
+          } else if (snapped) {
+            // Unmounted USB brought near Core: auto-align to boundary and plug flush in!
             const pluginName =
               tok.id === 'casebook'
                 ? lang === 'zh'
-                  ? '刷案簿 · 日报'
-                  : 'Scroll Casebook'
-                : lang === 'zh'
-                  ? '视频总结 · 研读'
-                  : 'Video Digest';
-            const accent = tok.id === 'casebook' ? '#D94322' : '#235789';
-            if (mountedNow) {
-              addToast(
-                lang === 'zh' ? `拖拽热插拔 · ${pluginName}已接入` : `Hot-Plugged · ${pluginName}`,
-                lang === 'zh' ? '已磁吸接入机械核心，CLI 管线已同步' : 'Snapped into core; CLI pipeline synced',
-                accent
+                  ? 'B站 · 观看日报'
+                  : 'Bilibili Daily'
+                : tok.id === 'video-digest'
+                  ? lang === 'zh'
+                    ? '视频总结 · 研读'
+                    : 'Video Digest'
+                  : lang === 'zh'
+                    ? 'GitHub · 私人日报'
+                    : 'GitHub Daily';
+            const accent =
+              tok.id === 'casebook' ? '#D94322' : tok.id === 'video-digest' ? '#235789' : '#1D6F42';
+            onSetPlugins(activePlugins.includes(tok.id) ? activePlugins : [...activePlugins, tok.id]);
+            addToast(
+              lang === 'zh' ? `磁吸直插 · ${pluginName}已对准接入` : `USB Plugged · ${pluginName}`,
+              lang === 'zh' ? '已自动对齐核心边界并锁定接口' : 'Auto-aligned to Core boundary & seated',
+              accent
+            );
+            if (isDesktop) {
+              const anchorForFlush =
+                tok.expanded && (nextSide === 'left' || nextSide === 'right')
+                  ? { x: rawDropped.x, y: rawDropped.y - tok.cardHeight / 2 + USB_PORT_ANCHOR_Y }
+                  : rawDropped;
+              const flushOffset = clampOffset2D(
+                getUsbFlushDockOffset(
+                  anchorForFlush,
+                  nextSide,
+                  coreHalfW,
+                  coreHalfH,
+                  coreOffY,
+                  nextCompactDims.width / 2,
+                  nextCompactDims.height / 2
+                ),
+                stageBounds.maxX,
+                stageBounds.maxY
               );
-            } else {
-              addToast(
-                lang === 'zh' ? `拖拽热拔出 · ${pluginName}已卸载` : `Unplugged · ${pluginName}`,
-                lang === 'zh' ? '已拖离核心并卸载，共有脚手架继续待命' : 'Ejected from core; shared scaffold remains online',
-                accent
-              );
+              setPluginDockSides((prev) => ({ ...prev, [tok.id]: nextSide }));
+              setPluginOffsets((prev) => ({ ...prev, [tok.id]: flushOffset }));
             }
-          } else if (snapped && isDesktop) {
-            playPlugSound();
-          }
-
-          if (isDesktop) {
-            const finalOffset = snapped
-              ? clampOffset2D(
-                  getMagneticDockOffset(rawDropped, tok.originOffset, coreHalf + 152, coreOffY, 248),
-                  stageBounds.maxX,
-                  stageBounds.maxY
-                )
-              : rawDropped;
-            setPluginOffsets((prev) => ({
-              ...prev,
-              [tok.id]: finalOffset,
-            }));
+          } else if (isDesktop) {
+            // Dropped in free space while unmounted: keep oriented toward Core
+            setPluginDockSides((prev) => ({ ...prev, [tok.id]: nextSide }));
+            setPluginOffsets((prev) => ({ ...prev, [tok.id]: rawDropped }));
           }
         } else if (pointerInsideCore) {
           if (tok.kind === 'period') {
             onChangePeriod(tok.value);
           } else if (tok.kind === 'video-preset') {
             onChangeVideoPreset(tok.value);
+          } else if (tok.kind === 'github-preset') {
+            onChangeGithubFocus(tok.value);
           } else if (tok.kind === 'format') {
             onChangeScaffold({ ...scaffold, deliveryFormat: tok.value });
           }
@@ -1133,9 +1747,17 @@ export function WorkbenchHero({
         }, 50);
       }
 
+      const releasingMidDisconnect =
+        dragSession.isDragging &&
+        dragSession.token.kind === 'plugin' &&
+        dragSession.token.currentlyMounted &&
+        !cordSnappedRef.current;
+
       prevSnapActiveRef.current = false;
       cordSnappedRef.current = false;
-      cancelCordHold(true);
+      preStretchTriggeredRef.current = false;
+      cancelCordHold(true, releasingMidDisconnect);
+      cancelConnectHold(false);
       setOverCore(false);
       setDragSession(null);
     };
@@ -1151,9 +1773,11 @@ export function WorkbenchHero({
   }, [
     dragSession,
     activePlugins,
+    pluginDockSides,
     onSetPlugins,
     onChangePeriod,
     onChangeVideoPreset,
+    onChangeGithubFocus,
     onChangeScaffold,
     scaffold,
     isDesktop,
@@ -1169,16 +1793,47 @@ export function WorkbenchHero({
       dragSession.token.kind === 'plugin' &&
       dragSession.token.id === id
     ) {
+      const tok = dragSession.token;
       const dx = dragSession.x - dragSession.startX;
       const dy = dragSession.y - dragSession.startY;
-      return clampOffset2D(
+      const rawOff = clampOffset2D(
         {
-          x: dragSession.token.originOffset.x + dx,
-          y: dragSession.token.originOffset.y + dy,
+          x: tok.originOffset.x + dx,
+          y: tok.originOffset.y + dy,
         },
         stageBounds.maxX,
         stageBounds.maxY
       );
+      if (tok.currentlyMounted && !cordSnappedRef.current) {
+        const coreHalfW = getCoreHalfWidth();
+        const coreHalfH = getCoreHalfHeight();
+        const coreOffY = getCoreCenterOffsetY();
+        const mountedSide = pluginDockSides[id];
+        const mountedDims = getUsbCompactDimensions(mountedSide);
+        const activeHalfW = tok.expanded ? tok.cardWidth / 2 : mountedDims.width / 2;
+        const activeHalfH = tok.expanded ? tok.cardHeight / 2 : mountedDims.height / 2;
+        const edgeGap = computeEdgeGapToCore(
+          rawOff,
+          coreHalfW,
+          activeHalfW,
+          coreHalfH,
+          activeHalfH,
+          coreOffY
+        );
+        if (edgeGap > SNAP_ACCEPT_GAP) {
+          return computePullDamping(
+            rawOff,
+            mountedSide,
+            coreHalfW,
+            coreHalfH,
+            coreOffY,
+            activeHalfW,
+            activeHalfH,
+            USB_PULL_UNPLUG_DISTANCE
+          ).dampedOffset;
+        }
+      }
+      return rawOff;
     }
     return clampOffset2D(base, stageBounds.maxX, stageBounds.maxY);
   };
@@ -1188,33 +1843,70 @@ export function WorkbenchHero({
     if (dragSession.token.kind === 'plugin') {
       const tok = dragSession.token;
       const liveOff = getLivePluginOffset(tok.id);
-      const coreHalf = getCoreHalfWidth();
+      const coreHalfW = getCoreHalfWidth();
+      const coreHalfH = getCoreHalfHeight();
       const coreOffY = getCoreCenterOffsetY();
-      const pluginHalf = getPluginHalfSize(tok.id);
+      const dockSide = resolveDockSide(liveOff, coreHalfW, coreHalfH, coreOffY, pluginDockSides[tok.id]);
+      const dockCompactDims = getUsbCompactDimensions(dockSide);
+      const activeHalfW = tok.expanded ? tok.cardWidth / 2 : dockCompactDims.width / 2;
+      const activeHalfH = tok.expanded ? tok.cardHeight / 2 : dockCompactDims.height / 2;
       const edgeGap = computeEdgeGapToCore(
         liveOff,
-        coreHalf,
-        pluginHalf.halfW,
-        getCoreHalfHeight(),
-        pluginHalf.halfH,
+        coreHalfW,
+        activeHalfW,
+        coreHalfH,
+        activeHalfH,
         coreOffY
       );
       const proximity = Math.max(0.08, Math.min(1, 1 - Math.max(0, edgeGap) / 220));
+      const anchorForSnap =
+        tok.expanded && (dockSide === 'left' || dockSide === 'right')
+          ? { x: liveOff.x, y: liveOff.y - tok.cardHeight / 2 + USB_PORT_ANCHOR_Y }
+          : liveOff;
+      const flushSnapCompact = clampOffset2D(
+        getUsbFlushDockOffset(
+          anchorForSnap,
+          dockSide,
+          coreHalfW,
+          coreHalfH,
+          coreOffY,
+          dockCompactDims.width / 2,
+          dockCompactDims.height / 2
+        ),
+        stageBounds.maxX,
+        stageBounds.maxY
+      );
+      const expandedSnap = tok.expanded
+        ? computeAdaptiveExpandLayout({
+            dockSide,
+            compactOffset: flushSnapCompact,
+            compactWidth: dockCompactDims.width,
+            compactHeight: dockCompactDims.height,
+            expandedWidth: tok.cardWidth,
+            expandedHeight: tok.cardHeight,
+            coreHalfWidth: coreHalfW,
+            coreHalfHeight: coreHalfH,
+            coreCenterY: coreOffY,
+            stageWidth: stageSize.width,
+            stageHeight: stageSize.height,
+          })
+        : null;
       const snapDockOffset = overCore
-        ? clampOffset2D(
-            getMagneticDockOffset(liveOff, tok.originOffset, coreHalf + 152, coreOffY, 248),
-            stageBounds.maxX,
-            stageBounds.maxY
-          )
+        ? expandedSnap
+          ? expandedSnap.renderOffset
+          : flushSnapCompact
         : null;
       return {
         kind: 'plugin',
         pluginId: tok.id,
+        dockSide,
         x: dragSession.x,
         y: dragSession.y,
         overDropZone: overCore,
         proximity,
         snapDockOffset,
+        snapBayWidth: expandedSnap ? expandedSnap.expandedWidth : dockCompactDims.width,
+        snapBayHeight: expandedSnap ? expandedSnap.expandedHeight : dockCompactDims.height,
         cordSnapped: tok.currentlyMounted && !overCore && cordSnappedRef.current,
         cordStrain: tok.currentlyMounted && !overCore ? cordStrain : 0,
       };
@@ -1232,11 +1924,13 @@ export function WorkbenchHero({
     const tok = dragSession.token;
     if (tok.kind === 'period') return `${tok.value}`;
     if (tok.kind === 'video-preset') return t.colPlugins.videoPresets[tok.value];
+    if (tok.kind === 'github-preset') return t.colPlugins.githubPresets[tok.value];
     return tok.value.toUpperCase();
   };
 
   const casebookPos = getLivePluginOffset('casebook');
   const videoPos = getLivePluginOffset('video-digest');
+  const githubPos = getLivePluginOffset('github-daily');
 
   const isDraggingPlugin = (id: PluginId) =>
     Boolean(
@@ -1245,19 +1939,95 @@ export function WorkbenchHero({
         dragSession.token.id === id
     );
 
-  /** Thin rail that fills while the cable is strained at the boundary, then the cord breaks. */
-  const cordStrainRail = (id: PluginId, accent: string) =>
-    isDraggingPlugin(id) && cordStrain > 0 ? (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-3 bottom-1 h-[3px] overflow-hidden rounded-full bg-[#1C1B18]/15"
-      >
-        <div
-          className="h-full rounded-full transition-[width] duration-75 ease-linear"
-          style={{ width: `${Math.round(cordStrain * 100)}%`, backgroundColor: accent }}
-        />
-      </div>
-    ) : null;
+  const getPluginRenderLayout = (id: PluginId) => {
+    const compactOffset =
+      id === 'casebook' ? casebookPos : id === 'video-digest' ? videoPos : githubPos;
+    const isExp = expandedPlugins[id];
+    const side = pluginDockSides[id];
+    const compactDims = getUsbCompactDimensions(side);
+    const draggingThis = isDraggingPlugin(id);
+
+    if (draggingThis && dragSession?.token.kind === 'plugin') {
+      return {
+        renderOffset: compactOffset,
+        expandedWidth: dragSession.token.cardWidth,
+        expandedHeight: dragSession.token.cardHeight,
+        landscape: isExp && (side === 'bottom' || side === 'top'),
+        coreNudgeX: 0,
+        coreNudgeY: 0,
+        effectiveExpanded: isExp,
+        compactDims,
+      };
+    }
+
+    if (!isDesktop || !isExp) {
+      return {
+        renderOffset: compactOffset,
+        expandedWidth: USB_EXPANDED_WIDTH,
+        expandedHeight: USB_EXPANDED_ESTIMATED_HEIGHT,
+        landscape: false,
+        coreNudgeX: 0,
+        coreNudgeY: 0,
+        effectiveExpanded: isExp,
+        compactDims,
+      };
+    }
+
+    // Floating unmounted expanded panel stays right where user dropped it
+    if (!activePlugins.includes(id)) {
+      return {
+        renderOffset: clampOffset2D(
+          compactOffset,
+          Math.max(240, stageBounds.maxX - 48),
+          Math.max(160, stageBounds.maxY - 64)
+        ),
+        expandedWidth: USB_EXPANDED_WIDTH,
+        expandedHeight: USB_EXPANDED_ESTIMATED_HEIGHT,
+        landscape: false,
+        coreNudgeX: 0,
+        coreNudgeY: 0,
+        effectiveExpanded: true,
+        compactDims,
+      };
+    }
+
+    const adaptive = computeAdaptiveExpandLayout({
+      dockSide: side,
+      compactOffset,
+      compactWidth: compactDims.width,
+      compactHeight: compactDims.height,
+      expandedWidth: USB_EXPANDED_WIDTH,
+      expandedHeight: USB_EXPANDED_ESTIMATED_HEIGHT,
+      coreHalfWidth: getCoreHalfWidth(),
+      coreHalfHeight: getCoreHalfHeight(),
+      coreCenterY: getCoreCenterOffsetY(),
+      stageWidth: stageSize.width,
+      stageHeight: stageSize.height,
+    });
+    return {
+      renderOffset: adaptive.renderOffset,
+      expandedWidth: adaptive.expandedWidth,
+      expandedHeight: adaptive.expandedHeight,
+      landscape: adaptive.landscape,
+      coreNudgeX: adaptive.coreNudgeX,
+      coreNudgeY: adaptive.coreNudgeY,
+      effectiveExpanded: true,
+      compactDims,
+    };
+  };
+
+  const casebookLayout = getPluginRenderLayout('casebook');
+  const videoLayout = getPluginRenderLayout('video-digest');
+  const githubLayout = getPluginRenderLayout('github-daily');
+  const allPluginLayouts = [casebookLayout, videoLayout, githubLayout];
+  const xNudges = allPluginLayouts.map((l) => l.coreNudgeX).filter((v) => v !== 0);
+  const activeCoreNudgeX =
+    xNudges.some((v) => v > 0) && xNudges.some((v) => v < 0)
+      ? 0
+      : xNudges.reduce((acc, v) => acc + v, 0);
+  const yNudges = allPluginLayouts.map((l) => l.coreNudgeY).filter((v) => v !== 0);
+  const activeCoreNudgeY =
+    yNudges.some((v) => v < 0) ? Math.min(...yNudges) : yNudges.reduce((acc, v) => Math.max(acc, v), 0);
 
   return (
     <section
@@ -1375,8 +2145,10 @@ export function WorkbenchHero({
           onChangeCustomName={setCustomAgentName}
           onChangePrompt={setPromptText}
           onSimulateInstall={handleSimulateInstall}
+          onInstallPlugins={handleInstallPluginsOnly}
           onDispatchPrompt={handleDispatchPrompt}
           onRandomizePrompt={handleRandomizePrompt}
+          onIntroSettled={handleIntroSettled}
           onClearStatus={() => {
             clearAgentTimers();
             setTaskPhase('idle');
@@ -1388,24 +2160,28 @@ export function WorkbenchHero({
           slogan={
             <div data-landing-slogan aria-hidden={workbenchOpen} className="relative z-10 mx-auto w-[min(900px,calc(100vw-2rem))] text-center">
               <div className="slogan-cel-inner break-words">
-                <p className="mb-2 inline-flex items-center justify-center gap-2 font-mono text-[11px] font-bold tracking-[0.22em] text-[#A63B24]">
-                  <span aria-hidden="true" className="slogan-cel-spark">✦</span>
+                <p className="mb-2 font-mono text-[10.5px] sm:text-[11px] font-bold tracking-[0.12em] sm:tracking-[0.16em] text-[#A63B24]">
+                  <span aria-hidden="true" className="slogan-cel-spark mr-1.5 inline-block align-middle">✦</span>
                   <span>
                     {lang === 'zh'
-                      ? '可插拔 CLI 底座 · 技能卡热插拔 · 24H CRON 托管'
-                      : 'PLUGGABLE CLI CORE · HOT-SWAPPABLE SKILLS · 24H CRON'}
+                      ? 'CLI 一站备齐环境 · 工具全量 CLI 化 · 原生适配各家 BOT / PERSONAL AGENT'
+                      : 'CLI ENV SETUP · ALL TOOLS CLI-FIED · NATIVE BOT & PERSONAL AGENTS'}
                   </span>
-                  <span aria-hidden="true" className="slogan-cel-spark slogan-cel-spark-alt">✦</span>
+                  <span aria-hidden="true" className="slogan-cel-spark slogan-cel-spark-alt ml-1.5 inline-block align-middle">✦</span>
                 </p>
-                <h2 className="relative inline-block text-[clamp(1.65rem,4.1vw,2.9rem)] font-black leading-tight tracking-tight text-[#1C1B18]">
+                <h2 className="relative inline-block text-[clamp(1.48rem,3.35vw,2.42rem)] font-black leading-[1.2] tracking-tight text-[#1C1B18]">
                   <span className="slogan-cel-jitter inline-block">
                     {lang === 'zh' ? (
                       <>
-                        一套脚手架打底，技能插件<span className="text-[#D94322]">即插即拔</span>。
+                        闲置的云电脑怎么处理？
+                        <br />
+                        当然是用来跑<span className="text-[#D94322]">挂机的云服务</span>。
                       </>
                     ) : (
                       <>
-                        One shared scaffold. <span className="text-[#D94322]">Hot-plug</span> any skill.
+                        Got an idle cloud box?
+                        <br />
+                        Run it as an <span className="text-[#D94322]">always-on bot service</span>.
                       </>
                     )}
                   </span>
@@ -1425,15 +2201,15 @@ export function WorkbenchHero({
                     />
                   </svg>
                 </h2>
-                <p className="mx-auto mt-2.5 max-w-[560px] text-xs leading-relaxed text-[#5A554C] sm:text-sm">
+                <p className="mx-auto mt-2.5 max-w-[650px] text-xs leading-relaxed text-[#5A554C] sm:text-sm">
                   {lang === 'zh'
-                    ? '选顺手的 Agent 当司机，拖入「自我视奸日报」或「视频总结」热插拔开跑——也能按同一契约扩展自己的 Skill，交给云端 24 小时交卷。'
-                    : 'Pick any Agent as driver, hot-plug Daily Casebook or Video Digest straight into the core—or wire your own skill onto the same 24h Cron scaffold.'}
+                    ? '一个 CLI 帮你部署整理完环境、把各类工具统统 CLI 化，原生支持各家 Bot 与 Personal Agents。技能按插件热插拔——现已支持 B站日报、视频研读与 GitHub 日报，更多玩法未来可期。'
+                    : 'One CLI deploys the whole runtime and turns tools into clean CLIs, natively wired for every Bot and Personal Agent. Hot-swappable plugins—Bilibili Daily, Video Study & GitHub Daily ready today, endless skills ahead.'}
                 </p>
                 <p className="mt-2 font-mono text-[10px] tracking-wider text-[#8C8578]">
                   {lang === 'zh'
-                    ? '浏览器内纯演示 · 点下方「模拟安装」展开脚手架与热插拔插槽'
-                    : 'Browser-only demo · Click Install below to open scaffold & hot-plug bays'}
+                    ? '浏览器内纯演示 · 点下方「开始安装」展开脚手架与热插拔插槽'
+                    : 'Browser-only demo · Click Start Install below to open scaffold & hot-plug bays'}
                 </p>
               </div>
             </div>
@@ -1454,7 +2230,7 @@ export function WorkbenchHero({
           onPointerUp={handleCorePointerUp}
           onPointerCancel={handleCorePointerUp}
           style={{
-            transform: `translate(${coreDragOffset.x}px, ${coreDragOffset.y}px)`,
+            transform: `translate(${coreDragOffset.x + activeCoreNudgeX}px, ${coreDragOffset.y + activeCoreNudgeY}px)`,
             transition: isCoreDragging ? 'none' : 'transform 450ms cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 200ms, box-shadow 200ms',
           }}
           className={`relative rounded-xl border-[1.5px] bg-[#FFFDF8]/95 p-3.5 cursor-grab active:cursor-grabbing hover:border-[#D94322] hover:shadow-[5px_5px_0px_#1C1B18] ${
@@ -1507,7 +2283,7 @@ export function WorkbenchHero({
                 </span>
               </button>
               <span className="font-mono text-xs font-bold text-[#D94322] tabular-nums">
-                {skillMountedCount}/2
+                {skillMountedCount}/3
               </span>
               <button
                 type="button"
@@ -1624,15 +2400,15 @@ export function WorkbenchHero({
                       <span className="inline-flex items-center gap-1 min-w-0">
                         <TerminalSquare className="h-3.5 w-3.5 text-[#D94322] shrink-0" />
                         <span className="truncate group-hover:text-[#D94322] transition-colors">
-                          {lang === 'zh' ? 'bili-cli 隔离' : 'bili-cli Auth'}
+                          {lang === 'zh' ? '平台 CLI 与隔离' : 'Platform CLIs'}
                         </span>
                       </span>
                       <ArrowUpRight className="h-3 w-3 text-[#8C8578] group-hover:text-[#D94322] transition-colors shrink-0" />
                     </div>
                     <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
                       {lang === 'zh'
-                        ? '--auth-home / --state 隔离'
-                        : 'bili / bili-report isolation'}
+                        ? 'bili-cli · gh 只读隔离'
+                        : 'bili-cli · gh auth-home'}
                     </p>
                   </button>
                 )}
@@ -1724,8 +2500,8 @@ export function WorkbenchHero({
                     </div>
                     <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
                       {lang === 'zh'
-                        ? 'report_cron.py 离机接班'
-                        : 'claim → send → commit'}
+                        ? 'B站 / GitHub 错峰接班'
+                        : 'Bili + GitHub staggered'}
                     </p>
                   </button>
                 )}
@@ -1755,8 +2531,8 @@ export function WorkbenchHero({
                     </div>
                     <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
                       {lang === 'zh'
-                        ? 'snapshot-v1 + bili-report/v1'
-                        : 'snapshot-v1 + report_core'}
+                        ? 'bili-report · study · gh-daily'
+                        : 'bili · study · gh-daily/v1'}
                     </p>
                   </button>
                 )}
@@ -1786,8 +2562,8 @@ export function WorkbenchHero({
                     </div>
                     <p className="mt-0.5 text-[10px] leading-tight text-[#5A554C] truncate">
                       {lang === 'zh'
-                        ? '四件套手账 + agent_evidence'
-                        : 'PNG/HTML/MD/JSON + evidence'}
+                        ? '明暗双版手账 + 四件套'
+                        : 'Light & Dark 4-format export'}
                     </p>
                   </button>
                 )}
@@ -1797,12 +2573,11 @@ export function WorkbenchHero({
         </div>
       </div>
 
-      {/* Plugin tray: under the scaffold the two skill cards flow as an adaptive grid
-          (1 column on phones, 2 side-by-side from sm). On lg it collapses to
-          `contents`, so both cartridges stay absolutely positioned & freely draggable. */}
-      <div data-plugin-tray className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:contents">
+      {/* USB Plugin tray: under the scaffold on mobile/portrait; on lg it collapses to
+          `contents` so all 3 USB dongles dock flush around the Core. */}
+      <div data-plugin-tray className="grid grid-cols-1 items-start gap-y-5 gap-x-3 pt-2 sm:grid-cols-3 lg:contents">
 
-      {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 1: Casebook (Hidden until Downloaded/Installed!) */}
+      {/* USB PLUGIN DONGLE 1: Casebook (Hidden until Downloaded/Installed!) */}
       {installedPlugins.includes('casebook') && (
       <div
         data-plugin-cartridge="casebook"
@@ -1815,204 +2590,74 @@ export function WorkbenchHero({
                   pointerEvents: 'none',
                 }
               : {
-                  transform: `translate(calc(-50% + ${casebookPos.x}px), calc(-50% + ${casebookPos.y}px)) scale(1)`,
+                  transform: `translate(calc(-50% + ${casebookLayout.renderOffset.x}px), calc(-50% + ${casebookLayout.renderOffset.y}px)) scale(1)`,
                   opacity: 1,
                 }
             : undefined
         }
-        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[296px] ${
+        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
           isDraggingPlugin('casebook')
             ? 'z-30'
-            : `${frontPlugin === 'casebook' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
+            : `${frontPlugin === 'casebook' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`
         }`}
       >
-      <article
-        data-socket-plugin="casebook"
-        onPointerMoveCapture={moveScout}
-        onPointerLeave={resetScout}
-        onPointerDown={(e) => {
-          const target = e.target as HTMLElement;
-          if (target.closest('button')) return;
-          startDrag(
-            {
-              kind: 'plugin',
-              id: 'casebook',
-              currentlyMounted: isCasebookMounted,
-              originOffset: casebookPos,
-            },
-            e
-          );
-        }}
-        onClick={(e) => {
-          if (suppressNextClickRef.current) return;
-          const target = e.target as HTMLElement;
-          if (target.closest('button')) return;
-          onOpenPluginModal('casebook');
-        }}
-        className={`group plugin-skill-card drafting-paper relative overflow-hidden rounded-xl px-4 py-3.5 select-none cursor-pointer w-full ${
-          isDraggingPlugin('casebook')
-            ? overCore
-              ? 'cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
-              : 'cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#D94322]/75'
-            : 'transition-[background-color,border-color,box-shadow] duration-200'
-        } ${
-          isCasebookMounted
-            ? 'ink-box bg-[#FFFDF8] hover:border-[#D94322] hover:shadow-[5px_5px_0px_#D94322]'
-            : 'border-[1.5px] border-dashed border-[#1C1B18]/45 bg-[#F4EEE1]/90 hover:border-[#D94322] hover:shadow-[4px_4px_0px_#1C1B18]'
-        }`}
-      >
-        {cordStrainRail('casebook', '#D94322')}
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <button
-              type="button"
-              aria-label={
-                lang === 'zh' ? '拖拽刷案簿插件至画布或核心' : 'Drag Casebook module'
-              }
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                startDrag(
-                  {
-                    kind: 'plugin',
-                    id: 'casebook',
-                    currentlyMounted: isCasebookMounted,
-                    originOffset: casebookPos,
-                  },
-                  e
-                );
-              }}
-              className="inline-flex h-6 w-6 items-center justify-center rounded text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
-            >
-              <GripHorizontal className="h-3.5 w-3.5" />
-            </button>
-            <h2 className="text-[15px] font-extrabold tracking-tight text-[#1C1B18] truncate">
-              <button
-                type="button"
-                onClick={() => onOpenPluginModal('casebook')}
-                className="text-left group-hover:text-[#D94322] hover:underline decoration-[#D94322] underline-offset-2 cursor-pointer transition-colors"
-              >
-                {t.colPlugins.casebookTitle}
-              </button>
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            aria-pressed={isCasebookMounted}
-            onClick={() => onTogglePlugin('casebook')}
-            className={`inline-flex min-h-[26px] items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              isCasebookMounted
-                ? 'bg-[#D94322] text-[#FFFDF8]'
-                : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
-            }`}
-          >
-            <Plug className="h-3 w-3" />
-            <span>{isCasebookMounted ? t.colPlugins.mounted : lang === 'zh' ? '插接' : 'Plug'}</span>
-          </button>
-        </div>
-
-        <div className="relative z-10 mt-2.5 space-y-1">
-          <p className="text-[13px] font-bold leading-snug text-[#1C1B18]">
-            {t.colPlugins.casebookHook}
-          </p>
-          <p className="text-[12.5px] leading-[1.55] text-[#5A554C]">
-            {t.colPlugins.casebookDesc}
-          </p>
-        </div>
-
-        <PluginCardPreview id="casebook" lang={lang} />
-
-        {/* Tucked Casebook Period Presets */}
-        <div className="relative z-10 mt-2.5 flex items-center justify-between border-t border-dashed border-[#1C1B18]/18 pt-2">
-          <span className="text-[11px] font-semibold text-[#8C8578]">
-            {lang === 'zh' ? '周期' : 'Period'}
-          </span>
-          <div className="flex items-center gap-0.5">
-            {PERIODS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                data-drag-preset={`period-${p}`}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  startDrag({ kind: 'period', value: p }, e);
-                }}
-                onClick={() => {
-                  if (suppressNextClickRef.current) return;
-                  onChangePeriod(p);
-                }}
-                className={`inline-flex min-h-[26px] items-center rounded px-1.5 py-1 text-[11.5px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
-                  casebookPeriod === p
-                    ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#D94322]'
-                    : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
-                }`}
-              >
-                {t.periods[p]}
-              </button>
-            ))}
-          </div>
-        </div>
-      </article>
-
-      {/* External Floating Output Artifact Capsules outside Casebook Card */}
-      {(generatingPlugins.includes('casebook') ||
-        ((revealedArtifacts.casebook ?? 0) > 0 && Boolean(artifactBatches.casebook))) && (
-        <div
-          data-artifact-tray="casebook"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          className="relative mt-2 flex flex-wrap items-center justify-center gap-1.5 px-1"
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 h-2 border-l-[1.5px] border-dashed border-[#1D6F42]/60"
-          />
-          {generatingPlugins.includes('casebook') && (revealedArtifacts.casebook ?? 0) === 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#1D6F42]/50 bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-bold text-[#1D6F42] shadow-[1.5px_1.5px_0_#1D6F42]">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              <span>{lang === 'zh' ? '流水线出件中…' : 'Emitting…'}</span>
-            </span>
-          )}
-          {(artifactBatches.casebook?.items ?? [])
-            .slice(0, revealedArtifacts.casebook ?? 0)
-            .map((item) => {
-              const Icon = ARTIFACT_FORMAT_ICONS[item.format];
-              const unseen = !seenArtifactIds[item.id];
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-artifact-btn={item.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playStampSound();
-                    setSeenArtifactIds((prev) => ({ ...prev, [item.id]: true }));
-                    setArtifactPreview({ pluginId: 'casebook', artifactId: item.id });
-                  }}
-                  className="animate-artifact-pop group/art inline-flex items-center gap-1 rounded-full border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-extrabold text-[#1C1B18] shadow-[2px_2px_0_#1C1B18] hover:-translate-y-0.5 hover:bg-[#1C1B18] hover:text-[#FAF6EE] cursor-pointer transition-all"
-                >
-                  <Icon
-                    className="h-3 w-3 shrink-0"
-                    style={{ color: item.accentColor }}
-                  />
-                  <span>{lang === 'zh' ? item.shortLabelZh : item.shortLabelEn}</span>
-                  {unseen && (
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-[#D94322] shrink-0"
-                    />
-                  )}
-                </button>
-              );
-            })}
-        </div>
-      )}
+        <PluginUsbDongle
+          id="casebook"
+          lang={lang}
+          mounted={isCasebookMounted}
+          expanded={casebookLayout.effectiveExpanded}
+          landscape={casebookLayout.landscape}
+          dockSide={pluginDockSides.casebook}
+          isDesktop={isDesktop}
+          isDragging={isDraggingPlugin('casebook')}
+          overCore={overCore}
+          isGenerating={generatingPlugins.includes('casebook')}
+          strainRatio={isDraggingPlugin('casebook') ? cordStrain : 0}
+          connectRatio={isDraggingPlugin('casebook') ? connectProgress : 0}
+          casebookPeriod={casebookPeriod}
+          videoPreset={videoPreset}
+          githubFocus={githubFocus}
+          expandedWidth={casebookLayout.expandedWidth}
+          artifactBatch={artifactBatches.casebook}
+          revealedArtifactCount={revealedArtifacts.casebook ?? 0}
+          seenArtifactIds={seenArtifactIds}
+          shouldSuppressClick={() => suppressNextClickRef.current}
+          onStartDrag={(e) =>
+            startDrag(
+              {
+                kind: 'plugin',
+                id: 'casebook',
+                currentlyMounted: isCasebookMounted,
+                originOffset: casebookLayout.renderOffset,
+                expanded: casebookLayout.effectiveExpanded,
+                cardWidth: casebookLayout.effectiveExpanded
+                  ? casebookLayout.expandedWidth
+                  : casebookLayout.compactDims.width,
+                cardHeight: casebookLayout.effectiveExpanded
+                  ? casebookLayout.expandedHeight
+                  : casebookLayout.compactDims.height,
+              },
+              e
+            )
+          }
+          onStartPresetDrag={(token, e) => startDrag(token, e)}
+          onToggleExpand={() => handleToggleUsbExpand('casebook')}
+          onToggleMount={() => handleCornerToggleMount('casebook')}
+          onRunPluginTask={() => handleRunPluginTask('casebook')}
+          onOpenModal={() => onOpenPluginModal('casebook')}
+          onChangePeriod={onChangePeriod}
+          onChangeVideoPreset={onChangeVideoPreset}
+          onChangeGithubFocus={onChangeGithubFocus}
+          onPreviewArtifact={(artifactId) => {
+            playStampSound();
+            setSeenArtifactIds((prev) => ({ ...prev, [artifactId]: true }));
+            setArtifactPreview({ pluginId: 'casebook', artifactId });
+          }}
+        />
       </div>
       )}
 
-      {/* (Only 2 real Skills exist in scroll-casebook: casebook & video-digest, plus standalone cron-daemon below) */}
-
-      {/* FREELY 2D-DRAGGABLE PLUGIN CARTRIDGE 2: Video Digest (Hidden until Downloaded/Installed!) */}
+      {/* USB PLUGIN DONGLE 2: Video Digest (Hidden until Downloaded/Installed!) */}
       {installedPlugins.includes('video-digest') && (
       <div
         data-plugin-cartridge="video-digest"
@@ -2025,196 +2670,150 @@ export function WorkbenchHero({
                   pointerEvents: 'none',
                 }
               : {
-                  transform: `translate(calc(-50% + ${videoPos.x}px), calc(-50% + ${videoPos.y}px)) scale(1)`,
+                  transform: `translate(calc(-50% + ${videoLayout.renderOffset.x}px), calc(-50% + ${videoLayout.renderOffset.y}px)) scale(1)`,
                   opacity: 1,
                 }
             : undefined
         }
-        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 lg:w-[296px] ${
+        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
           isDraggingPlugin('video-digest')
             ? 'z-30'
-            : `${frontPlugin === 'video-digest' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`
+            : `${frontPlugin === 'video-digest' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`
         }`}
       >
-      <article
-        data-socket-plugin="video-digest"
-        onPointerMoveCapture={moveScout}
-        onPointerLeave={resetScout}
-        onPointerDown={(e) => {
-          const target = e.target as HTMLElement;
-          if (target.closest('button')) return;
-          startDrag(
-            {
-              kind: 'plugin',
-              id: 'video-digest',
-              currentlyMounted: isVideoMounted,
-              originOffset: videoPos,
-            },
-            e
-          );
-        }}
-        onClick={(e) => {
-          if (suppressNextClickRef.current) return;
-          const target = e.target as HTMLElement;
-          if (target.closest('button')) return;
-          onOpenPluginModal('video-digest');
-        }}
-        className={`group plugin-skill-card drafting-paper relative overflow-hidden rounded-xl px-4 py-3.5 select-none cursor-pointer w-full ${
-          isDraggingPlugin('video-digest')
-            ? overCore
-              ? 'cursor-grabbing shadow-[6px_6px_0px_#D94322] ring-2 ring-[#D94322]'
-              : 'cursor-grabbing shadow-[5px_5px_0px_#1C1B18] ring-2 ring-[#235789]'
-            : 'transition-[background-color,border-color,box-shadow] duration-200'
-        } ${
-          isVideoMounted
-            ? 'ink-box bg-[#FFFDF8] hover:border-[#235789] hover:shadow-[5px_5px_0px_#235789]'
-            : 'border-[1.5px] border-dashed border-[#1C1B18]/45 bg-[#F4EEE1]/90 hover:border-[#235789] hover:shadow-[4px_4px_0px_#1C1B18]'
-        }`}
-      >
-        <StudyCardScanOverlay />
-        {cordStrainRail('video-digest', '#235789')}
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <button
-              type="button"
-              aria-label={
-                lang === 'zh' ? '拖拽视频总结插件至画布或核心' : 'Drag Video Digest module'
-              }
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                startDrag(
-                  {
-                    kind: 'plugin',
-                    id: 'video-digest',
-                    currentlyMounted: isVideoMounted,
-                    originOffset: videoPos,
-                  },
-                  e
-                );
-              }}
-              className="inline-flex h-6 w-6 items-center justify-center rounded text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
-            >
-              <GripHorizontal className="h-3.5 w-3.5" />
-            </button>
-            <h2 className="text-[15px] font-extrabold tracking-tight text-[#1C1B18] truncate">
-              <button
-                type="button"
-                onClick={() => onOpenPluginModal('video-digest')}
-                className="text-left group-hover:text-[#235789] hover:underline decoration-[#235789] underline-offset-2 cursor-pointer transition-colors"
-              >
-                {t.colPlugins.videoTitle}
-              </button>
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            aria-pressed={isVideoMounted}
-            onClick={() => onTogglePlugin('video-digest')}
-            className={`inline-flex min-h-[26px] items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              isVideoMounted
-                ? 'bg-[#235789] text-[#FFFDF8]'
-                : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
-            }`}
-          >
-            <Plug className="h-3 w-3" />
-            <span>{isVideoMounted ? t.colPlugins.mounted : lang === 'zh' ? '插接' : 'Plug'}</span>
-          </button>
-        </div>
-
-        <div className="relative z-10 mt-2.5 space-y-1">
-          <p className="text-[13px] font-bold leading-snug text-[#1C1B18]">
-            {t.colPlugins.videoHook}
-          </p>
-          <p className="text-[12.5px] leading-[1.55] text-[#5A554C]">
-            {t.colPlugins.videoDesc}
-          </p>
-        </div>
-
-        <PluginCardPreview id="video-digest" lang={lang} />
-
-        {/* Tucked Video Presets */}
-        <div className="relative z-10 mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-dashed border-[#1C1B18]/18 pt-2">
-          {VIDEO_PRESETS.map((vp) => (
-            <button
-              key={vp}
-              type="button"
-              data-drag-preset={`video-${vp}`}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                startDrag({ kind: 'video-preset', value: vp }, e);
-              }}
-              onClick={() => {
-                if (suppressNextClickRef.current) return;
-                onChangeVideoPreset(vp);
-              }}
-              className={`inline-flex min-h-[26px] items-center rounded px-1.5 py-1 text-[11.5px] font-semibold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
-                videoPreset === vp
-                  ? 'border border-[#1C1B18] bg-[#FAF6EE] text-[#235789]'
-                  : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
-              }`}
-            >
-              {t.colPlugins.videoPresets[vp]}
-            </button>
-          ))}
-        </div>
-      </article>
-
-      {/* External Floating Output Artifact Capsules outside Video Digest Card */}
-      {(generatingPlugins.includes('video-digest') ||
-        ((revealedArtifacts['video-digest'] ?? 0) > 0 &&
-          Boolean(artifactBatches['video-digest']))) && (
-        <div
-          data-artifact-tray="video-digest"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          className="relative mt-2 flex flex-wrap items-center justify-center gap-1.5 px-1"
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 h-2 border-l-[1.5px] border-dashed border-[#1D6F42]/60"
-          />
-          {generatingPlugins.includes('video-digest') &&
-            (revealedArtifacts['video-digest'] ?? 0) === 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#1D6F42]/50 bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-bold text-[#1D6F42] shadow-[1.5px_1.5px_0_#1D6F42]">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                <span>{lang === 'zh' ? '流水线出件中…' : 'Emitting…'}</span>
-              </span>
-            )}
-          {(artifactBatches['video-digest']?.items ?? [])
-            .slice(0, revealedArtifacts['video-digest'] ?? 0)
-            .map((item) => {
-              const Icon = ARTIFACT_FORMAT_ICONS[item.format];
-              const unseen = !seenArtifactIds[item.id];
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-artifact-btn={item.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playStampSound();
-                    setSeenArtifactIds((prev) => ({ ...prev, [item.id]: true }));
-                    setArtifactPreview({ pluginId: 'video-digest', artifactId: item.id });
-                  }}
-                  className="animate-artifact-pop group/art inline-flex items-center gap-1 rounded-full border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] px-2.5 py-1 text-[10.5px] font-extrabold text-[#1C1B18] shadow-[2px_2px_0_#1C1B18] hover:-translate-y-0.5 hover:bg-[#1C1B18] hover:text-[#FAF6EE] cursor-pointer transition-all"
-                >
-                  <Icon
-                    className="h-3 w-3 shrink-0"
-                    style={{ color: item.accentColor }}
-                  />
-                  <span>{lang === 'zh' ? item.shortLabelZh : item.shortLabelEn}</span>
-                  {unseen && (
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-[#235789] shrink-0"
-                    />
-                  )}
-                </button>
-              );
-            })}
-        </div>
+        <PluginUsbDongle
+          id="video-digest"
+          lang={lang}
+          mounted={isVideoMounted}
+          expanded={videoLayout.effectiveExpanded}
+          landscape={videoLayout.landscape}
+          dockSide={pluginDockSides['video-digest']}
+          isDesktop={isDesktop}
+          isDragging={isDraggingPlugin('video-digest')}
+          overCore={overCore}
+          isGenerating={generatingPlugins.includes('video-digest')}
+          strainRatio={isDraggingPlugin('video-digest') ? cordStrain : 0}
+          connectRatio={isDraggingPlugin('video-digest') ? connectProgress : 0}
+          casebookPeriod={casebookPeriod}
+          videoPreset={videoPreset}
+          githubFocus={githubFocus}
+          expandedWidth={videoLayout.expandedWidth}
+          artifactBatch={artifactBatches['video-digest']}
+          revealedArtifactCount={revealedArtifacts['video-digest'] ?? 0}
+          seenArtifactIds={seenArtifactIds}
+          shouldSuppressClick={() => suppressNextClickRef.current}
+          onStartDrag={(e) =>
+            startDrag(
+              {
+                kind: 'plugin',
+                id: 'video-digest',
+                currentlyMounted: isVideoMounted,
+                originOffset: videoLayout.renderOffset,
+                expanded: videoLayout.effectiveExpanded,
+                cardWidth: videoLayout.effectiveExpanded
+                  ? videoLayout.expandedWidth
+                  : videoLayout.compactDims.width,
+                cardHeight: videoLayout.effectiveExpanded
+                  ? videoLayout.expandedHeight
+                  : videoLayout.compactDims.height,
+              },
+              e
+            )
+          }
+          onStartPresetDrag={(token, e) => startDrag(token, e)}
+          onToggleExpand={() => handleToggleUsbExpand('video-digest')}
+          onToggleMount={() => handleCornerToggleMount('video-digest')}
+          onRunPluginTask={() => handleRunPluginTask('video-digest')}
+          onOpenModal={() => onOpenPluginModal('video-digest')}
+          onChangePeriod={onChangePeriod}
+          onChangeVideoPreset={onChangeVideoPreset}
+          onChangeGithubFocus={onChangeGithubFocus}
+          onPreviewArtifact={(artifactId) => {
+            playStampSound();
+            setSeenArtifactIds((prev) => ({ ...prev, [artifactId]: true }));
+            setArtifactPreview({ pluginId: 'video-digest', artifactId });
+          }}
+        />
+      </div>
       )}
+
+      {/* USB PLUGIN DONGLE 3: GitHub Daily (90°-Rotated Bottom-Docked USB!) */}
+      {installedPlugins.includes('github-daily') && (
+      <div
+        data-plugin-cartridge="github-daily"
+        style={
+          isDesktop
+            ? spawningPlugin === 'github-daily'
+              ? {
+                  transform: 'translate(calc(-50% + 0px), calc(-50% + 20px)) scale(0.35)',
+                  opacity: 0,
+                  pointerEvents: 'none',
+                }
+              : {
+                  transform: `translate(calc(-50% + ${githubLayout.renderOffset.x}px), calc(-50% + ${githubLayout.renderOffset.y}px)) scale(1)`,
+                  opacity: 1,
+                }
+            : undefined
+        }
+        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
+          isDraggingPlugin('github-daily')
+            ? 'z-30'
+            : `${frontPlugin === 'github-daily' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`
+        }`}
+      >
+        <PluginUsbDongle
+          id="github-daily"
+          lang={lang}
+          mounted={isGithubMounted}
+          expanded={githubLayout.effectiveExpanded}
+          landscape={githubLayout.landscape}
+          dockSide={pluginDockSides['github-daily']}
+          isDesktop={isDesktop}
+          isDragging={isDraggingPlugin('github-daily')}
+          overCore={overCore}
+          isGenerating={generatingPlugins.includes('github-daily')}
+          strainRatio={isDraggingPlugin('github-daily') ? cordStrain : 0}
+          connectRatio={isDraggingPlugin('github-daily') ? connectProgress : 0}
+          casebookPeriod={casebookPeriod}
+          videoPreset={videoPreset}
+          githubFocus={githubFocus}
+          expandedWidth={githubLayout.expandedWidth}
+          artifactBatch={artifactBatches['github-daily']}
+          revealedArtifactCount={revealedArtifacts['github-daily'] ?? 0}
+          seenArtifactIds={seenArtifactIds}
+          shouldSuppressClick={() => suppressNextClickRef.current}
+          onStartDrag={(e) =>
+            startDrag(
+              {
+                kind: 'plugin',
+                id: 'github-daily',
+                currentlyMounted: isGithubMounted,
+                originOffset: githubLayout.renderOffset,
+                expanded: githubLayout.effectiveExpanded,
+                cardWidth: githubLayout.effectiveExpanded
+                  ? githubLayout.expandedWidth
+                  : githubLayout.compactDims.width,
+                cardHeight: githubLayout.effectiveExpanded
+                  ? githubLayout.expandedHeight
+                  : githubLayout.compactDims.height,
+              },
+              e
+            )
+          }
+          onStartPresetDrag={(token, e) => startDrag(token, e)}
+          onToggleExpand={() => handleToggleUsbExpand('github-daily')}
+          onToggleMount={() => handleCornerToggleMount('github-daily')}
+          onRunPluginTask={() => handleRunPluginTask('github-daily')}
+          onOpenModal={() => onOpenPluginModal('github-daily')}
+          onChangePeriod={onChangePeriod}
+          onChangeVideoPreset={onChangeVideoPreset}
+          onChangeGithubFocus={onChangeGithubFocus}
+          onPreviewArtifact={(artifactId) => {
+            playStampSound();
+            setSeenArtifactIds((prev) => ({ ...prev, [artifactId]: true }));
+            setArtifactPreview({ pluginId: 'github-daily', artifactId });
+          }}
+        />
       </div>
       )}
 
@@ -2243,6 +2842,13 @@ export function WorkbenchHero({
       <GuidedTutorialModal
         open={tutorialOpen}
         lang={lang}
+        stepIdx={tutorialStepIdx}
+        workbenchOpen={workbenchOpen}
+        scaffoldCount={revealedScaffoldCount}
+        installedPluginCount={installedPlugins.length}
+        installReady={installReady}
+        taskPhase={taskPhase}
+        onSelectStep={handleGuideStepSelect}
         onClose={() => {
           markGuideSeen();
           onChangeTutorialOpen(false);

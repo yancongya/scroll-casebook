@@ -1,8 +1,22 @@
-import { Lang, PeriodPreset, PluginId, ScaffoldModuleId, VideoPreset } from '../data/casebookData';
+import {
+  GithubFocusPreset,
+  Lang,
+  PeriodPreset,
+  PluginId,
+  ScaffoldModuleId,
+  VideoPreset,
+} from '../data/casebookData';
 
 export type AgentId = 'dot' | 'codex' | 'grokbot' | 'qoderbot' | 'custom';
 
-export type AgentTaskPhase = 'idle' | 'preparing' | 'installing' | 'dispatching' | 'running' | 'done';
+export type AgentTaskPhase =
+  | 'idle'
+  | 'preparing'
+  | 'installing'
+  | 'scaffolds-ready'
+  | 'dispatching'
+  | 'running'
+  | 'done';
 
 export interface AgentAdapterSpec {
   id: AgentId;
@@ -79,6 +93,7 @@ export interface AgentPromptCompileResult {
   targetPlugins: PluginId[];
   detectedPeriod: PeriodPreset | null;
   detectedVideoPreset: VideoPreset | null;
+  detectedGithubFocus: GithubFocusPreset | null;
   enableCron: boolean;
   wrappedCli: string;
   summaryZh: string;
@@ -120,6 +135,14 @@ export const AGENT_SCENARIO_PRESETS: AgentScenarioPreset[] = [
     promptZh: '用 ASR 提取公开 BV 视频字幕并拆解成思维导图课件',
     promptEn: 'Extract BV video captions with ASR and build a mindmap study digest',
   },
+  {
+    id: 'github-morning',
+    intent: 'task',
+    labelZh: '④ 提需求：GitHub 晨读与 PR',
+    labelEn: '4. Prompt: GitHub Brief',
+    promptZh: '早上 08:30 整理 GitHub PR 收件箱、贡献热力图、上游雷达与热榜推荐',
+    promptEn: 'Compile my GitHub PR inbox, heatmap, upstream radar, and picks at 08:30',
+  },
 ];
 
 const INSTALL_SEQUENCE: { moduleId: ScaffoldModuleId; labelZh: string; labelEn: string }[] = [
@@ -142,6 +165,7 @@ export function compileAgentPrompt(params: {
   currentPlugins: PluginId[];
   currentPeriod: PeriodPreset;
   currentVideoPreset: VideoPreset;
+  currentGithubFocus?: GithubFocusPreset;
   forceInstall?: boolean;
   lang: Lang;
 }): AgentPromptCompileResult {
@@ -153,10 +177,15 @@ export function compileAgentPrompt(params: {
     Boolean(params.forceInstall) ||
     /(安装|部署|体检|初始化|克隆|install|setup|doctor|clone|init|github\.com)/.test(lower);
 
-  const wantsCasebook =
-    /(日报|周报|月报|季报|年报|刷案簿|b站|历史|观看|手账|casebook|report|journal|cron|托管|daily|quarterly)/.test(
+  const wantsGithub =
+    /(github|pr|star|热榜|开源|上游|贡献|收件箱|雷达|commit|repo|trending|radar|inbox|activity|晨读)/.test(
       lower
     );
+  const wantsCasebook =
+    /(周报|月报|季报|年报|刷案簿|b站|历史|观看|手账|casebook|report|journal|quarterly)/.test(
+      lower
+    ) ||
+    (!wantsGithub && /(日报|cron|托管|daily)/.test(lower));
   const wantsVideo =
     /(视频|bv|字幕|语音|asr|whisper|思维导图|精读|时间轴|切片|blender|3d|复刻|建模|材质|goal|video|study|mindmap|timeline|digest)/.test(
       lower
@@ -164,15 +193,15 @@ export function compileAgentPrompt(params: {
 
   let targetPlugins: PluginId[] = [...params.currentPlugins];
   if (isInstall) {
-    targetPlugins = ['casebook', 'video-digest'];
-  } else if (wantsCasebook && wantsVideo) {
-    targetPlugins = ['casebook', 'video-digest'];
-  } else if (wantsCasebook) {
-    targetPlugins = Array.from(new Set([...params.currentPlugins, 'casebook']));
-  } else if (wantsVideo) {
-    targetPlugins = Array.from(new Set([...params.currentPlugins, 'video-digest']));
+    targetPlugins = ['casebook', 'video-digest', 'github-daily'];
+  } else if (wantsCasebook || wantsVideo || wantsGithub) {
+    const picked = new Set<PluginId>(params.currentPlugins);
+    if (wantsCasebook) picked.add('casebook');
+    if (wantsVideo) picked.add('video-digest');
+    if (wantsGithub) picked.add('github-daily');
+    targetPlugins = Array.from(picked);
   } else if (targetPlugins.length === 0) {
-    targetPlugins = ['casebook', 'video-digest'];
+    targetPlugins = ['casebook', 'video-digest', 'github-daily'];
   }
 
   let detectedPeriod: PeriodPreset | null = null;
@@ -180,13 +209,23 @@ export function compileAgentPrompt(params: {
   else if (/(季报|季度|quarter)/.test(lower)) detectedPeriod = '季';
   else if (/(月报|每月|month)/.test(lower)) detectedPeriod = '月';
   else if (/(周报|每周|weekly)/.test(lower)) detectedPeriod = '周';
-  else if (/(日报|每日|daily|昨天)/.test(lower)) detectedPeriod = '日';
+  else if (!wantsGithub && /(日报|每日|daily|昨天)/.test(lower)) detectedPeriod = '日';
 
   let detectedVideoPreset: VideoPreset | null = null;
   if (/(blender|3d|复刻|建模|材质|goal)/.test(lower)) detectedVideoPreset = 'blender';
   else if (/(思维导图|脑图|mindmap)/.test(lower)) detectedVideoPreset = 'mindmap';
   else if (/(精读|逐段|deep)/.test(lower)) detectedVideoPreset = 'deep-read';
   else if (/(时间轴|速览|timeline)/.test(lower)) detectedVideoPreset = 'timeline';
+  else if (!wantsGithub && /(自主|自判|自动选|auto)/.test(lower)) detectedVideoPreset = 'auto';
+
+  let detectedGithubFocus: GithubFocusPreset | null = null;
+  if (wantsGithub) {
+    if (/(收件箱|pr|待办|评审|inbox|triage)/.test(lower)) detectedGithubFocus = 'inbox';
+    else if (/(雷达|上游|基线|radar|upstream)/.test(lower)) detectedGithubFocus = 'radar';
+    else if (/(热榜|推荐|为你挑|trending|pick)/.test(lower)) detectedGithubFocus = 'trending';
+    else if (/(活动|贡献|热力|commit|activity|heatmap)/.test(lower)) detectedGithubFocus = 'activity';
+    else if (/(自主|自判|auto)/.test(lower)) detectedGithubFocus = 'auto';
+  }
 
   const enableCron =
     adapter.cronCapable &&
@@ -194,6 +233,7 @@ export function compileAgentPrompt(params: {
 
   const effectivePeriod = detectedPeriod ?? params.currentPeriod;
   const effectiveVideo = detectedVideoPreset ?? params.currentVideoPreset;
+  const effectiveGithub = detectedGithubFocus ?? params.currentGithubFocus ?? 'inbox';
 
   const runnerName =
     params.agentId === 'custom' && params.customAgentName.trim()
@@ -203,13 +243,21 @@ export function compileAgentPrompt(params: {
   const studyExtraFlags =
     effectiveVideo === 'blender' ? ' --ensure-tool blender --goal-threshold 88' : '';
 
-  const baseCli = isInstall
-    ? `python3 casebook.py setup && python3 casebook.py doctor`
-    : targetPlugins.includes('casebook') && targetPlugins.includes('video-digest')
-      ? `python3 scripts/steward.py bundle --period ${effectivePeriod} && python3 casebook.py study pipeline --preset ${effectiveVideo}${studyExtraFlags}`
-      : targetPlugins.includes('video-digest')
-        ? `python3 casebook.py --profile "$PROFILE" study pipeline --preset ${effectiveVideo}${studyExtraFlags}`
-        : `python3 scripts/steward.py --state "$STATE" bundle --period ${effectivePeriod}`;
+  const baseCliParts: string[] = [];
+  if (isInstall) {
+    baseCliParts.push('python3 casebook.py setup && python3 casebook.py doctor');
+  } else {
+    if (targetPlugins.includes('casebook')) {
+      baseCliParts.push(`python3 scripts/steward.py --state "$STATE" bundle --period ${effectivePeriod}`);
+    }
+    if (targetPlugins.includes('video-digest')) {
+      baseCliParts.push(`python3 casebook.py --profile "$PROFILE" study pipeline --preset ${effectiveVideo}${studyExtraFlags}`);
+    }
+    if (targetPlugins.includes('github-daily')) {
+      baseCliParts.push(`python3 casebook.py github daily --focus ${effectiveGithub} --state "$STATE"`);
+    }
+  }
+  const baseCli = baseCliParts.join(' && ');
 
   const wrappedCli =
     params.agentId === 'codex'
@@ -237,6 +285,7 @@ export function compileAgentPrompt(params: {
     targetPlugins,
     detectedPeriod,
     detectedVideoPreset,
+    detectedGithubFocus,
     enableCron,
     wrappedCli,
     summaryZh,

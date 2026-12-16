@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test src/utils/pipelineBuilder.test.ts"
+    "test": "node --import tsx --test src/utils/pipelineBuilder.test.ts",
+    "sync:artifacts": "python3 ../scripts/sync_landing_artifacts.py"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

@@ -1,0 +1,32 @@
+{
+  "1": {
+    "bvid": "BV14K421v7r",
+    "url": "https://www.bilibili.com/video/BV14K421v7r/",
+    "title": "基于证据目录的教程研读与 3D 阈值核验演示 (sample-data/lesson.mp4)",
+    "creator": "青蓝节点工坊 · 执行台 @yancongya",
+    "creator_uid": "UID: 29184710",
+    "published_at": "2026-12-10T10:30:00+08:00",
+    "cover": "BV14K421v7r.jpg",
+    "description": "使用 sample-data/lesson.mp4 与 sample-data/lesson.srt 实时抽帧、抽取 16kHz PCM 音频并绑定章节时间戳的真实全流程样例。",
+    "stats": {
+      "view": 18420,
+      "like": 1640,
+      "coin": 920,
+      "favorite": 2310,
+      "share": 184
+    },
+    "comments_status": "ok",
+    "comments": [
+      {
+        "id": "C101",
+        "text": "建议保留 evidence.json，后续换思维导图模板不用重跑抽帧。",
+        "likes": 42
+      },
+      {
+        "id": "C102",
+        "text": "Blender 实渲多角度阈值门禁能直接抓出随灯飘移问题。",
+        "likes": 29
+      }
+    ]
+  }
+}

@@ -6,7 +6,6 @@ from pathlib import Path
 from draw_repo_footer import REPO,REPO_URL
 from bili_activity_diff import summary,window_label
 from bili_account_card import account
-from draw_web_ticket import page_from_sections
 
 PIPELINE_VERSION="unified-report-v2"
 
@@ -68,6 +67,7 @@ def md(data):
 
 def write_bundle(model,out,cover=None,avatar=None,label=None):
     from draw_ticket import render_ticket
+    from draw_web_ticket import page_from_sections
     from tempfile import TemporaryDirectory
     out=Path(out)
     if out.exists():raise ValueError("choose a new output directory")

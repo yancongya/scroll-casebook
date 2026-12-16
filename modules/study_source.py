@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from PIL import Image, ImageOps
 from .study import local_cmd, read_json, safe_text, SCHEMA
 
 
@@ -30,6 +29,7 @@ def trim(data,bv):
 
 
 def collect(bundle,binary,home,out):
+    from PIL import Image, ImageOps
     bundle=bundle.resolve(strict=True)
     original=read_json(bundle/"evidence.json",32_000_000)
     if original.get("schema")!=SCHEMA:raise ValueError("unknown evidence bundle")

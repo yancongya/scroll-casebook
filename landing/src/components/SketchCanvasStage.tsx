@@ -3,13 +3,16 @@ import p5 from 'p5';
 import { PluginId } from '../data/casebookData';
 
 export interface DragVisualState {
-  kind: 'plugin' | 'period' | 'video-preset' | 'format';
+  kind: 'plugin' | 'period' | 'video-preset' | 'github-preset' | 'format';
   pluginId?: PluginId;
+  dockSide?: 'left' | 'right' | 'top' | 'bottom';
   x: number;
   y: number;
   overDropZone: boolean;
   proximity?: number;
   snapDockOffset?: { x: number; y: number } | null;
+  snapBayWidth?: number;
+  snapBayHeight?: number;
   /** Cable has exceeded its reach: draw a snapped stub + recoiling coil instead of a live cord. */
   cordSnapped?: boolean;
   /** 0 → relaxed cord, 1 → fully strained, about to give way. */
@@ -135,11 +138,13 @@ export function SketchCanvasStage({
       const recoilEnergy: Record<PluginId, number> = {
         casebook: 0,
         'video-digest': 0,
+        'github-daily': 0,
       };
       // -1 = cable intact; >= 0 = frames since the cable snapped
       const cordSnapT: Record<PluginId, number> = {
         casebook: -1,
         'video-digest': -1,
+        'github-daily': -1,
       };
       let lastPulse = stateRef.current.pulseNonce;
       let lastArtifactBurst = stateRef.current.artifactBurstNonce;
@@ -324,29 +329,72 @@ export function SketchCanvasStage({
         p.pop();
       };
 
+      const drawUsbPortReceptacle = (
+        portX: number,
+        portY: number,
+        side: 'left' | 'right' | 'top' | 'bottom',
+        mounted: boolean,
+        accent: string,
+        highlight = false
+      ) => {
+        p.push();
+        p.translate(portX, portY);
+        const angle =
+          side === 'left'
+            ? 0
+            : side === 'right'
+              ? Math.PI
+              : side === 'top'
+                ? Math.PI / 2
+                : -Math.PI / 2;
+        p.rotate(angle);
+
+        // Recessed Core USB Port housing bracket on the Core wall
+        p.stroke(highlight ? '#D94322' : '#1C1B18');
+        p.strokeWeight(highlight ? 2.2 : 1.7);
+        p.fill(mounted ? '#FFFDF8' : '#FAF6EE');
+        p.rect(-4, -17, 10, 34, 2);
+
+        // Inner contact pin dots inside the USB receptacle
+        p.noStroke();
+        p.fill(mounted ? accent : '#8C8578');
+        for (const py of [-9, -3, 3, 9]) {
+          p.circle(1, py, mounted ? 2.8 : 2.1);
+        }
+
+        if (mounted || highlight) {
+          p.noFill();
+          p.stroke(highlight ? '#D94322' : accent);
+          p.strokeWeight(1.8);
+          p.line(-7, -19, -3, -15);
+          p.line(-7, 19, -3, 15);
+        }
+        p.pop();
+      };
+
       const drawMagneticSnapBay = (
         centerX: number,
         centerY: number,
         width: number,
-        height: number
+        height: number,
+        side: 'left' | 'right' | 'top' | 'bottom' = 'left'
       ) => {
         p.push();
-        const pulse = prefersReducedMotion ? 0 : Math.sin(p.frameCount * 0.32) * 3;
+        const pulse = prefersReducedMotion ? 0 : Math.sin(p.frameCount * 0.32) * 2.5;
         const left = centerX - width * 0.5 - pulse * 0.5;
         const top = centerY - height * 0.5 - pulse * 0.5;
         const w = width + pulse;
         const h = height + pulse;
 
         const fillCol = p.color('#D94322');
-        fillCol.setAlpha(22);
+        fillCol.setAlpha(24);
         p.noStroke();
         p.fill(fillCol);
         p.rect(left, top, w, h, 10);
 
         p.stroke('#D94322');
         p.strokeWeight(2);
-        const corner = 18;
-        // Top-left & top-right snap brackets + dashed edge ticks
+        const corner = 14;
         p.line(left, top + corner, left, top);
         p.line(left, top, left + corner, top);
         p.line(left + w - corner, top, left + w, top);
@@ -596,11 +644,13 @@ export function SketchCanvasStage({
           }
         }
 
-        // 2. Dynamic 2D Physical Plugs & Ink Conduits (Strictly 2 Real Flanking Plugins: report & study)
-        const isHorizontal = p.width >= 1024;
-        const pluginConfigs: { id: PluginId; defaultSide: 'left' | 'right'; color: string }[] = [
-          { id: 'casebook', defaultSide: 'left', color: '#D94322' },
+        // 2. Dynamic 2D Physical Plugs & Ink Conduits (3 Hot-Swappable Plugins: casebook, video-digest, github-daily)
+        const isHorizontal =
+          p.width >= 1024 && containerEl.getAttribute('data-plugin-layout') !== 'tray';
+        const pluginConfigs: { id: PluginId; defaultSide: 'left' | 'right' | 'top' | 'bottom'; color: string }[] = [
+          { id: 'casebook', defaultSide: 'right', color: '#D94322' },
           { id: 'video-digest', defaultSide: 'right', color: '#235789' },
+          { id: 'github-daily', defaultSide: 'right', color: '#1D6F42' },
         ];
 
         const hubTopY = hubRect.top - cRect.top;
@@ -626,37 +676,43 @@ export function SketchCanvasStage({
           const cardCenterX = cardLeft + cardRect.width * 0.5;
           const cardCenterY = cardTop + cardRect.height * 0.5;
 
+          const attrSide = cardEl.getAttribute('data-usb-dock-side') as
+            | 'left'
+            | 'right'
+            | 'top'
+            | 'bottom'
+            | null;
           const normX = (cardCenterX - hubCenterX) / hubHalfW;
           const normY = (cardCenterY - hubCenterY) / hubHalfH;
-          const connectVertical = isHorizontal && Math.abs(normY) > Math.abs(normX);
-          const onLeft = isHorizontal ? cardCenterX < hubCenterX : cfg.defaultSide === 'left';
-          const onBottom = cardCenterY >= hubCenterY;
+          const resolvedSide: 'left' | 'right' | 'top' | 'bottom' = isHorizontal
+            ? attrSide ?? (Math.abs(normX) >= Math.abs(normY) ? (normX < 0 ? 'left' : 'right') : normY >= 0 ? 'bottom' : 'top')
+            : 'bottom';
+
+          const connectVertical = resolvedSide === 'top' || resolvedSide === 'bottom';
+          const onLeft = resolvedSide === 'left';
+          const onBottom = resolvedSide === 'bottom';
 
           let startX: number;
           let startY: number;
           let endX: number;
           let endY: number;
 
-          if (connectVertical) {
+          if (!isHorizontal) {
+            // Mobile / portrait tray sits below Core: connect neatly from USB top stub up to Core bottom wall
+            startX = cardCenterX;
+            startY = cardTop;
+            endX = Math.max(hubLeftX + 42, Math.min(hubRightX - 42, cardCenterX));
+            endY = hubBottomY;
+          } else if (connectVertical) {
             startX = cardCenterX;
             startY = onBottom ? cardTop : cardBottom;
-            const dynamicXOff = Math.max(
-              -hubHalfW + 44,
-              Math.min(hubHalfW - 44, (cardCenterX - hubCenterX) * 0.45)
-            );
-            endX = hubCenterX + dynamicXOff;
+            endX = Math.max(hubLeftX + 44, Math.min(hubRightX - 44, cardCenterX));
             endY = onBottom ? hubBottomY : hubTopY;
-          } else if (isHorizontal) {
-            startX = onLeft ? cardRight : cardLeft;
-            startY = cardCenterY;
-            endX = onLeft ? hubLeftX : hubRightX;
-            const dynamicYOff = Math.max(-72, Math.min(72, (cardCenterY - hubCenterY) * 0.42));
-            endY = hubCenterY + dynamicYOff;
           } else {
-            startX = onLeft ? cardLeft : cardRight;
-            startY = cardCenterY;
+            startX = onLeft ? cardRight : cardLeft;
+            startY = Math.max(cardTop + 16, Math.min(cardBottom - 16, cardTop + 36));
             endX = onLeft ? hubLeftX : hubRightX;
-            endY = hubCenterY + (onLeft ? -24 : 24);
+            endY = Math.max(hubTopY + 34, Math.min(hubBottomY - 34, startY));
           }
 
           // Trigger plug / unplug shockwaves & recoil FX when mount state changes
@@ -670,7 +726,7 @@ export function SketchCanvasStage({
                 x: endX,
                 y: endY,
                 r: 8,
-                maxR: 62,
+                maxR: 56,
                 life: 0,
                 maxLife: 24,
                 color: cfg.color,
@@ -684,7 +740,7 @@ export function SketchCanvasStage({
                 x: endX,
                 y: endY,
                 r: 10,
-                maxR: 48,
+                maxR: 44,
                 life: 0,
                 maxLife: 20,
                 color: '#5A554C',
@@ -693,21 +749,20 @@ export function SketchCanvasStage({
             }
           }
 
-          // Cable snapped this frame: ink burst at the break + spring recoil kick
           if (cordSnapped && cordSnapT[cfg.id] < 0) {
             cordSnapT[cfg.id] = 0;
             const breakX = (startX + endX) * 0.5;
             const breakY = (startY + endY) * 0.5;
             if (!prefersReducedMotion) {
-              spawnBurst(breakX, breakY, cfg.color, 16);
+              spawnBurst(breakX, breakY, cfg.color, 18);
               shockwaves.push({
-                x: startX,
-                y: startY,
-                r: 6,
-                maxR: 42,
+                x: endX,
+                y: endY,
+                r: 8,
+                maxR: 44,
                 life: 0,
                 maxLife: 16,
-                color: '#5A554C',
+                color: '#D94322',
                 mode: 'unplug',
               });
             }
@@ -721,91 +776,45 @@ export function SketchCanvasStage({
           const dragProx = isDragged
             ? Math.max(0.08, Math.min(1, st.dragVisual?.proximity ?? 1 - edgeDist / 250))
             : 0;
-          /** Cable strain ramp: only starts once the cartridge is pinned at the drag boundary. */
           const cordStrain = isDragged
             ? Math.max(0, Math.min(1, st.dragVisual?.cordStrain ?? 0))
             : 0;
 
-          // Proximity-reactive curvature + jitter when dragging near the Core
           const activeRecoil = recoilEnergy[cfg.id];
           const vibCurveBow = isDragged
-            ? Math.sin(p.frameCount * (0.28 + dragProx * 0.5) + idx) * (8 + dragProx * 30)
-            : activeRecoil * Math.sin(p.frameCount * 0.7) * 24;
-          const slackSag = mounted ? 0 : 12;
+            ? Math.sin(p.frameCount * (0.28 + dragProx * 0.5) + idx) * (4 + dragProx * 12)
+            : activeRecoil * Math.sin(p.frameCount * 0.7) * 10;
 
-          let cx1: number;
-          let cy1: number;
-          let cx2: number;
-          let cy2: number;
-          if (connectVertical) {
-            cx1 = startX + vibCurveBow * 0.65;
-            cy1 = startY + (endY - startY) * 0.45;
-            cx2 = endX - vibCurveBow * 0.5;
-            cy2 = startY + (endY - startY) * 0.55;
-          } else {
-            const railOffset = isHorizontal ? 0 : onLeft ? -8 : 8;
-            cx1 = isHorizontal ? startX + (endX - startX) * 0.48 : startX + railOffset;
-            cy1 = isHorizontal
-              ? startY + vibCurveBow * 0.75 + slackSag
-              : startY + (endY - startY) * 0.35;
-            cx2 = isHorizontal ? startX + (endX - startX) * 0.52 : endX + railOffset;
-            cy2 = isHorizontal
-              ? endY - vibCurveBow * 0.55 + slackSag * 0.4
-              : startY + (endY - startY) * 0.7;
-          }
+          const cx1 = connectVertical
+            ? startX + vibCurveBow * 0.45
+            : startX + (endX - startX) * 0.48;
+          const cy1 = connectVertical
+            ? startY + (endY - startY) * 0.48
+            : startY + vibCurveBow * 0.45;
+          const cx2 = connectVertical
+            ? endX - vibCurveBow * 0.45
+            : startX + (endX - startX) * 0.52;
+          const cy2 = connectVertical
+            ? startY + (endY - startY) * 0.52
+            : endY - vibCurveBow * 0.45;
 
-          const wireWobbleAmp = isDragged
-            ? 5 + dragProx * 16 + cordStrain * 9
-            : 4.4 + Math.abs(activeRecoil) * 10;
-          const wireVibAmp = isDragged
-            ? dragProx * 11 + cordStrain * 9
-            : Math.abs(activeRecoil) * 6;
-
-          if (connectVertical) {
-            drawPlugConnector(
-              endX,
-              endY,
-              onBottom ? 1 : -1,
-              mounted && !cordSnapped,
-              cfg.color,
-              cordSnapped ? 0 : isDragged ? dragProx * 9 : 0,
-              true
-            );
-          } else if (isHorizontal) {
-            drawPlugConnector(
-              endX,
-              endY,
-              onLeft ? -1 : 1,
-              mounted && !cordSnapped,
-              cfg.color,
-              cordSnapped ? 0 : isDragged ? dragProx * 9 : 0,
-              false
-            );
-          }
-
-          if (isDragged && !cordSnapped && dragProx > 0.25 && !prefersReducedMotion) {
-            const haloCol = p.color(dragProx > 0.72 ? '#D94322' : cfg.color);
-            haloCol.setAlpha(Math.round(55 + dragProx * 120));
-            p.stroke(haloCol);
-            p.strokeWeight(5.5 + dragProx * 3);
-            drawWobblyCurve(
-              startX,
-              startY,
-              cx1,
-              cy1,
-              cx2,
-              cy2,
-              endX,
-              endY,
-              boilStep,
-              idx * 11,
-              false,
-              wireWobbleAmp,
-              wireVibAmp
-            );
-          }
-
+          const wireWobbleAmp = isDragged ? 3 + cordStrain * 7 : 2.2;
+          const wireVibAmp = isDragged ? cordStrain * 7 : 0;
           const isGenerating = st.generatingPlugins.includes(cfg.id);
+
+          // Draw Core USB Port Receptacle whenever mounted OR approaching in magnetic snap range
+          if (isHorizontal && (mounted || (isDragged && dragProx > 0.2))) {
+            drawUsbPortReceptacle(
+              endX,
+              endY,
+              resolvedSide,
+              mounted && !cordSnapped,
+              cfg.color,
+              Boolean(isDragged && st.dragVisual?.overDropZone)
+            );
+          } else if (!isHorizontal) {
+            drawUsbPortReceptacle(endX, endY, 'bottom', mounted, cfg.color, false);
+          }
 
           if (cordSnapped) {
             drawSnappedCord(
@@ -821,11 +830,17 @@ export function SketchCanvasStage({
               cordSnapT[cfg.id] < 0 ? 0 : cordSnapT[cfg.id]
             );
           } else if (mounted) {
-            if (isGenerating && !prefersReducedMotion) {
-              const emitHalo = p.color('#1D6F42');
-              emitHalo.setAlpha(110);
-              p.stroke(emitHalo);
-              p.strokeWeight(6);
+            // Only draw a visible tether if pulled away from flush dock (damping pull) or on portrait tray
+            const showSeamTether = !isHorizontal || edgeDist > 16 || cordStrain > 0.04;
+            if (showSeamTether) {
+              const cordBase = isGenerating ? '#1D6F42' : '#1C1B18';
+              const cordBlend = cordStrain > 0.04 && !prefersReducedMotion ? Math.min(1, cordStrain * 1.15) : 0;
+              if (cordBlend > 0) {
+                p.stroke(p.lerpColor(p.color(cordBase), p.color('#D94322'), cordBlend));
+              } else {
+                p.stroke(cordBase);
+              }
+              p.strokeWeight(isDragged || isGenerating ? 2.4 : 1.8);
               drawWobblyCurve(
                 startX,
                 startY,
@@ -838,20 +853,43 @@ export function SketchCanvasStage({
                 boilStep,
                 idx * 11,
                 false,
-                wireWobbleAmp + 2,
-                wireVibAmp + 2.5
+                wireWobbleAmp,
+                wireVibAmp
               );
+            } else if (isGenerating && !prefersReducedMotion && p.frameCount % 6 === 0) {
+              spawnBurst(endX, endY, '#1D6F42', 4);
             }
 
-            // Straining cable heats up from ink-black to warning red before it breaks.
-            const cordBase = isGenerating ? '#1D6F42' : '#1C1B18';
-            const cordBlend = cordStrain > 0.04 && !prefersReducedMotion ? Math.min(1, cordStrain * 1.15) : 0;
-            if (cordBlend > 0) {
-              p.stroke(p.lerpColor(p.color(cordBase), p.color('#D94322'), cordBlend));
-            } else {
-              p.stroke(cordBase);
+            // Bus energy packets: travel cleanly through the USB port seam
+            if (!prefersReducedMotion && (st.isRunning || p.frameCount % 44 === idx * 16)) {
+              if (packets.length < 22) {
+                packets.push({
+                  t: 0,
+                  speed: st.isRunning ? 0.05 : 0.025,
+                  route: 'in',
+                  pluginId: cfg.id,
+                  color: cfg.color,
+                });
+              }
             }
-            p.strokeWeight(isDragged || isGenerating ? 2.6 : 2.2);
+
+            if (!prefersReducedMotion && isGenerating && p.frameCount % 9 === idx * 4) {
+              if (packets.length < 28) {
+                packets.push({
+                  t: 0,
+                  speed: 0.08,
+                  route: 'out',
+                  pluginId: cfg.id,
+                  color: '#1D6F42',
+                });
+              }
+            }
+          } else if (isDragged && dragProx > 0.18) {
+            // Unmounted USB approaching Core: crisp dashed alignment guide into target USB slot
+            const ghostStroke = p.color(st.dragVisual?.overDropZone ? '#D94322' : cfg.color);
+            ghostStroke.setAlpha(Math.round(115 + dragProx * 125));
+            p.stroke(ghostStroke);
+            p.strokeWeight(2);
             drawWobblyCurve(
               startX,
               startY,
@@ -863,58 +901,9 @@ export function SketchCanvasStage({
               endY,
               boilStep,
               idx * 11,
-              false,
-              wireWobbleAmp,
-              wireVibAmp
-            );
-
-            if (!prefersReducedMotion && (st.isRunning || p.frameCount % 48 === idx * 16)) {
-              if (packets.length < 22) {
-                packets.push({
-                  t: 0,
-                  speed: st.isRunning ? 0.04 : 0.018,
-                  route: 'in',
-                  pluginId: cfg.id,
-                  color: cfg.color,
-                });
-              }
-            }
-
-            // Outgoing Artifact Pipeline stream (Core -> Plugin -> Output Tray)
-            if (!prefersReducedMotion && isGenerating && p.frameCount % 9 === idx * 4) {
-              if (packets.length < 28) {
-                packets.push({
-                  t: 0,
-                  speed: 0.068,
-                  route: 'out',
-                  pluginId: cfg.id,
-                  color: '#1D6F42',
-                });
-              }
-            }
-          } else {
-            const ghostStroke = p.color(isDragged ? cfg.color : '#1C1B18');
-            ghostStroke.setAlpha(isDragged ? Math.round(130 + dragProx * 115) : 65);
-            p.stroke(ghostStroke);
-            p.strokeWeight(isDragged ? 2.1 : 1.4);
-            const unpluggedEndX = connectVertical
-              ? endX
-              : endX + (isHorizontal ? (onLeft ? -14 : 14) : 0);
-            const unpluggedEndY = connectVertical ? endY + (onBottom ? 14 : -14) : endY;
-            drawWobblyCurve(
-              startX,
-              startY,
-              cx1,
-              cy1,
-              cx2,
-              cy2,
-              unpluggedEndX,
-              unpluggedEndY,
-              boilStep,
-              idx * 11,
-              !isDragged,
-              wireWobbleAmp,
-              wireVibAmp
+              true,
+              3,
+              0
             );
           }
 
@@ -925,7 +914,7 @@ export function SketchCanvasStage({
               if (pkt.t >= 1) {
                 packets.splice(k, 1);
                 if (!prefersReducedMotion) {
-                  spawnBurst(endX, endY, pkt.color, 4);
+                  spawnBurst(endX, endY, pkt.color, 3);
                 }
               } else {
                 const px = p.bezierPoint(startX, cx1, cx2, endX, pkt.t);
@@ -933,17 +922,16 @@ export function SketchCanvasStage({
                 p.fill(pkt.color);
                 p.stroke('#1C1B18');
                 p.strokeWeight(1.2);
-                p.circle(px, py, 8);
+                p.circle(px, py, 7);
               }
             } else if (pkt.route === 'out' && pkt.pluginId === cfg.id) {
               pkt.t += pkt.speed;
               if (pkt.t >= 1) {
                 packets.splice(k, 1);
                 if (!prefersReducedMotion) {
-                  spawnBurst(startX, startY, '#1D6F42', 6);
+                  spawnBurst(startX, startY, '#1D6F42', 5);
                 }
               } else {
-                // Travel reverse from Core (t=0) back into Plugin Card (t=1) as a mini paper ticket!
                 const px = p.bezierPoint(endX, cx2, cx1, startX, pkt.t);
                 const py = p.bezierPoint(endY, cy2, cy1, startY, pkt.t);
                 p.push();
@@ -952,11 +940,11 @@ export function SketchCanvasStage({
                 p.fill('#FFFDF8');
                 p.stroke('#1D6F42');
                 p.strokeWeight(1.8);
-                p.rect(-6, -7, 12, 14, 2);
+                p.rect(-5, -6, 10, 12, 2);
                 p.stroke(cfg.color);
-                p.strokeWeight(1.4);
-                p.line(-3, -2, 3, -2);
-                p.line(-3, 2, 2, 2);
+                p.strokeWeight(1.3);
+                p.line(-2.5, -2, 2.5, -2);
+                p.line(-2.5, 2, 2, 2);
                 p.pop();
               }
             }
@@ -966,7 +954,7 @@ export function SketchCanvasStage({
         });
 
         // 5. Active Drag-and-Drop Feedback:
-        //    - Plugins: ONLY magnetic snap bay silhouette + Core reticle (NO second duplicate cable!)
+        //    - USB Plugins: Compact USB Snap Bay Silhouette + Directional Core Reticle
         //    - Preset Stamps: Dashed targeting arc + Core reticle
         if (st.dragVisual) {
           drawDropReticle(
@@ -979,11 +967,14 @@ export function SketchCanvasStage({
 
           if (st.dragVisual.kind === 'plugin') {
             if (st.dragVisual.overDropZone && st.dragVisual.snapDockOffset) {
+              const side = st.dragVisual.dockSide ?? 'left';
+              const isVert = side === 'top' || side === 'bottom';
               drawMagneticSnapBay(
                 cRect.width * 0.5 + st.dragVisual.snapDockOffset.x,
                 cRect.height * 0.5 + st.dragVisual.snapDockOffset.y,
-                272,
-                114
+                st.dragVisual.snapBayWidth ?? (isVert ? 86 : 188),
+                st.dragVisual.snapBayHeight ?? (isVert ? 158 : 72),
+                side
               );
             }
           } else {

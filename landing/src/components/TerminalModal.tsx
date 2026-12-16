@@ -181,7 +181,9 @@ export function TerminalModal({
                   .map((id) =>
                     id === 'casebook'
                       ? `report.${deliveryFormat}`
-                      : `study-course.${deliveryFormat === 'png' ? 'html' : deliveryFormat}`
+                      : id === 'video-digest'
+                        ? `lesson.${deliveryFormat === 'png' ? 'png' : deliveryFormat}`
+                        : `github-daily.${deliveryFormat}`
                   )
                   .join(' · ')}`}
           </span>

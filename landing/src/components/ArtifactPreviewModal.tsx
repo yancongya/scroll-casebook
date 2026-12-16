@@ -1,26 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Braces,
   Check,
   Code2,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   FileImage,
   FileText,
+  Film,
   Globe,
-  Loader2,
+  Grid2x2,
+  Play,
   Sparkles,
+  Subtitles,
+  Volume2,
   X,
 } from 'lucide-react';
 import { Lang } from '../data/casebookData';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import {
   ArtifactFormat,
-  CasebookPngSpec,
   GeneratedArtifactBatch,
   GeneratedArtifactItem,
-  VideoPngSpec,
 } from '../data/mockArtifacts';
 
 interface ArtifactPreviewModalProps {
@@ -35,330 +38,16 @@ const FORMAT_ICON: Record<ArtifactFormat, typeof FileImage> = {
   html: Globe,
   md: FileText,
   json: Braces,
+  video: Film,
+  audio: Volume2,
+  captions: Subtitles,
+  frames: Grid2x2,
 };
 
-function wrapCanvasText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number
-): string[] {
-  const lines: string[] = [];
-  let current = '';
-  for (const ch of text) {
-    const candidate = current + ch;
-    if (ctx.measureText(candidate).width > maxWidth && current.length > 0) {
-      lines.push(current);
-      current = ch;
-    } else {
-      current = candidate;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
-}
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function loadImg(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Failed to load ${src}`));
-    img.src = src;
-  });
-}
-
-async function renderCasebookRealPng(
-  spec: CasebookPngSpec,
-  lang: Lang
-): Promise<string> {
-  const loaded = await Promise.all(spec.assets.map((src) => loadImg(src)));
-  const width = 1080;
-  const padX = 36;
-  const contentW = width - padX * 2;
-  const headerH = 148;
-  const gap = 18;
-
-  const scaledHeights = loaded.map((img) =>
-    Math.round((img.naturalHeight / Math.max(1, img.naturalWidth)) * contentW)
-  );
-  const totalHeight =
-    headerH +
-    24 +
-    scaledHeights.reduce((sum, h) => sum + h, 0) +
-    gap * (scaledHeights.length - 1) +
-    36;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = totalHeight;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D unavailable');
-
-  // Background matching draw_web_ticket.py
-  ctx.fillStyle = '#E8F0FF';
-  ctx.fillRect(0, 0, width, totalHeight);
-
-  // Header ticket band
-  ctx.fillStyle = '#0749E6';
-  ctx.fillRect(0, 0, width, headerH);
-
-  // Period pill
-  drawRoundedRect(ctx, padX, 24, 340, 30, 8);
-  ctx.fillStyle = '#FFF2E7';
-  ctx.fill();
-  ctx.fillStyle = '#2454CF';
-  ctx.font = '700 15px monospace';
-  ctx.fillText(`BILIBILI / ${spec.periodLabel} · ${spec.dateRange}`, padX + 14, 44);
-
-  // Title
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 32px system-ui, "Noto Sans SC", sans-serif';
-  ctx.fillText(
-    lang === 'zh' ? `我的 B 站 · ${spec.periodLabel}` : `Bilibili · ${spec.periodLabel}`,
-    padX,
-    92
-  );
-
-  // Metrics line
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.font = '600 17px monospace';
-  ctx.fillText(
-    lang === 'zh'
-      ? `历史留痕 ${spec.records} 条 · 独立视频 ${spec.uniqueVideos} 部 · 活跃 ${spec.activeDays} 天 · 最长连续 ${spec.streak} 天`
-      : `${spec.records} records · ${spec.uniqueVideos} unique videos · ${spec.activeDays} active days · ${spec.streak}d streak`,
-    padX,
-    126
-  );
-
-  // Composite real PNG sheets from docs/media
-  let y = headerH + 24;
-  loaded.forEach((img, idx) => {
-    const h = scaledHeights[idx];
-    drawRoundedRect(ctx, padX, y, contentW, h, 14);
-    ctx.save();
-    ctx.clip();
-    ctx.drawImage(img, padX, y, contentW, h);
-    ctx.restore();
-    ctx.strokeStyle = '#C9D6EE';
-    ctx.lineWidth = 2;
-    drawRoundedRect(ctx, padX, y, contentW, h, 14);
-    ctx.stroke();
-    y += h + gap;
-  });
-
-  return canvas.toDataURL('image/png');
-}
-
-function renderVideoRealPng(spec: VideoPngSpec, lang: Lang): string {
-  const isBlender = spec.kind === 'blender-render';
-  const width = 1120;
-  const height = 660;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-
-  // Warm drafting background
-  ctx.fillStyle = '#FAF6EE';
-  ctx.fillRect(0, 0, width, height);
-
-  // Header band
-  ctx.fillStyle = isBlender ? '#9A5B0B' : '#235789';
-  ctx.fillRect(0, 0, width, 108);
-
-  ctx.fillStyle = '#FFFDF8';
-  ctx.font = '900 28px system-ui, "Noto Sans SC", sans-serif';
-  ctx.fillText(spec.videoTitle, 34, 48);
-
-  ctx.fillStyle = 'rgba(255,253,248,0.92)';
-  ctx.font = '700 16px monospace';
-  ctx.fillText(`${spec.presetName}  ·  ${spec.sampleRule}  ·  ${spec.duration}`, 34, 82);
-
-  if (isBlender && spec.goalScore) {
-    drawRoundedRect(ctx, width - 210, 24, 176, 60, 10);
-    ctx.fillStyle = '#1D6F42';
-    ctx.fill();
-    ctx.strokeStyle = '#FFFDF8';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    ctx.fillStyle = '#FFFDF8';
-    ctx.font = '900 15px monospace';
-    ctx.fillText('GOAL PASSED', width - 178, 48);
-    ctx.font = '800 18px monospace';
-    ctx.fillText(`${spec.goalScore} / ${spec.goalThreshold}`, width - 166, 73);
-  }
-
-  // 3 Real Evidence Panels
-  const cardW = 336;
-  const cardH = 472;
-  const startX = 32;
-  const gap = 24;
-  const topY = 132;
-
-  spec.frames.forEach((frame, i) => {
-    const x = startX + i * (cardW + gap);
-    drawRoundedRect(ctx, x, topY, cardW, cardH, 12);
-    ctx.fillStyle = '#FFFDF8';
-    ctx.fill();
-    ctx.strokeStyle = '#1C1B18';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Top Capture Viewport (real terminal / toon shader render — zero gray skeleton bars!)
-    const viewX = x + 16;
-    const viewY = topY + 16;
-    const viewW = cardW - 32;
-    const viewH = 192;
-    drawRoundedRect(ctx, viewX, viewY, viewW, viewH, 8);
-    ctx.fillStyle = isBlender ? '#1F1D1A' : '#182230';
-    ctx.fill();
-    ctx.strokeStyle = '#1C1B18';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    if (isBlender) {
-      // Multi-angle Blender toon-shader viewport sphere render
-      const cx = viewX + viewW * 0.5;
-      const cy = viewY + viewH * 0.5 - 6;
-      const r = 52;
-
-      // Grid horizon
-      ctx.strokeStyle = 'rgba(255,253,248,0.12)';
-      ctx.lineWidth = 1;
-      for (let gx = viewX + 20; gx < viewX + viewW; gx += 28) {
-        ctx.beginPath();
-        ctx.moveTo(gx, viewY + viewH - 36);
-        ctx.lineTo(gx, viewY + viewH);
-        ctx.stroke();
-      }
-
-      // Base lit face sphere
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = i === 0 ? '#D99B43' : i === 1 ? '#E8AD52' : '#F4C675';
-      ctx.fill();
-
-      // Cel-shaded shadow terminator varying by angle
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.beginPath();
-      const shadowShift = i === 0 ? 18 : i === 1 ? -12 : 4;
-      ctx.arc(cx + shadowShift + 26, cy + 6, r * 1.05, 0, Math.PI * 2);
-      ctx.fillStyle = '#734412';
-      ctx.fill();
-      ctx.restore();
-
-      // Rim outline + eyes
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = '#FFFDF8';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFDF8';
-      ctx.beginPath();
-      ctx.arc(cx - 17, cy - 8, 7, 0, Math.PI * 2);
-      ctx.arc(cx + 17, cy - 8, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1C1B18';
-      ctx.beginPath();
-      ctx.arc(cx - 16, cy - 7, 3, 0, Math.PI * 2);
-      ctx.arc(cx + 18, cy - 7, 3, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = i === 2 ? '#86EFAC' : '#FCD34D';
-      ctx.font = '700 12px monospace';
-      ctx.fillText(
-        `RENDER VIEW #${i + 1} · ${i === 0 ? '52/88' : i === 1 ? '79/88' : '93/88 PASS'}`,
-        viewX + 14,
-        viewY + viewH - 12
-      );
-    } else {
-      // Genuine keyframe / terminal capture text overlay inside viewport
-      ctx.fillStyle = frame.accent;
-      ctx.fillRect(viewX, viewY, viewW, 28);
-      ctx.fillStyle = '#FFFDF8';
-      ctx.font = '700 12px monospace';
-      ctx.fillText(`KEYFRAME @ ${frame.ts}  ·  ${spec.preset.toUpperCase()}`, viewX + 12, viewY + 18);
-
-      ctx.fillStyle = '#D7E6F5';
-      ctx.font = '600 12.5px monospace';
-      let vy = viewY + 52;
-      frame.detailLines.forEach((dl) => {
-        const wrapped = wrapCanvasText(ctx, dl, viewW - 24);
-        wrapped.slice(0, 3).forEach((ln) => {
-          ctx.fillText(ln, viewX + 12, vy);
-          vy += 20;
-        });
-        vy += 6;
-      });
-    }
-
-    // Timestamp badge
-    drawRoundedRect(ctx, x + 16, viewY + viewH + 16, 76, 26, 5);
-    ctx.fillStyle = frame.accent;
-    ctx.fill();
-    ctx.fillStyle = '#FFFDF8';
-    ctx.font = '800 14px monospace';
-    ctx.fillText(frame.ts, x + 30, viewY + viewH + 34);
-
-    // Chapter tag
-    ctx.fillStyle = '#1C1B18';
-    ctx.font = '900 17px system-ui, "Noto Sans SC", sans-serif';
-    ctx.fillText(frame.tag, x + 16, viewY + viewH + 68);
-
-    // Caption wrapped cleanly
-    ctx.fillStyle = '#46423A';
-    ctx.font = '500 14px system-ui, "Noto Sans SC", sans-serif';
-    let cy = viewY + viewH + 96;
-    const capLines = wrapCanvasText(ctx, frame.caption, cardW - 32);
-    capLines.slice(0, 4).forEach((ln) => {
-      ctx.fillText(ln, x + 16, cy);
-      cy += 22;
-    });
-
-    // Evidence log footer strip inside card
-    ctx.fillStyle = '#F4EEE1';
-    drawRoundedRect(ctx, x + 16, topY + cardH - 64, cardW - 32, 48, 6);
-    ctx.fill();
-    ctx.fillStyle = '#1D6F42';
-    ctx.font = '700 11.5px monospace';
-    const footLine = wrapCanvasText(ctx, frame.detailLines[0] ?? '', cardW - 50)[0] ?? '';
-    ctx.fillText(footLine, x + 24, topY + cardH - 35);
-  });
-
-  // Bottom verification stamp
-  ctx.fillStyle = '#5A554C';
-  ctx.font = '600 13px monospace';
-  ctx.fillText(
-    lang === 'zh'
-      ? 'SCROLL-CASEBOOK STUDY · 原片时间戳已对齐 · 临时音视频已清理'
-      : 'SCROLL-CASEBOOK STUDY · SOURCE TIMESTAMPS VERIFIED · TEMP MEDIA CLEANED',
-    34,
-    height - 22
-  );
-
-  return canvas.toDataURL('image/png');
+function formatTimecode(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = (sec % 60).toFixed(1).padStart(4, '0');
+  return `${String(m).padStart(2, '0')}:${s}`;
 }
 
 export function ArtifactPreviewModal({
@@ -367,96 +56,85 @@ export function ArtifactPreviewModal({
   lang,
   onClose,
 }: ArtifactPreviewModalProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(initialArtifactId);
   useBodyScrollLock(Boolean(batch));
+  const [selectedId, setSelectedId] = useState<string>('');
   const [htmlMode, setHtmlMode] = useState<'rendered' | 'source'>('rendered');
   const [mdMode, setMdMode] = useState<'rendered' | 'raw'>('rendered');
+  const [captionMode, setCaptionMode] = useState<'cues' | 'vtt' | 'srt'>('cues');
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
-  const [pngUrl, setPngUrl] = useState<string | null>(null);
-  const [pngRendering, setPngRendering] = useState(false);
+  const [activeVideoCue, setActiveVideoCue] = useState<number>(0);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const closeAction = useRef(onClose);
-  closeAction.current = onClose;
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-  useEffect(() => {
-    if (initialArtifactId) {
-      setSelectedId(initialArtifactId);
-      setHtmlMode('rendered');
-      setMdMode('rendered');
-    }
-  }, [initialArtifactId, batch]);
+  const activeItem: GeneratedArtifactItem | null = useMemo(() => {
+    if (!batch || batch.items.length === 0) return null;
+    return batch.items.find((i) => i.id === selectedId) ?? batch.items[0];
+  }, [batch, selectedId]);
 
   useEffect(() => {
     if (!batch) return;
-    const returnFocus = document.activeElement;
-    closeRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeAction.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      if (returnFocus instanceof HTMLElement) returnFocus.focus({ preventScroll: true });
-    };
-  }, [batch]);
-
-  const activeItem: GeneratedArtifactItem | undefined = batch
-    ? batch.items.find((item) => item.id === selectedId) ?? batch.items[0]
-    : undefined;
+    setSelectedId(initialArtifactId ?? batch.items[0]?.id ?? '');
+    setHtmlMode('rendered');
+    setMdMode('rendered');
+    setCaptionMode('cues');
+    setCopied(false);
+    setDownloaded(false);
+    setActiveVideoCue(0);
+  }, [batch, initialArtifactId]);
 
   useEffect(() => {
-    if (!batch || !activeItem || activeItem.format !== 'png' || !activeItem.pngSpec) {
-      setPngUrl(null);
-      return;
-    }
-    let cancelled = false;
-    const spec = activeItem.pngSpec;
-
-    if (spec.kind === 'casebook-real-sheet') {
-      setPngRendering(true);
-      renderCasebookRealPng(spec, lang)
-        .then((url) => {
-          if (!cancelled) setPngUrl(url);
-        })
-        .catch(() => {
-          if (!cancelled) setPngUrl(null);
-        })
-        .finally(() => {
-          if (!cancelled) setPngRendering(false);
-        });
-    } else {
-      setPngUrl(renderVideoRealPng(spec, lang));
-      setPngRendering(false);
-    }
-
-    return () => {
-      cancelled = true;
+    if (!batch) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     };
-  }, [batch, activeItem, lang]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [batch, onClose]);
+
+  const resolvedHtmlSource = useMemo(() => {
+    if (!activeItem) return '';
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : '';
+    return activeItem.htmlSource.replaceAll('__ASSET_BASE__', origin);
+  }, [activeItem]);
+
+  const jsonFormatted = useMemo(() => {
+    if (!activeItem) return '';
+    return JSON.stringify(activeItem.jsonPayload, null, 2);
+  }, [activeItem]);
 
   if (!batch || !activeItem) return null;
 
   const ActiveIcon = FORMAT_ICON[activeItem.format];
-  const jsonFormatted = JSON.stringify(activeItem.jsonPayload, null, 2);
+  const retrievalItems = batch.items.filter((i) => i.stage === 'retrieval');
+  const deliverableItems = batch.items.filter((i) => i.stage === 'deliverable');
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const resolvedHtmlSource = activeItem.htmlSource.replaceAll('__ASSET_BASE__', origin);
-
-  const getCopyableText = () => {
+  const getCopyableText = (): string => {
     if (activeItem.format === 'json') return jsonFormatted;
     if (activeItem.format === 'md') return activeItem.mdSource;
     if (activeItem.format === 'html') return resolvedHtmlSource;
-    return `# ${activeItem.filename}\n${lang === 'zh' ? activeItem.summaryZh : activeItem.summaryEn}`;
+    if (activeItem.format === 'captions' && activeItem.captionsMeta) {
+      return captionMode === 'srt'
+        ? activeItem.captionsMeta.srtText
+        : activeItem.captionsMeta.vttText;
+    }
+    if (activeItem.format === 'frames') return activeItem.mdSource;
+    return activeItem.assetUrl
+      ? `${typeof window !== 'undefined' ? window.location.origin : ''}${activeItem.assetUrl}`
+      : activeItem.filename;
   };
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(getCopyableText());
     } catch {
-      // ignore clipboard restrictions
+      // ignore clipboard errors
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
@@ -477,23 +155,79 @@ export function ArtifactPreviewModal({
 
   const handleDownload = async () => {
     if (activeItem.format === 'json') {
-      triggerDownload(new Blob([jsonFormatted], { type: 'application/json' }), activeItem.filename);
+      triggerDownload(
+        new Blob([jsonFormatted], { type: 'application/json' }),
+        activeItem.filename
+      );
       return;
     }
     if (activeItem.format === 'md') {
-      triggerDownload(new Blob([activeItem.mdSource], { type: 'text/markdown' }), activeItem.filename);
+      triggerDownload(
+        new Blob([activeItem.mdSource], { type: 'text/markdown' }),
+        activeItem.filename
+      );
       return;
     }
     if (activeItem.format === 'html') {
-      triggerDownload(new Blob([resolvedHtmlSource], { type: 'text/html' }), activeItem.filename);
+      if (activeItem.assetUrl) {
+        try {
+          const resp = await fetch(activeItem.assetUrl);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            triggerDownload(blob, activeItem.filename);
+            return;
+          }
+        } catch {
+          // fall back to resolvedHtmlSource
+        }
+      }
+      triggerDownload(
+        new Blob([resolvedHtmlSource], { type: 'text/html' }),
+        activeItem.filename
+      );
       return;
     }
-    if (pngUrl) {
-      const resp = await fetch(pngUrl);
+    if (activeItem.format === 'captions' && activeItem.captionsMeta) {
+      const isSrt = captionMode === 'srt';
+      triggerDownload(
+        new Blob(
+          [isSrt ? activeItem.captionsMeta.srtText : activeItem.captionsMeta.vttText],
+          { type: 'text/plain' }
+        ),
+        isSrt ? 'captions.srt' : 'captions.vtt'
+      );
+      return;
+    }
+    if (activeItem.assetUrl) {
+      const resp = await fetch(activeItem.assetUrl);
       const blob = await resp.blob();
       triggerDownload(blob, activeItem.filename);
     }
   };
+
+  const seekVideoTo = (sec: number, idx: number) => {
+    setActiveVideoCue(idx);
+    const el = videoRef.current;
+    if (!el) return;
+    el.currentTime = sec;
+    void el.play().catch(() => {});
+  };
+
+  const pngStageClass =
+    batch.pluginId === 'github-daily'
+      ? 'bg-[#0B0E12]'
+      : batch.pluginId === 'video-digest'
+        ? 'bg-[#FCFBF8]'
+        : 'bg-[#E8F0FF]';
+
+  const stageTitle =
+    activeItem.stage === 'retrieval'
+      ? lang === 'zh'
+        ? '阶段 01 · 信息检索与取证'
+        : 'Stage 01 · Retrieval & Evidence'
+      : lang === 'zh'
+        ? '阶段 02 · 成稿与多格式交付'
+        : 'Stage 02 · Synced Deliverable';
 
   return (
     <div
@@ -510,23 +244,26 @@ export function ArtifactPreviewModal({
         aria-label={activeItem.filename}
         className="ink-box relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-[#FAF6EE]"
       >
-        {/* Flat Modal Header */}
+        {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-2.5 border-b-[1.5px] border-[#1C1B18]/20 px-4 py-3 sm:px-5">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 style={{ backgroundColor: activeItem.accentColor }}
                 className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#FFFDF8]"
               >
                 <Sparkles className="h-3 w-3" />
-                <span>{lang === 'zh' ? '真实技能产物预览' : 'Real Skill Output'}</span>
+                <span>{stageTitle}</span>
               </span>
-              <span className="font-mono text-[11px] font-bold text-[#5A554C]">
+              <span className="font-mono text-[11px] font-bold text-[#5A554C] tabular-nums">
                 {batch.generatedAt} · {activeItem.sizeLabel}
               </span>
             </div>
             <h2 className="mt-1 flex items-center gap-2 text-base sm:text-lg font-extrabold text-[#1C1B18] break-all">
-              <ActiveIcon className="h-4 w-4 shrink-0" style={{ color: activeItem.accentColor }} />
+              <ActiveIcon
+                className="h-4 w-4 shrink-0"
+                style={{ color: activeItem.accentColor }}
+              />
               <span className="font-mono">{activeItem.filename}</span>
             </h2>
             <p className="mt-0.5 text-xs text-[#5A554C]">
@@ -535,12 +272,29 @@ export function ArtifactPreviewModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {activeItem.assetUrl &&
+              (activeItem.format === 'png' || activeItem.format === 'html') && (
+                <a
+                  href={activeItem.assetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-bold text-[#1C1B18]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>{lang === 'zh' ? '新窗打开' : 'Open'}</span>
+                </a>
+              )}
+
             <button
               type="button"
               onClick={handleDownload}
               className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#1D6F42] px-2.5 py-1.5 text-xs font-bold text-[#FFFDF8] cursor-pointer"
             >
-              {downloaded ? <Check className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+              {downloaded ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
               <span>
                 {downloaded
                   ? lang === 'zh'
@@ -552,16 +306,30 @@ export function ArtifactPreviewModal({
               </span>
             </button>
 
-            {activeItem.format !== 'png' && (
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-bold text-[#1C1B18] cursor-pointer"
-              >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#1D6F42]" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copied ? (lang === 'zh' ? '已复制' : 'Copied') : (lang === 'zh' ? '复制' : 'Copy')}</span>
-              </button>
-            )}
+            {activeItem.format !== 'png' &&
+              activeItem.format !== 'video' &&
+              activeItem.format !== 'audio' && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-bold text-[#1C1B18] cursor-pointer"
+                >
+                  {copied ? (
+                    <Check className="h-3.5 w-3.5 text-[#1D6F42]" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {copied
+                      ? lang === 'zh'
+                        ? '已复制'
+                        : 'Copied'
+                      : lang === 'zh'
+                        ? '复制'
+                        : 'Copy'}
+                  </span>
+                </button>
+              )}
 
             <button
               type="button"
@@ -575,35 +343,87 @@ export function ArtifactPreviewModal({
           </div>
         </div>
 
-        {/* Single-Row Tab & View Switcher Bar */}
+        {/* Two-Stage Tab Switcher Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-[#1C1B18]/15 bg-[#F4EEE1] px-4 py-2 sm:px-5">
           <div
             role="tablist"
-            aria-label={lang === 'zh' ? '切换预览产物' : 'Switch generated artifact'}
-            className="flex flex-wrap items-center gap-1.5"
+            aria-label={lang === 'zh' ? '切换阶段与产物' : 'Switch stage artifact'}
+            className="flex flex-wrap items-center gap-3"
           >
-            {batch.items.map((item) => {
-              const Icon = FORMAT_ICON[item.format];
-              const selected = item.id === activeItem.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setSelectedId(item.id)}
-                  style={selected ? { backgroundColor: item.accentColor } : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-xs font-extrabold transition-all cursor-pointer ${
-                    selected
-                      ? 'border-[#1C1B18] text-[#FFFDF8] shadow-[2px_2px_0_#1C1B18]'
-                      : 'border-[#1C1B18]/25 bg-[#FFFDF8] text-[#1C1B18] hover:border-[#1C1B18]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{lang === 'zh' ? item.shortLabelZh : item.shortLabelEn}</span>
-                </button>
-              );
-            })}
+            {retrievalItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#6D665B]">
+                  {lang === 'zh' ? '01·检索取证' : '01·Retrieve'}
+                </span>
+                {retrievalItems.map((item) => {
+                  const Icon = FORMAT_ICON[item.format];
+                  const selected = item.id === activeItem.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setSelectedId(item.id)}
+                      style={
+                        selected ? { backgroundColor: item.accentColor } : undefined
+                      }
+                      className={`inline-flex items-center gap-1 rounded-md border-[1.5px] px-2.5 py-1 text-xs font-extrabold transition-all cursor-pointer ${
+                        selected
+                          ? 'border-[#1C1B18] text-[#FFFDF8] shadow-[2px_2px_0_#1C1B18]'
+                          : 'border-dashed border-[#1C1B18]/35 bg-[#FFFDF8] text-[#1C1B18] hover:border-[#1C1B18]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {lang === 'zh' ? item.shortLabelZh : item.shortLabelEn}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {retrievalItems.length > 0 && deliverableItems.length > 0 && (
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block h-4 w-[1.5px] bg-[#1C1B18]/20"
+              />
+            )}
+
+            {deliverableItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#6D665B]">
+                  {lang === 'zh' ? '02·交付成稿' : '02·Deliver'}
+                </span>
+                {deliverableItems.map((item) => {
+                  const Icon = FORMAT_ICON[item.format];
+                  const selected = item.id === activeItem.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setSelectedId(item.id)}
+                      style={
+                        selected ? { backgroundColor: item.accentColor } : undefined
+                      }
+                      className={`inline-flex items-center gap-1 rounded-md border-[1.5px] px-2.5 py-1 text-xs font-extrabold transition-all cursor-pointer ${
+                        selected
+                          ? 'border-[#1C1B18] text-[#FFFDF8] shadow-[2px_2px_0_#1C1B18]'
+                          : 'border-[#1C1B18]/25 bg-[#FFFDF8] text-[#1C1B18] hover:border-[#1C1B18]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {lang === 'zh' ? item.shortLabelZh : item.shortLabelEn}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {activeItem.format === 'html' && (
@@ -641,7 +461,9 @@ export function ArtifactPreviewModal({
                 type="button"
                 onClick={() => setMdMode('rendered')}
                 className={`rounded px-2 py-0.5 text-[11px] font-bold cursor-pointer ${
-                  mdMode === 'rendered' ? 'bg-[#1D6F42] text-[#FFFDF8]' : 'text-[#5A554C]'
+                  mdMode === 'rendered'
+                    ? 'bg-[#1D6F42] text-[#FFFDF8]'
+                    : 'text-[#5A554C]'
                 }`}
               >
                 {lang === 'zh' ? '排版视图' : 'Rendered'}
@@ -650,43 +472,50 @@ export function ArtifactPreviewModal({
                 type="button"
                 onClick={() => setMdMode('raw')}
                 className={`rounded px-2 py-0.5 text-[11px] font-bold cursor-pointer ${
-                  mdMode === 'raw' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
+                  mdMode === 'raw'
+                    ? 'bg-[#1C1B18] text-[#FAF6EE]'
+                    : 'text-[#5A554C]'
                 }`}
               >
                 {lang === 'zh' ? 'MD 原文' : 'Raw .md'}
               </button>
             </div>
           )}
+
+          {activeItem.format === 'captions' && (
+            <div className="flex items-center gap-1 rounded-md border border-[#1C1B18]/25 bg-[#FFFDF8] p-0.5">
+              {(['cues', 'vtt', 'srt'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setCaptionMode(m)}
+                  className={`rounded px-2 py-0.5 text-[11px] font-bold uppercase cursor-pointer ${
+                    captionMode === m
+                      ? 'bg-[#4338CA] text-[#FFFDF8]'
+                      : 'text-[#5A554C] hover:text-[#1C1B18]'
+                  }`}
+                >
+                  {m === 'cues'
+                    ? lang === 'zh'
+                      ? '时间轴'
+                      : 'Timeline'
+                    : m.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Direct Flat Artifact Viewport (zero nested frames) */}
-        <div className="flex-1 overflow-y-auto bg-[#FFFDF8]">
-          {/* 1. REAL PNG RENDERER */}
-          {activeItem.format === 'png' && activeItem.pngSpec && (
-            <div className="bg-[#E8F0FF]">
-              {pngRendering && !pngUrl ? (
-                <div className="flex h-64 items-center justify-center gap-2 text-xs font-bold text-[#2454CF]">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>{lang === 'zh' ? '正在合成真实 PNG 成品图…' : 'Compositing PNG…'}</span>
-                </div>
-              ) : pngUrl ? (
-                <img
-                  src={pngUrl}
-                  alt={activeItem.filename}
-                  className="block w-full h-auto"
-                />
-              ) : activeItem.pngSpec.kind === 'casebook-real-sheet' ? (
-                <div className="space-y-3 p-4">
-                  {activeItem.pngSpec.assets.map((assetSrc) => (
-                    <img
-                      key={assetSrc}
-                      src={assetSrc}
-                      alt={activeItem.filename}
-                      className="block w-full h-auto rounded-lg"
-                    />
-                  ))}
-                </div>
-              ) : null}
+        {/* Viewport */}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-[#FFFDF8]">
+          {/* 1. REAL SYNCED PNG VIEWER */}
+          {activeItem.format === 'png' && activeItem.assetUrl && (
+            <div className={pngStageClass}>
+              <img
+                src={activeItem.assetUrl}
+                alt={activeItem.filename}
+                className="block w-full h-auto"
+              />
             </div>
           )}
 
@@ -701,7 +530,9 @@ export function ArtifactPreviewModal({
                 title={activeItem.filename}
                 srcDoc={resolvedHtmlSource}
                 sandbox="allow-scripts"
-                className="block h-[62vh] min-h-[420px] w-full border-0 bg-white"
+                className={`block h-[62vh] min-h-[420px] w-full border-0 ${
+                  batch.pluginId === 'github-daily' ? 'bg-[#0B0E12]' : 'bg-white'
+                }`}
               />
             ))}
 
@@ -722,6 +553,215 @@ export function ArtifactPreviewModal({
             <pre className="min-h-[420px] bg-[#1F1D1A] p-4 sm:p-5 font-mono text-xs leading-relaxed text-[#EFE9DA] whitespace-pre-wrap">
               {jsonFormatted}
             </pre>
+          )}
+
+          {/* 5. STAGE 1 VIDEO MP4 PLAYER WITH WEBVTT TRACK & CUE SEEK */}
+          {activeItem.format === 'video' && activeItem.videoMeta && (
+            <div className="p-4 sm:p-6 space-y-4">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start">
+                <div className="overflow-hidden rounded-lg border-[1.5px] border-[#1C1B18] bg-[#0B0E12]">
+                  <video
+                    ref={videoRef}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={activeItem.videoMeta.posterUrl}
+                    src={activeItem.videoMeta.url}
+                    className="block w-full aspect-video bg-black"
+                  >
+                    <track
+                      kind="subtitles"
+                      default
+                      srcLang="zh"
+                      label={lang === 'zh' ? '中文字幕' : 'Subtitles'}
+                      src={activeItem.videoMeta.vttUrl}
+                    />
+                  </video>
+                </div>
+
+                <div className="rounded-lg border-[1.5px] border-[#1C1B18]/25 bg-[#F4EEE1] p-3.5 space-y-3">
+                  <div className="flex items-center justify-between border-b border-dashed border-[#1C1B18]/20 pb-2">
+                    <span className="font-mono text-xs font-extrabold text-[#1C1B18]">
+                      {lang === 'zh'
+                        ? '字幕线索点按跳转'
+                        : 'Interactive Cue Jump'}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-[#5A554C] tabular-nums">
+                      {activeItem.videoMeta.resolution} ·{' '}
+                      {activeItem.videoMeta.duration}s
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {activeItem.videoMeta.cues.map((cue, idx) => {
+                      const active = activeVideoCue === idx;
+                      return (
+                        <button
+                          key={`${cue.start}-${idx}`}
+                          type="button"
+                          onClick={() => seekVideoTo(cue.start, idx)}
+                          className={`w-full rounded-md border px-3 py-2 text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#1E40AF] bg-[#E8F0FF] text-[#1C1B18]'
+                              : 'border-[#1C1B18]/15 bg-[#FFFDF8] text-[#46423A] hover:border-[#1C1B18]/45'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 font-mono text-[11px] font-bold text-[#1E40AF] tabular-nums">
+                            <span className="inline-flex items-center gap-1">
+                              <Play className="h-3 w-3" />
+                              {formatTimecode(cue.start)} →{' '}
+                              {formatTimecode(cue.end)}
+                            </span>
+                            <span>I01-S{String(idx + 1).padStart(3, '0')}</span>
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-[#1C1B18]">
+                            {cue.text}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="border-t border-dashed border-[#1C1B18]/20 pt-2 font-mono text-[10.5px] text-[#5A554C] break-all">
+                    sha256: {activeItem.videoMeta.sha256.slice(0, 32)}…
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 6. STAGE 1 16kHz MONO PCM AUDIO PLAYER */}
+          {activeItem.format === 'audio' && activeItem.audioMeta && (
+            <div className="p-4 sm:p-6">
+              <div className="mx-auto max-w-2xl rounded-lg border-[1.5px] border-[#1C1B18]/25 bg-[#F4EEE1] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-xs font-extrabold text-[#0F766E]">
+                      {lang === 'zh'
+                        ? 'FFmpeg 音轨抽取产物 (audio.wav)'
+                        : 'FFmpeg Audio Track (audio.wav)'}
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#5A554C]">
+                      {lang === 'zh'
+                        ? '供本地 faster-whisper / whisper 离线语音识别读取的标准 PCM 音轨'
+                        : 'Standard 16kHz mono PCM track extracted directly for offline Whisper ASR'}
+                    </p>
+                  </div>
+                  <span className="rounded border border-[#0F766E]/30 bg-[#FFFDF8] px-2.5 py-1 font-mono text-xs font-bold text-[#0F766E]">
+                    {activeItem.audioMeta.spec}
+                  </span>
+                </div>
+
+                <audio
+                  controls
+                  preload="metadata"
+                  src={activeItem.audioMeta.url}
+                  className="w-full"
+                />
+
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-dashed border-[#1C1B18]/20 pt-3 font-mono text-xs">
+                  <div className="rounded border border-[#1C1B18]/15 bg-[#FFFDF8] px-3 py-2">
+                    <dt className="text-[10.5px] text-[#5A554C]">SOURCE FILE</dt>
+                    <dd className="font-bold text-[#1C1B18] mt-0.5">
+                      {activeItem.audioMeta.url}
+                    </dd>
+                  </div>
+                  <div className="rounded border border-[#1C1B18]/15 bg-[#FFFDF8] px-3 py-2">
+                    <dt className="text-[10.5px] text-[#5A554C]">SHA-256</dt>
+                    <dd className="font-bold text-[#1C1B18] mt-0.5 truncate">
+                      {activeItem.audioMeta.sha256}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          )}
+
+          {/* 7. STAGE 1 CAPTIONS (TIMELINE / VTT / SRT) */}
+          {activeItem.format === 'captions' && activeItem.captionsMeta && (
+            <div className="p-4 sm:p-6">
+              {captionMode === 'cues' ? (
+                <div className="mx-auto max-w-3xl space-y-2.5">
+                  {activeItem.captionsMeta.cues.map((cue, idx) => (
+                    <div
+                      key={`${cue.start}-${idx}`}
+                      className="rounded-lg border border-[#1C1B18]/20 bg-[#F4EEE1]/55 px-4 py-3"
+                    >
+                      <div className="flex items-center justify-between font-mono text-xs font-bold text-[#4338CA] tabular-nums">
+                        <span>I01-S{String(idx + 1).padStart(3, '0')}</span>
+                        <span>
+                          {formatTimecode(cue.start)} → {formatTimecode(cue.end)}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#1C1B18]">
+                        {cue.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <pre className="rounded-lg bg-[#1F1D1A] p-4 font-mono text-xs leading-relaxed text-[#EFE9DA] whitespace-pre-wrap">
+                  {captionMode === 'srt'
+                    ? activeItem.captionsMeta.srtText
+                    : activeItem.captionsMeta.vttText}
+                </pre>
+              )}
+            </div>
+          )}
+
+          {/* 8. STAGE 1 FFMPEG KEYFRAMES & CONTACT SHEET GALLERY */}
+          {activeItem.format === 'frames' && activeItem.framesMeta && (
+            <div className="p-4 sm:p-6 space-y-5">
+              <div className="rounded-lg border-[1.5px] border-[#1C1B18]/25 bg-[#F4EEE1] p-3.5">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-extrabold text-[#1C1B18]">
+                    {lang === 'zh'
+                      ? 'FFmpeg 全片联络总览图 (contact-sheet.png · 3×2 栅格)'
+                      : 'FFmpeg Contact Sheet (contact-sheet.png · 3x2 Grid)'}
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-[#B45309] tabular-nums">
+                    {activeItem.framesMeta.frames.length}{' '}
+                    {lang === 'zh' ? '张同步取证关键帧' : 'Synced Keyframes'}
+                  </span>
+                </div>
+                <img
+                  src={activeItem.framesMeta.contactSheetUrl}
+                  alt="FFmpeg contact-sheet.png"
+                  className="block w-full rounded border border-[#1C1B18]/20 bg-[#FFF8E9]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {activeItem.framesMeta.frames.map((frame) => (
+                  <figure
+                    key={frame.id}
+                    className="overflow-hidden rounded-lg border-[1.5px] border-[#1C1B18]/25 bg-[#FFFDF8]"
+                  >
+                    <img
+                      src={frame.url}
+                      alt={frame.filename}
+                      className="block w-full aspect-video object-cover bg-[#142038]"
+                    />
+                    <figcaption className="p-3 space-y-1">
+                      <div className="flex items-center justify-between font-mono text-[11px] font-bold tabular-nums">
+                        <span className="text-[#B45309]">
+                          {frame.id} · {frame.timecode}
+                        </span>
+                        <span className="text-[#5A554C]">
+                          {Math.max(1, Math.round(frame.bytes / 1024))} KB
+                        </span>
+                      </div>
+                      <div className="font-mono text-xs font-bold text-[#1C1B18] truncate">
+                        {frame.filename}
+                      </div>
+                      <p className="text-[11px] text-[#5A554C] truncate">
+                        {frame.ocr || `sha256:${frame.sha256}`}
+                      </p>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -764,9 +804,27 @@ function MarkdownSimpleRenderer({ content }: { content: string }) {
       elements.push(<div key={i} className="h-1" />);
       continue;
     }
+    const imgMatch = line.match(/^!\[(.*?)\]\((.*?)\)$/);
+    if (imgMatch) {
+      elements.push(
+        <figure
+          key={i}
+          className="overflow-hidden rounded-lg border border-[#1C1B18]/20 bg-[#FFFDF8] p-2 max-w-md"
+        >
+          <img src={imgMatch[2]} alt={imgMatch[1]} className="block w-full rounded" />
+          <figcaption className="mt-1 font-mono text-[11px] text-[#5A554C]">
+            {imgMatch[1]}
+          </figcaption>
+        </figure>
+      );
+      continue;
+    }
     if (line.startsWith('# ')) {
       elements.push(
-        <h3 key={i} className="text-lg font-black text-[#1C1B18] border-b border-[#1C1B18]/20 pb-1">
+        <h3
+          key={i}
+          className="text-lg font-black text-[#1C1B18] border-b border-[#1C1B18]/20 pb-1"
+        >
           {line.slice(2)}
         </h3>
       );
@@ -780,11 +838,19 @@ function MarkdownSimpleRenderer({ content }: { content: string }) {
       );
       continue;
     }
+    if (line.startsWith('### ')) {
+      elements.push(
+        <h5 key={i} className="text-xs font-extrabold text-[#1C1B18] pt-1.5">
+          {line.slice(4)}
+        </h5>
+      );
+      continue;
+    }
     if (line.startsWith('> ')) {
       elements.push(
         <blockquote
           key={i}
-          className="border-l-4 border-l-[#D94322] bg-[#FFF3EF] px-3 py-1.5 text-xs text-[#1C1B18]"
+          className="rounded-md border border-[#D94322]/30 bg-[#FFF3EF] px-3 py-2 text-xs text-[#1C1B18]"
         >
           {line.slice(2)}
         </blockquote>
@@ -801,8 +867,10 @@ function MarkdownSimpleRenderer({ content }: { content: string }) {
       elements.push(
         <div
           key={i}
-          className={`grid grid-cols-4 gap-2 px-2.5 py-1 text-[11px] ${
-            isHeader ? 'bg-[#1C1B18] font-bold text-[#FAF6EE]' : 'border-b border-[#1C1B18]/10'
+          className={`grid grid-cols-3 sm:grid-cols-4 gap-2 px-2.5 py-1 text-[11px] tabular-nums ${
+            isHeader
+              ? 'bg-[#1C1B18] font-bold text-[#FAF6EE]'
+              : 'border-b border-[#1C1B18]/10'
           }`}
         >
           {cells.map((c, j) => (

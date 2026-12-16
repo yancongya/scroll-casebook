@@ -42,33 +42,33 @@ interface ScaffoldSpec {
 const SCAFFOLD_SPECS: ScaffoldSpec[] = [
   {
     id: 'bili-cli',
-    tabZh: 'bili-cli 隔离',
-    tabEn: 'bili-cli Auth',
-    file: 'azazo1/bili-cli · --auth-home / --state',
+    tabZh: '平台 CLI 与隔离',
+    tabEn: 'Platform CLIs',
+    file: 'azazo1/bili-cli · gh CLI · --auth-home / --state',
     accent: '#D94322',
-    titleZh: 'bili-cli 驱动与 --auth-home 账号隔离',
-    titleEn: 'bili-cli Driver & --auth-home Isolation',
-    eyebrowZh: '共有脚手架 01 · B 站底座命令与权限边界',
-    eyebrowEn: 'Shared Scaffold 01 · Bilibili CLI & Auth Boundary',
+    titleZh: '平台 CLI 驱动与 --auth-home / --state 凭据隔离',
+    titleEn: 'Platform CLI Drivers & --auth-home / --state Isolation',
+    eyebrowZh: '共有脚手架 01 · B 站 + GitHub 只读命令与权限边界',
+    eyebrowEn: 'Shared Scaffold 01 · Bilibili & GitHub CLI Auth Boundary',
     summaryZh:
-      '双插件均通过宿主注册的 azazo1/bili-cli（bili / bili-report / bili-activity）读取 B 站数据：刷案簿调个人只读历史/收藏，视频研读调公开视频字幕与简介，真实 Cookie 严格封存在私有目录。',
+      '三大插件统一通过宿主绑定的只读 CLI 访问上游：B站日报与视频研读调用 azazo1/bili-cli，GitHub 日报调用 gh / 只读 API；真实 Cookie 与 Token 严格封存在私有目录。',
     summaryEn:
-      'Both skills invoke host-bound azazo1/bili-cli binaries (bili / bili-report / bili-activity): Casebook reads isolated watch traces while Study fetches public video metadata & captions with strict cookie sealing.',
+      'All 3 plugins call host-bound read-only CLIs: Bilibili Daily & Video Study use azazo1/bili-cli while GitHub Daily reads via gh / scoped token, keeping private credentials sealed locally.',
     pointsZh: [
-      '统一经由 --auth-home 与 --state 隔离真实登录态，私有目录强制 chmod 700 / 600，绝不提交 Git。',
-      '视频研读模式直接调用 bili video subtitle / view 只读抓字幕与分 P 信息，不污染用户刷案簿账号状态。',
-      '通过 casebook.py --profile runtime.json doctor 一次性体检二进制路径与登录有效期。',
+      '统一经由 --auth-home 与 --state 隔离 B 站 Cookie 与 GitHub Token，私有目录 chmod 700 / 600，绝不进 Git。',
+      '视频研读仅读公开字幕/分 P，GitHub 日报仅拉个人通知/PR/热力快照，互不污染各自状态库。',
+      '通过 casebook.py --profile runtime.json doctor 一次性校验 bili / gh 与外部工具有效性。',
     ],
     pointsEn: [
-      'Cookies & state live strictly inside private --auth-home / --state folders (chmod 700/600), never pushed to Git.',
-      'Study plugin uses read-only bili video subtitle & view endpoints without touching personal watch logs.',
-      'Validated via casebook.py --profile runtime.json doctor in one pass.',
+      'Cookies and GitHub tokens stay strictly inside private --auth-home / --state folders (chmod 700/600), never committed.',
+      'Study fetches public captions while GitHub Daily reads scoped PR/activity snapshots without cross-polluting auth state.',
+      'Validated end-to-end via casebook.py --profile runtime.json doctor in one pass.',
     ],
-    contractLabelZh: 'bili-cli 宿主注册与调用契约',
-    contractLabelEn: 'bili-cli Host Invocation Contract',
+    contractLabelZh: '双平台只读 CLI 宿主调用契约',
+    contractLabelEn: 'Multi-Platform Read-Only CLI Contract',
     snippet: `python3 casebook.py --profile "$PROFILE" doctor
-bili --auth-home "$AUTH_HOME" whoami
-bili video view BV1xK4y1Z7qA --json
+bili --auth-home "$BILI_AUTH" whoami
+gh auth status --hostname github.com
 bili video subtitle BV1xK4y1Z7qA --out "$STUDY/subtitles"`,
   },
   {
@@ -146,66 +146,65 @@ python3 modules/study_vid2md_local.py \\
     id: 'cron-daemon',
     tabZh: '24h Cron 托管',
     tabEn: '24h Cron',
-    file: 'scripts/report_cron.py',
+    file: 'scripts/report_cron.py + github daily cron',
     accent: '#B45309',
-    titleZh: '24h Cron · 离机接班与防重发状态机',
-    titleEn: '24h Cron · Off-Duty Daemon & Claim-Commit',
+    titleZh: '24h Cron · 离机错峰接班与防重发状态机',
+    titleEn: '24h Cron · Multi-Plugin Staggered Daemon',
     eyebrowZh: '共有脚手架 04 · 电脑下班，探员接班',
     eyebrowEn: 'Shared Scaffold 04 · Staggered CST Wake-ups & Dedupe',
     summaryZh:
-      '原以为它是插件，其实它是共有底座的调度心脏：report_cron.py 为 Dot 与云主机提供北京时间错峰排班、离线休眠唤醒以及 claim → 发送 → commit 幂等状态机，防止断网重试重复发两条日报。',
+      '共用的后台调度心脏：report_cron.py 同时支撑 B站日报（日/周/月/季/年错峰）与 GitHub 日报（08:15 晨读）的离机定时唤醒与 claim → 发送 → commit 幂等防重发。',
     summaryEn:
-      'Not a standalone plugin—it is the shared scheduling engine powering staggered CST wake-ups and idempotent claim → send → commit delivery for Dot and cloud hosts while your laptop sleeps.',
+      'Shared background scheduling heart powering both Bilibili Daily staggered periods and the 08:15 GitHub Daily morning brief via idempotent claim → send → commit delivery.',
     pointsZh: [
-      '支持按日（08:30）、周一（11:00）、月初（14:00）、季初（17:00）、元旦（20:00）错峰投递。',
-      '内置 plan / set / run --only 子命令：先 claim 锁定批次号，送达附件后再 commit 落盘状态。',
-      '所有复用该脚手架的插件共享同一套定时唤醒与私聊附件投递通道，无需自写调度器。',
+      'B站日报按 08:30/周一11:00/月初14:00 错峰；GitHub 日报 08:15 先清 PR 队列再推晨报。',
+      '内置 plan / set / run 子命令：先 claim 锁定批次号，送达附件后再 commit 落盘状态。',
+      '所有接入该脚手架的新插件自动继承云端定时唤醒与私聊附件投递通道。',
     ],
     pointsEn: [
-      'Staggered CST windows: 08:30 Daily, Mon 11:00 Weekly, 1st 14:00 Monthly, Quarter 17:00, Jan 1st 20:00.',
+      'Staggers Bilibili periods (08:30 / Mon 11:00 / 1st 14:00) alongside 08:15 GitHub morning briefs.',
       'claim → send → commit lock prevents duplicate messages or silent drops during network retries.',
-      'Shared across skills so new workflows inherit cloud wake-up & DM attachment delivery automatically.',
+      'New plugins automatically inherit staggered wake-up & DM attachment delivery.',
     ],
-    contractLabelZh: '24h Cron 托管调度命令',
-    contractLabelEn: '24h Cron Scheduling Commands',
+    contractLabelZh: '多插件 24h Cron 托管调度命令',
+    contractLabelEn: 'Multi-Plugin 24h Cron Commands',
     snippet: `python3 scripts/report_cron.py --state "$CRON_STATE" set \\
   --periods 日 周 月 季 年 --deliver png
-python3 scripts/report_cron.py --state "$CRON_STATE" plan
+python3 casebook.py github daily --focus inbox --cron "08:15 CST"
 python3 scripts/report_cron.py --state "$CRON_STATE" run --only 季`,
   },
   {
     id: 'stats-core',
     tabZh: '采样与统计底座',
     tabEn: 'Stats Core',
-    file: 'scripts/steward.py + report_core.py',
+    file: 'report_core.py · github-daily/v1',
     accent: '#D94322',
-    titleZh: '只读采样契约与诚实统计底座',
-    titleEn: 'Read-Only Snapshot Contract & Honest Stats Engine',
-    eyebrowZh: '共有脚手架 05 · snapshot-v1 与 bili-report/v1',
-    eyebrowEn: 'Shared Scaffold 05 · snapshot-v1 & bili-report/v1',
+    titleZh: '只读采样契约与三插件诚实统计底座',
+    titleEn: 'Read-Only Snapshot Contract & Honest Stats Core',
+    eyebrowZh: '共有脚手架 05 · snapshot-v1 · bili-report/v1 · github-daily/v1',
+    eyebrowEn: 'Shared Scaffold 05 · 3-Plugin Verified Schemas',
     summaryZh:
-      '把采样契约（media-steward/snapshot-v1）和周期边界核算（bili-report/v1 + scripts/profile.json）锁定在底座层：严格遵守四条探员铁律，未采样日标「未知」而不造假 0。',
+      '把三大插件的事实模型与诚实口径全部锁定在底座层：B站缺失日期标「未知」不补 0；GitHub 收件箱 0 未读不掩盖待改 PR，昨日事件数绝不冒充 52 周提交之和。',
     summaryEn:
-      'Locks snapshot normalization (media-steward/snapshot-v1) and period math (bili-report/v1 + profile.json) at the core: uncovered dates stay Unknown rather than fabricating zero.',
+      'Enforces verified data schemas & honesty calibration at the core: uncovered Bilibili dates stay Unknown, while GitHub zero inbox unread never hides PR queues or conflates 24h events with 52w commits.',
     pointsZh: [
-      'steward.py snapshot 对原始留痕脱敏排序，向下游暴露稳定的 media-steward/snapshot-v1 结构。',
-      'report_core.py 按北京时间自然周期切分日/周/月/季/年，核算活跃时段窗口与分区占比。',
-      '通过 scripts/profile.json 统一注册指标阈値与配色方案，下游渲染零硬编码分叉。',
+      'steward.py 输出脱敏的 media-steward/snapshot-v1 与 bili-report/v1 结构。',
+      'GitHub 日报对齐 github-daily/v1：独立核算 PR 裁决队列、52 周绿格矩阵与上游分支基线。',
+      '所有下游长图、网页、Markdown 共用同一份校验 JSON，指标阈值绝不硬编码分叉。',
     ],
     pointsEn: [
-      'steward.py snapshot emits sanitized media-steward/snapshot-v1 JSON decoupled from auth.',
-      'report_core.py slices exact CST natural periods, peak windows, and official partition shares.',
-      'scripts/profile.json registers metrics, thresholds, and palette tokens centrally.',
+      'steward.py emits sanitized media-steward/snapshot-v1 & bili-report/v1 JSON decoupled from auth.',
+      'GitHub Daily enforces github-daily/v1: separating PR triage, 52w heatmap & upstream radar.',
+      'PNG, HTML, MD & JSON read from one calibrated JSON source of truth.',
     ],
-    contractLabelZh: '只读采样与诚实口径规则',
-    contractLabelEn: 'Sampling & Honesty Rules',
+    contractLabelZh: '三插件共用事实模型与诚实口径规则',
+    contractLabelEn: 'Multi-Plugin Schema & Honesty Rules',
     snippet: `{
-  "snapshot_schema": "media-steward/snapshot-v1",
-  "report_schema": "bili-report/v1",
+  "schemas": ["bili-report/v1", "study-digest/v1", "github-daily/v1"],
   "honesty_rules": {
-    "missing_snapshot": "unknown",
-    "history_is_play_count": false,
-    "saved_progress_is_watch_time": false
+    "missing_bili_snapshot": "unknown",
+    "zero_inbox_hides_prs": false,
+    "events_24h_equals_52w_commits": false
   }
 }`,
   },
@@ -213,33 +212,32 @@ python3 scripts/report_cron.py --state "$CRON_STATE" run --only 季`,
     id: 'render-bundle',
     tabZh: '多端渲染与复盘',
     tabEn: 'Render & Bundle',
-    file: 'export_report_bundle.py + study_render.py',
+    file: 'export_report_bundle.py · study_render · github_render',
     accent: '#1D6F42',
-    titleZh: '多端手绘渲染、同坐标导出与纯证据复盘',
-    titleEn: 'Co-Aligned Sketch Renderer & Evidence-Only Notes',
-    eyebrowZh: '共有脚手架 06 · PNG / HTML / MD / JSON 与 agent_evidence',
-    eyebrowEn: 'Shared Scaffold 06 · 4-Format Bundle & agent_evidence',
+    titleZh: '明暗双主题手绘渲染与四件套同源导出',
+    titleEn: 'Light & Dark Co-Aligned Renderers & 4-Format Bundle',
+    eyebrowZh: '共有脚手架 06 · 暖色手账 + 暗色终端双引擎导出',
+    eyebrowEn: 'Shared Scaffold 06 · Light Paper & Dark Obsidian Bundle',
     summaryZh:
-      '同一份事实模型直出 4 种协同格式：PNG 私聊票券长图、单文件离线交互 HTML、Markdown 复盘稿与 JSON；Agent 仅通过 agent_evidence 补充纯证据小记，绝不篡改任何统计数字。',
+      '同一份校验模型同时驱动暖色工程纸引擎（B站日报 / 视频研读）与暗色黑曜石终端引擎（GitHub 日报），统一导出 PNG、单文件交互 HTML、Markdown 与 JSON。',
     summaryEn:
-      'Renders one verified JSON into 4 coordinate-aligned artifacts—PNG ticket, offline HTML, Markdown review, and JSON—while injecting agent_evidence commentary without touching numeric facts.',
+      'Renders verified JSON across two distinct engines—warm drafting-paper (Bilibili Daily / Video Study) and dark obsidian terminal (GitHub Daily)—emitting aligned PNG, HTML, MD & JSON.',
     pointsZh: [
-      'export_report_bundle.py 统筹 draw_report / draw_scrapbook，study_render 输出时间码联动 HTML。',
-      'bili_editorial.py 校验 agent_evidence 文案必须对应已核验切片，拒绝脑补未发生的剧情。',
-      '内置 make_period_sample.py 30 秒免登录合成样例，新插件接入即可零门槛预览全部产物。',
+      'export_report_bundle / draw_scrapbook 服务 B站日报；study_render 输出视频时间轴联动网页。',
+      'github_render 输出暗色终端长图与 52 周交互热力 HTML，保留只读签名二维码与数据口径尾注。',
+      '内置三套免登录真实风格样例（含 @yancongya 暗色样例与扫码页脚），装好即可 30 秒看齐全部新版产物。',
     ],
     pointsEn: [
-      'export_report_bundle.py + draw_scrapbook.py + study_render emit aligned PNG, HTML, MD & JSON.',
-      'bili_editorial.py validates agent_evidence prose against verified JSON metrics only.',
-      'Includes make_period_sample.py synthetic fixtures for instant 30-second dry runs.',
+      'export_report_bundle & study_render power warm paper journals and interactive video timelines.',
+      'github_render outputs obsidian dark-mode morning briefs with 52w heatmap & PR triage HTML.',
+      'Includes synthetic fixtures across all 3 plugins for instant zero-login verification.',
     ],
-    contractLabelZh: '多端统一渲染与复盘管线',
-    contractLabelEn: 'Unified Rendering & Editorial Modules',
-    snippet: `scripts/export_report_bundle.py  # 日/周/月/季/年四件套
-  ├─ scripts/draw_report.py          # 手绘长图主画布
-  ├─ scripts/draw_scrapbook.py       # 离线交互 HTML 手账
-  ├─ modules/study_render.py         # 视频时间轴/导图渲染
-  └─ scripts/bili_editorial.py       # agent_evidence 证据校验`,
+    contractLabelZh: '明暗双主题多端统一渲染管线',
+    contractLabelEn: 'Dual-Theme Unified Rendering Pipeline',
+    snippet: `scripts/export_report_bundle.py  # B站日报：暖色纸面四件套
+  ├─ modules/study_render.py         # 视频研读：时间轴 / 导图 / Blender
+  ├─ modules/github_render.py        # GitHub 日报：黑曜石暗色终端四件套
+  └─ scripts/bili_editorial.py       # agent_evidence 纯证据校验`,
   },
 ];
 
@@ -354,7 +352,7 @@ export function ScaffoldModal({
                 {active.file}
               </span>
               <span className="text-[11px] font-semibold text-[#5A554C]">
-                {lang === 'zh' ? '刷案簿 report & 视频研读 study 共用脚手架' : 'Shared Host Scaffolding'}
+                {lang === 'zh' ? 'B站日报 · 视频研读 · GitHub 日报 共用脚手架' : 'Shared Host Scaffolding (All 3 Plugins)'}
               </span>
             </div>
 
