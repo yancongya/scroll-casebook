@@ -1,0 +1,208 @@
+{
+  "schema": "bili-export/v1",
+  "pipeline_version": "unified-report-v2",
+  "source_fingerprint": "b09d51dab41f0e9431c4fc719acd7bf334e8034ce50be2d6584b2eeb92acbced",
+  "source": "bilibili",
+  "synthetic": true,
+  "period": {
+    "name": "周",
+    "start": "2025-12-29",
+    "end_exclusive": "2026-01-05",
+    "as_of": "2026-01-01T00:00:00+08:00",
+    "full_history_verified": false
+  },
+  "repository": {
+    "name": "yancongya/scroll-casebook",
+    "url": "https://github.com/yancongya/scroll-casebook"
+  },
+  "account_profile": {
+    "name": "葱鸭手账君 (yancongya)",
+    "bio": "全栈工具折腾日志 / Blender · CLI 自动化 / 只读本地归档，不回传账号 Cookie",
+    "published_videos": 42,
+    "followers": 12800,
+    "as_of": "2025-12-31T23:55:00+08:00",
+    "followers_as_of": "2025-12-31T23:55:00+08:00"
+  },
+  "summary": {
+    "records": 14,
+    "unique": 3,
+    "revisits": 11,
+    "active_days": 2,
+    "streak": 2,
+    "tags": [
+      [
+        "人文历史",
+        2
+      ],
+      [
+        "生活记录",
+        2
+      ],
+      [
+        "动画杂谈",
+        1
+      ]
+    ]
+  },
+  "source_status": {
+    "view_history": {
+      "state": "sample",
+      "paging_crossed_start": true
+    },
+    "profile": {
+      "state": "sample"
+    },
+    "following": {
+      "state": "sample"
+    },
+    "activity": {
+      "favorites": "verified",
+      "queue": "verified"
+    }
+  },
+  "progress_delta": {
+    "state": "sample",
+    "positive_seconds": 2480,
+    "advanced_videos": 5,
+    "days_compared": 6,
+    "comparable_parts": 7,
+    "completed_markers": 3
+  },
+  "duration": {
+    "video_length_seconds": 5081,
+    "videos_with_length": 3,
+    "saved_progress_rank": [
+      [
+        "12.31",
+        3440,
+        3
+      ],
+      [
+        "12.30",
+        1665,
+        1
+      ]
+    ],
+    "actual_watch_seconds": null
+  },
+  "partitions": {
+    "unit": "unique_videos",
+    "labeled_videos": 3,
+    "top": [
+      {
+        "label": "单机游戏",
+        "videos": 2
+      },
+      {
+        "label": "人文历史",
+        "videos": 1
+      }
+    ]
+  },
+  "title_keywords": [
+    {
+      "name": "调色",
+      "records": 7,
+      "videos": 2
+    },
+    {
+      "name": "历史",
+      "records": 3,
+      "videos": 1
+    },
+    {
+      "name": "动画",
+      "records": 1,
+      "videos": 1
+    }
+  ],
+  "operations": {
+    "favorites": {
+      "total": 87,
+      "unfinished": 44,
+      "complete": 22,
+      "unknown": 21
+    },
+    "queue": {
+      "total": 9,
+      "unfinished": 5,
+      "complete": 2,
+      "unknown": 2
+    },
+    "favorites_added": 9,
+    "changes": [
+      {
+        "kind": "favorites",
+        "label": "收藏",
+        "method": "snapshot",
+        "from": "2025-12-29T00:00:00+08:00",
+        "to": "2026-01-01T00:00:00+08:00",
+        "added": 9,
+        "removed": 0,
+        "examples": []
+      },
+      {
+        "kind": "queue",
+        "label": "稍后再看",
+        "method": "snapshot",
+        "from": "2025-12-29T00:00:00+08:00",
+        "to": "2026-01-01T00:00:00+08:00",
+        "added": 9,
+        "removed": 0,
+        "examples": []
+      }
+    ]
+  },
+  "by_date": [
+    {
+      "date": "2025-12-29",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-30",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 5,
+        "人文历史": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-31",
+      "records": 6,
+      "unique": 3,
+      "tagged_records": {
+        "人文历史": 2,
+        "生活记录": 2,
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2026-01-01",
+      "records": null,
+      "unique": null,
+      "tagged_records": {}
+    },
+    {
+      "date": "2026-01-02",
+      "records": null,
+      "unique": null,
+      "tagged_records": {}
+    },
+    {
+      "date": "2026-01-03",
+      "records": null,
+      "unique": null,
+      "tagged_records": {}
+    },
+    {
+      "date": "2026-01-04",
+      "records": null,
+      "unique": null,
+      "tagged_records": {}
+    }
+  ]
+}

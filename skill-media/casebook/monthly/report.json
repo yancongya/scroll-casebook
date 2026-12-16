@@ -1,0 +1,438 @@
+{
+  "schema": "bili-export/v1",
+  "pipeline_version": "unified-report-v2",
+  "source_fingerprint": "aed414a063f11e2cdbc8ea5076e80f4f5334063da24d92a8bebf665825cab10e",
+  "source": "bilibili",
+  "synthetic": true,
+  "period": {
+    "name": "月",
+    "start": "2025-12-01",
+    "end_exclusive": "2026-01-01",
+    "as_of": "2026-01-01T00:00:00+08:00",
+    "full_history_verified": true
+  },
+  "repository": {
+    "name": "yancongya/scroll-casebook",
+    "url": "https://github.com/yancongya/scroll-casebook"
+  },
+  "account_profile": {
+    "name": "葱鸭手账君 (yancongya)",
+    "bio": "全栈工具折腾日志 / Blender · CLI 自动化 / 只读本地归档，不回传账号 Cookie",
+    "published_videos": 42,
+    "followers": 12800,
+    "as_of": "2025-12-31T23:55:00+08:00",
+    "followers_as_of": "2025-12-31T23:55:00+08:00"
+  },
+  "summary": {
+    "records": 108,
+    "unique": 7,
+    "revisits": 101,
+    "active_days": 21,
+    "streak": 11,
+    "tags": [
+      [
+        "生活记录",
+        18
+      ],
+      [
+        "人文历史",
+        15
+      ],
+      [
+        "数码科技",
+        7
+      ]
+    ]
+  },
+  "source_status": {
+    "view_history": {
+      "state": "sample",
+      "paging_crossed_start": true
+    },
+    "profile": {
+      "state": "sample"
+    },
+    "following": {
+      "state": "sample"
+    },
+    "activity": {
+      "favorites": "verified",
+      "queue": "verified"
+    }
+  },
+  "progress_delta": {
+    "state": "sample",
+    "positive_seconds": 6420,
+    "advanced_videos": 19,
+    "days_compared": 23,
+    "comparable_parts": 28,
+    "completed_markers": 14
+  },
+  "duration": {
+    "video_length_seconds": 12747,
+    "videos_with_length": 7,
+    "saved_progress_rank": [
+      [
+        "12.22–12.28",
+        4346,
+        3
+      ],
+      [
+        "12.08–12.14",
+        3989,
+        3
+      ],
+      [
+        "12.29–12.31",
+        3440,
+        3
+      ]
+    ],
+    "actual_watch_seconds": null
+  },
+  "partitions": {
+    "unit": "unique_videos",
+    "labeled_videos": 7,
+    "top": [
+      {
+        "label": "生活记录",
+        "videos": 3
+      },
+      {
+        "label": "单机游戏",
+        "videos": 2
+      },
+      {
+        "label": "人文历史",
+        "videos": 1
+      },
+      {
+        "label": "动画杂谈",
+        "videos": 1
+      }
+    ]
+  },
+  "title_keywords": [
+    {
+      "name": "调色",
+      "records": 70,
+      "videos": 6
+    },
+    {
+      "name": "历史",
+      "records": 8,
+      "videos": 3
+    },
+    {
+      "name": "建模",
+      "records": 8,
+      "videos": 4
+    },
+    {
+      "name": "渲染",
+      "records": 8,
+      "videos": 4
+    },
+    {
+      "name": "动画",
+      "records": 7,
+      "videos": 4
+    }
+  ],
+  "operations": {
+    "favorites": {
+      "total": 87,
+      "unfinished": 44,
+      "complete": 22,
+      "unknown": 21
+    },
+    "queue": {
+      "total": 27,
+      "unfinished": 14,
+      "complete": 6,
+      "unknown": 7
+    },
+    "favorites_added": 27,
+    "changes": [
+      {
+        "kind": "favorites",
+        "label": "收藏",
+        "method": "snapshot",
+        "from": "2025-12-01T00:00:00+08:00",
+        "to": "2026-01-01T00:00:00+08:00",
+        "added": 27,
+        "removed": 0,
+        "examples": []
+      },
+      {
+        "kind": "queue",
+        "label": "稍后再看",
+        "method": "snapshot",
+        "from": "2025-12-01T00:00:00+08:00",
+        "to": "2026-01-01T00:00:00+08:00",
+        "added": 27,
+        "removed": 0,
+        "examples": []
+      }
+    ]
+  },
+  "by_date": [
+    {
+      "date": "2025-12-01",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 4
+      }
+    },
+    {
+      "date": "2025-12-02",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 5
+      }
+    },
+    {
+      "date": "2025-12-03",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-04",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-05",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 4,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-06",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 6,
+        "数码科技": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-12-07",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-08",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 2,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-12-09",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-10",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 5,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-12-11",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 6,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-12",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-13",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-14",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 4,
+        "数码科技": 2,
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-12-15",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-16",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-17",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 7
+      }
+    },
+    {
+      "date": "2025-12-18",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-12-19",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 2
+      }
+    },
+    {
+      "date": "2025-12-20",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 4,
+        "单机游戏": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-12-21",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-12-22",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 4,
+        "人文历史": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-23",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-12-24",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-12-25",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 5
+      }
+    },
+    {
+      "date": "2025-12-26",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 3,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-12-27",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-12-28",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-29",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-30",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 5,
+        "人文历史": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-31",
+      "records": 6,
+      "unique": 3,
+      "tagged_records": {
+        "人文历史": 2,
+        "生活记录": 2,
+        "单机游戏": 2
+      }
+    }
+  ]
+}

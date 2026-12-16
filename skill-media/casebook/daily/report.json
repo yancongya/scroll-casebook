@@ -1,0 +1,146 @@
+{
+  "schema": "bili-export/v1",
+  "pipeline_version": "unified-report-v2",
+  "source_fingerprint": "b2b4f52bf6f74be7b8627b830aa43caa138f4213da6458eb96026d078472321d",
+  "source": "bilibili",
+  "synthetic": true,
+  "period": {
+    "name": "日",
+    "start": "2025-12-31",
+    "end_exclusive": "2026-01-01",
+    "as_of": "2026-01-01T00:00:00+08:00",
+    "full_history_verified": true
+  },
+  "repository": {
+    "name": "yancongya/scroll-casebook",
+    "url": "https://github.com/yancongya/scroll-casebook"
+  },
+  "account_profile": {
+    "name": "葱鸭手账君 (yancongya)",
+    "bio": "全栈工具折腾日志 / Blender · CLI 自动化 / 只读本地归档，不回传账号 Cookie",
+    "published_videos": 42,
+    "followers": 12800,
+    "as_of": "2025-12-31T23:55:00+08:00",
+    "followers_as_of": "2025-12-31T23:55:00+08:00"
+  },
+  "summary": {
+    "records": 6,
+    "unique": 3,
+    "revisits": 3,
+    "active_days": 1,
+    "streak": 1,
+    "tags": [
+      [
+        "人文历史",
+        1
+      ],
+      [
+        "单机游戏",
+        1
+      ],
+      [
+        "生活记录",
+        1
+      ]
+    ]
+  },
+  "source_status": {
+    "view_history": {
+      "state": "sample",
+      "paging_crossed_start": true
+    },
+    "profile": {
+      "state": "sample"
+    },
+    "following": {
+      "state": "sample"
+    },
+    "activity": {
+      "favorites": "verified",
+      "queue": "verified"
+    }
+  },
+  "progress_delta": {
+    "state": "sample",
+    "positive_seconds": 865,
+    "advanced_videos": 3,
+    "days_compared": 1,
+    "comparable_parts": 4,
+    "completed_markers": 2
+  },
+  "duration": {
+    "video_length_seconds": 5081,
+    "videos_with_length": 3,
+    "saved_progress_rank": [
+      [
+        "12.31",
+        3440,
+        3
+      ]
+    ],
+    "actual_watch_seconds": null
+  },
+  "partitions": {
+    "unit": "unique_videos",
+    "labeled_videos": 3,
+    "top": [
+      {
+        "label": "单机游戏",
+        "videos": 2
+      },
+      {
+        "label": "人文历史",
+        "videos": 1
+      }
+    ]
+  },
+  "title_keywords": [
+    {
+      "name": "调色",
+      "records": 2,
+      "videos": 2
+    },
+    {
+      "name": "历史",
+      "records": 1,
+      "videos": 1
+    }
+  ],
+  "operations": {
+    "favorites": {
+      "total": 87,
+      "unfinished": 44,
+      "complete": 22,
+      "unknown": 21
+    },
+    "queue": null,
+    "favorites_added": null,
+    "changes": [
+      {
+        "kind": "queue",
+        "label": "稍后再看",
+        "method": "snapshot",
+        "from": "2025-12-31T00:05:00+08:00",
+        "to": "2025-12-31T23:50:00+08:00",
+        "added": 2,
+        "removed": 1,
+        "examples": [
+          "Blender 5.3 ToonFace 边界锁与阴影采样对比实录",
+          "极简像素风手账排版里的视觉留白原则"
+        ]
+      }
+    ]
+  },
+  "by_date": [
+    {
+      "date": "2025-12-31",
+      "records": 6,
+      "unique": 3,
+      "tagged_records": {
+        "人文历史": 2,
+        "生活记录": 2,
+        "单机游戏": 2
+      }
+    }
+  ]
+}

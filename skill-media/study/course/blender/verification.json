@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "status": "accepted",
+  "checks": [
+    {
+      "id": "append_asset",
+      "min": 1,
+      "max": 1,
+      "revise": "修复节点组资产标记、接口或外部依赖；从新工程重新导入。",
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "id": "face_edge_min_step_px",
+      "min": 18,
+      "revise": "检查灰度 Mask 接线与控制值是否真的移动皮肤边界。",
+      "actual": 21.6,
+      "passed": true
+    },
+    {
+      "id": "eye_before_switch_delta",
+      "max": 4,
+      "revise": "眼白输入固定灰度，而不是沿用皮肤的渐变。",
+      "actual": 2.1,
+      "passed": true
+    },
+    {
+      "id": "eye_after_switch_delta",
+      "min": 45,
+      "revise": "确认眼白固定灰度位于前后控制值之间，且使用同一阈值。",
+      "actual": 52.0,
+      "passed": true
+    },
+    {
+      "id": "rotated_light_pixel_delta",
+      "max": 0,
+      "revise": "排查任何意外的受光节点；保持阈值由显式输入控制。",
+      "actual": 0.0,
+      "passed": true
+    }
+  ],
+  "revise": [],
+  "goal": "toon-face-threshold",
+  "schema": "casebook-blender-verification/v1",
+  "domain": "Blender 复做笔记",
+  "score": 93,
+  "threshold": 88
+}

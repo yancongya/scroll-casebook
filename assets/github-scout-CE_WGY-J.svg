@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" role="img" aria-labelledby="gh-scene-title">
+  <title id="gh-scene-title">GitHub 日报：PR 排队、贡献热力卷轴与上游雷达手绘定格动画</title>
+  <style>
+    .gh-actor,.gh-tile-hi,.gh-radar-arc,.gh-badge {
+      animation-duration: 3.4s;
+      animation-timing-function: steps(1, end);
+      animation-iteration-count: infinite;
+    }
+    .gh-actor { animation-name: gh-duck-cel; transform-origin: 186px 218px; }
+    .gh-tile-hi { animation-name: gh-tile-pulse; }
+    .gh-radar-arc { animation-name: gh-radar-cel; }
+    .gh-badge { animation-name: gh-badge-cel; transform-origin: 64px 58px; }
+    @keyframes gh-duck-cel {
+      0%,100% { transform: none; }
+      25%,75% { transform: translateY(-2px) rotate(-1.5deg); }
+      50% { transform: translateY(1.5px) rotate(1.5deg); }
+    }
+    @keyframes gh-tile-pulse {
+      0%,100% { fill: #26a641; }
+      45%,70% { fill: #39d353; stroke: #f6cd91; stroke-width: 1.5; }
+    }
+    @keyframes gh-radar-cel {
+      0%,30% { opacity: 0.25; }
+      45%,75% { opacity: 0.95; }
+      90%,100% { opacity: 0.4; }
+    }
+    @keyframes gh-badge-cel {
+      0%,100% { transform: rotate(-3deg); }
+      50% { transform: rotate(2deg) translateY(-2px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gh-actor,.gh-tile-hi,.gh-radar-arc,.gh-badge { animation: none; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="modal-gh-leek" x1="194" y1="30" x2="194" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ceec51" />
+      <stop offset="54%" stop-color="#bfe549" />
+      <stop offset="78%" stop-color="#edf9bf" />
+      <stop offset="100%" stop-color="#fffdf8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Dark obsidian terminal slate behind hero desk -->
+  <rect x="20" y="34" width="174" height="140" rx="10" fill="#10151a" stroke="#1C1B18" stroke-width="2.6" />
+  <rect x="20" y="34" width="174" height="24" rx="8" fill="#18222a" stroke="#1C1B18" stroke-width="2.2" />
+  <circle cx="34" cy="46" r="3.6" fill="#9beba6" />
+  <circle cx="46" cy="46" r="3.6" fill="#f6cd91" />
+  <text x="58" y="50" font-family="ui-monospace, monospace" font-size="10.5" font-weight="800" fill="#eaf0eb">&gt;_ github daily</text>
+
+  <!-- 52w condensed contribution heatmap inside dark slate -->
+  <g transform="translate(32, 70)">
+    <rect x="0" y="0" width="12" height="12" rx="2" fill="#26362d" />
+    <rect x="16" y="0" width="12" height="12" rx="2" fill="#0e4429" />
+    <rect x="32" y="0" width="12" height="12" rx="2" fill="#26a641" />
+    <rect x="48" y="0" width="12" height="12" rx="2" fill="#39d353" />
+    <rect x="64" y="0" width="12" height="12" rx="2" fill="#26362d" />
+    <rect x="80" y="0" width="12" height="12" rx="2" fill="#26a641" />
+
+    <rect x="0" y="16" width="12" height="12" rx="2" fill="#0e4429" />
+    <rect x="16" y="16" width="12" height="12" rx="2" fill="#26a641" />
+    <rect x="32" y="16" width="12" height="12" rx="2" fill="#26362d" />
+    <rect x="48" y="16" width="12" height="12" rx="2" fill="#26a641" />
+    <rect x="64" y="16" width="12" height="12" rx="2" fill="#39d353" />
+    <rect x="80" y="16" width="12" height="12" rx="2" fill="#26a641" class="gh-tile-hi" />
+
+    <rect x="0" y="32" width="12" height="12" rx="2" fill="#26362d" />
+    <rect x="16" y="32" width="12" height="12" rx="2" fill="#39d353" />
+    <rect x="32" y="32" width="12" height="12" rx="2" fill="#0e4429" />
+    <rect x="48" y="32" width="12" height="12" rx="2" fill="#26362d" />
+    <rect x="64" y="32" width="12" height="12" rx="2" fill="#26a641" />
+    <rect x="80" y="32" width="12" height="12" rx="2" fill="#39d353" />
+  </g>
+
+  <!-- 10-event segmented strip inside dark terminal -->
+  <g transform="translate(32, 128)">
+    <rect x="0" y="0" width="56" height="9" rx="3" fill="#76dc8f" />
+    <rect x="59" y="0" width="28" height="9" rx="3" fill="#a2baf6" />
+    <rect x="90" y="0" width="18" height="9" rx="3" fill="#c4a7ed" />
+    <rect x="111" y="0" width="18" height="9" rx="3" fill="#ecbb72" />
+    <text x="0" y="24" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#9beba6">PR #48 ACTION NEEDED · 14 EVENTS</text>
+  </g>
+
+  <!-- Top-left floating PR #48 triage card -->
+  <g class="gh-badge">
+    <rect x="26" y="18" width="102" height="32" rx="6" fill="#FFF8E8" stroke="#1C1B18" stroke-width="2.2" />
+    <circle cx="40" cy="34" r="5" fill="#C77D18" stroke="#1C1B18" stroke-width="1.5" />
+    <text x="50" y="38" font-family="ui-monospace, monospace" font-size="11" font-weight="900" fill="#1C1B18">PR #48 WAIT</text>
+  </g>
+
+  <!-- Radar signal arcs -->
+  <g class="gh-radar-arc" fill="none" stroke="#1D6F42" stroke-width="2.2" stroke-linecap="round">
+    <path d="M214 58a24 24 0 0 1 20 20" />
+    <path d="M218 46a36 36 0 0 1 28 28" />
+  </g>
+
+  <!-- Scallion Duck inspecting GitHub daily brief -->
+  <g class="gh-actor" stroke="#1C1B18" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="192" cy="242" rx="44" ry="8" fill="#1C1B18" opacity=".14" stroke="none" />
+    <path d="M218 96l15 8-10 28z" fill="#A4D140" stroke-width="2.6" />
+    <path
+      d="M154 146c-2-23-7-49-12-67l25-8c4 16 6 31 8 44 4-19 8-40 15-58l41 7c-5 24-10 46-12 67 4 14 7 32 4 46-7 13-22 18-39 18-18 0-32-7-36-21-2-9 1-19 6-28z"
+      fill="url(#modal-gh-leek)"
+      stroke-width="2.8"
+    />
+    <path d="M151 82l6-2c3 15 5 29 6 41l-6 1.2c-2-13-4-27-6-40.2z" fill="#80A82E" opacity=".34" stroke="none" />
+    <ellipse cx="163" cy="147" rx="6" ry="3.2" fill="#FF89AA" stroke="none" opacity=".92" />
+    <ellipse cx="211" cy="147" rx="6" ry="3.2" fill="#FF89AA" stroke="none" opacity=".92" />
+    <!-- Square programmer glasses -->
+    <rect x="167" y="131" width="16" height="12" rx="2.5" fill="#EAF0EB" stroke-width="2.2" />
+    <rect x="191" y="131" width="16" height="12" rx="2.5" fill="#EAF0EB" stroke-width="2.2" />
+    <line x1="183" y1="136" x2="191" y2="136" stroke-width="2.2" />
+    <ellipse cx="175" cy="137" rx="3.2" ry="2.2" fill="#1C1B18" stroke="none" />
+    <ellipse cx="199" cy="137" rx="3.2" ry="2.2" fill="#1C1B18" stroke="none" />
+    <path d="M174 150c1-10 24-10 26 0 0 6-26 6-26 0z" fill="#FFE05B" stroke-width="2.5" />
+    <!-- Holding coffee mug / PR checklist tablet -->
+    <rect x="134" y="168" width="44" height="32" rx="5" fill="#FFFDF8" stroke-width="2.4" />
+    <path d="M142 178h26M142 186h20M142 194h14" fill="none" stroke="#1D6F42" stroke-width="2.2" />
+  </g>
+</svg>

@@ -1,0 +1,3183 @@
+{
+  "schema": "bili-export/v1",
+  "pipeline_version": "unified-report-v2",
+  "source_fingerprint": "2003e6b3317d5c3af4dd537acd3981692aff261a3f4da5b8d375fdd8ffe3c50a",
+  "source": "bilibili",
+  "synthetic": true,
+  "period": {
+    "name": "年",
+    "start": "2025-01-01",
+    "end_exclusive": "2026-01-01",
+    "as_of": "2026-01-01T00:00:00+08:00",
+    "full_history_verified": true
+  },
+  "repository": {
+    "name": "yancongya/scroll-casebook",
+    "url": "https://github.com/yancongya/scroll-casebook"
+  },
+  "account_profile": {
+    "name": "葱鸭手账君 (yancongya)",
+    "bio": "全栈工具折腾日志 / Blender · CLI 自动化 / 只读本地归档，不回传账号 Cookie",
+    "published_videos": 42,
+    "followers": 12800,
+    "as_of": "2025-12-31T23:55:00+08:00",
+    "followers_as_of": "2025-12-31T23:55:00+08:00"
+  },
+  "summary": {
+    "records": 1077,
+    "unique": 52,
+    "revisits": 1025,
+    "active_days": 260,
+    "streak": 17,
+    "tags": [
+      [
+        "人文历史",
+        197
+      ],
+      [
+        "单机游戏",
+        105
+      ],
+      [
+        "数码科技",
+        104
+      ]
+    ]
+  },
+  "source_status": {
+    "view_history": {
+      "state": "sample",
+      "paging_crossed_start": true
+    },
+    "profile": {
+      "state": "sample"
+    },
+    "following": {
+      "state": "sample"
+    },
+    "activity": {
+      "favorites": "verified",
+      "queue": "verified"
+    }
+  },
+  "progress_delta": {
+    "state": "sample",
+    "positive_seconds": 42600,
+    "advanced_videos": 148,
+    "days_compared": 214,
+    "comparable_parts": 210,
+    "completed_markers": 118
+  },
+  "duration": {
+    "video_length_seconds": 97579,
+    "videos_with_length": 52,
+    "saved_progress_rank": [
+      [
+        "Q2",
+        27574,
+        15
+      ],
+      [
+        "Q4",
+        21569,
+        15
+      ],
+      [
+        "Q3",
+        17095,
+        15
+      ]
+    ],
+    "actual_watch_seconds": null
+  },
+  "partitions": {
+    "unit": "unique_videos",
+    "labeled_videos": 52,
+    "top": [
+      {
+        "label": "数码科技",
+        "videos": 18
+      },
+      {
+        "label": "单机游戏",
+        "videos": 13
+      },
+      {
+        "label": "人文历史",
+        "videos": 9
+      },
+      {
+        "label": "动画杂谈",
+        "videos": 8
+      },
+      {
+        "label": "生活记录",
+        "videos": 4
+      }
+    ]
+  },
+  "title_keywords": [
+    {
+      "name": "建模",
+      "records": 214,
+      "videos": 42
+    },
+    {
+      "name": "渲染",
+      "records": 214,
+      "videos": 42
+    },
+    {
+      "name": "历史",
+      "records": 210,
+      "videos": 41
+    },
+    {
+      "name": "动画",
+      "records": 144,
+      "videos": 37
+    },
+    {
+      "name": "调色",
+      "records": 118,
+      "videos": 33
+    }
+  ],
+  "operations": {
+    "favorites": {
+      "total": 87,
+      "unfinished": 44,
+      "complete": 22,
+      "unknown": 21
+    },
+    "queue": {
+      "total": 45,
+      "unfinished": 23,
+      "complete": 11,
+      "unknown": 11
+    },
+    "favorites_added": 45,
+    "changes": [
+      {
+        "kind": "favorites",
+        "label": "收藏",
+        "method": "snapshot",
+        "from": "2025-01-01T00:00:00+08:00",
+        "to": "2026-01-01T00:00:00+08:00",
+        "added": 45,
+        "removed": 0,
+        "examples": []
+      },
+      {
+        "kind": "queue",
+        "label": "稍后再看",
+        "method": "snapshot",
+        "from": "2025-01-01T00:00:00+08:00",
+        "to": "2026-01-01T00:00:00+08:00",
+        "added": 45,
+        "removed": 0,
+        "examples": []
+      }
+    ]
+  },
+  "by_date": [
+    {
+      "date": "2025-01-01",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 3,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-01-02",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-01-03",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-01-04",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-05",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 3,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-01-06",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-01-07",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-01-08",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-09",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-10",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-01-11",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-12",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-13",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-01-14",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-01-15",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 2,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-01-16",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-01-17",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-01-18",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-19",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 4
+      }
+    },
+    {
+      "date": "2025-01-20",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-21",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 3,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-01-22",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 4,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-01-23",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-24",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 4,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-01-25",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-01-26",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 1,
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-01-27",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-01-28",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3,
+        "数码科技": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-01-29",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-01-30",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 4
+      }
+    },
+    {
+      "date": "2025-01-31",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-02-01",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-02",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-02-03",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-02-04",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-02-05",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 2,
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-02-06",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-07",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-02-08",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-02-09",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-10",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-02-11",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-12",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-02-13",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-02-14",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "单机游戏": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-02-15",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-16",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-17",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-18",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-02-19",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "生活记录": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-02-20",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-02-21",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-02-22",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-23",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-02-24",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-25",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-02-26",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 4
+      }
+    },
+    {
+      "date": "2025-02-27",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "生活记录": 1,
+        "单机游戏": 1,
+        "动画杂谈": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-02-28",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-03-01",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 5,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-03-02",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 6
+      }
+    },
+    {
+      "date": "2025-03-03",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-03-04",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2
+      }
+    },
+    {
+      "date": "2025-03-05",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 5
+      }
+    },
+    {
+      "date": "2025-03-06",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-03-07",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 5
+      }
+    },
+    {
+      "date": "2025-03-08",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-03-09",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-03-10",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-03-11",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-03-12",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 5
+      }
+    },
+    {
+      "date": "2025-03-13",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-03-14",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "数码科技": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-03-15",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "数码科技": 1,
+        "单机游戏": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-03-16",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-03-17",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-03-18",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-03-19",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 2,
+        "单机游戏": 3,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-03-20",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "单机游戏": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-03-21",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-03-22",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-03-23",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 4
+      }
+    },
+    {
+      "date": "2025-03-24",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-03-25",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-03-26",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3
+      }
+    },
+    {
+      "date": "2025-03-27",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-03-28",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-03-29",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 2
+      }
+    },
+    {
+      "date": "2025-03-30",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2
+      }
+    },
+    {
+      "date": "2025-03-31",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-04-01",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-02",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 4,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-04-03",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 4
+      }
+    },
+    {
+      "date": "2025-04-04",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-04-05",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 5,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-04-06",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 2
+      }
+    },
+    {
+      "date": "2025-04-07",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-08",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-04-09",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-10",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-04-11",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 5
+      }
+    },
+    {
+      "date": "2025-04-12",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-13",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 4,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-04-14",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-15",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-04-16",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-04-17",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-18",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 5,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-04-19",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3
+      }
+    },
+    {
+      "date": "2025-04-20",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 4,
+        "单机游戏": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-04-21",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 4
+      }
+    },
+    {
+      "date": "2025-04-22",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 2
+      }
+    },
+    {
+      "date": "2025-04-23",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-04-24",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-25",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-04-26",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3
+      }
+    },
+    {
+      "date": "2025-04-27",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 4
+      }
+    },
+    {
+      "date": "2025-04-28",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-04-29",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-04-30",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-01",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-02",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-03",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3
+      }
+    },
+    {
+      "date": "2025-05-04",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 1,
+        "数码科技": 1,
+        "单机游戏": 1,
+        "人文历史": 2
+      }
+    },
+    {
+      "date": "2025-05-05",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-06",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-05-07",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 4,
+        "动画杂谈": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-05-08",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "单机游戏": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-05-09",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 4,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-05-10",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-11",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "生活记录": 2
+      }
+    },
+    {
+      "date": "2025-05-12",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-05-13",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 4,
+        "单机游戏": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-05-14",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-15",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-16",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-17",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2
+      }
+    },
+    {
+      "date": "2025-05-18",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3
+      }
+    },
+    {
+      "date": "2025-05-19",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-20",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 4,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-05-21",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-22",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "数码科技": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-05-23",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-24",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 1,
+        "人文历史": 4
+      }
+    },
+    {
+      "date": "2025-05-25",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-26",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-27",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3
+      }
+    },
+    {
+      "date": "2025-05-28",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-29",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 5
+      }
+    },
+    {
+      "date": "2025-05-30",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-05-31",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-06-01",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-02",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-03",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-06-04",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-05",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 2,
+        "数码科技": 3,
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-06-06",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1,
+        "动画杂谈": 2,
+        "数码科技": 2
+      }
+    },
+    {
+      "date": "2025-06-07",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-08",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 4,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-06-09",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-06-10",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 3,
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-06-11",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-06-12",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 4,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-06-13",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 3,
+        "生活记录": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-06-14",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-15",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 3,
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2025-06-16",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-17",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-18",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 1,
+        "数码科技": 5
+      }
+    },
+    {
+      "date": "2025-06-19",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 2,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-06-20",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-21",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 2,
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-06-22",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-06-23",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-06-24",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 1,
+        "数码科技": 2
+      }
+    },
+    {
+      "date": "2025-06-25",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-06-26",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 5,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-06-27",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-06-28",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-06-29",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-06-30",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-01",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-02",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-03",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 4,
+        "人文历史": 2,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-07-04",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-07-05",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-07-06",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-07-07",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-08",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-09",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 7
+      }
+    },
+    {
+      "date": "2025-07-10",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 4
+      }
+    },
+    {
+      "date": "2025-07-11",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-12",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-07-13",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-14",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-15",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 5,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-07-16",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-07-17",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 5
+      }
+    },
+    {
+      "date": "2025-07-18",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 2
+      }
+    },
+    {
+      "date": "2025-07-19",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-07-20",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-07-21",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-22",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-07-23",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-07-24",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-07-25",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-07-26",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-07-27",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-07-28",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-07-29",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-07-30",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-07-31",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 3,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-08-01",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-08-02",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-08-03",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-08-04",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 2
+      }
+    },
+    {
+      "date": "2025-08-05",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-08-06",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 7
+      }
+    },
+    {
+      "date": "2025-08-07",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-08",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-09",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-10",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "数码科技": 4
+      }
+    },
+    {
+      "date": "2025-08-11",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 4,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-08-12",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 7
+      }
+    },
+    {
+      "date": "2025-08-13",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 2
+      }
+    },
+    {
+      "date": "2025-08-14",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 5,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-08-15",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-08-16",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 4
+      }
+    },
+    {
+      "date": "2025-08-17",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-08-18",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 3,
+        "人文历史": 1,
+        "生活记录": 2
+      }
+    },
+    {
+      "date": "2025-08-19",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-20",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 5,
+        "动画杂谈": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-08-21",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-22",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 2
+      }
+    },
+    {
+      "date": "2025-08-23",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-24",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "数码科技": 5,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-08-25",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 4,
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-08-26",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 2,
+        "数码科技": 3
+      }
+    },
+    {
+      "date": "2025-08-27",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-08-28",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-29",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 4,
+        "单机游戏": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-08-30",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-08-31",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-09-01",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2025-09-02",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 2,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-09-03",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 5,
+        "人文历史": 1,
+        "生活记录": 2
+      }
+    },
+    {
+      "date": "2025-09-04",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-09-05",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-09-06",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "单机游戏": 5,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-09-07",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 6,
+        "动画杂谈": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-09-08",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-09-09",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 4,
+        "人文历史": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-09-10",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "数码科技": 2,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-09-11",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-09-12",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 2,
+        "生活记录": 2
+      }
+    },
+    {
+      "date": "2025-09-13",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 6,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-09-14",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-09-15",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 4,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-09-16",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-09-17",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 1,
+        "数码科技": 1,
+        "单机游戏": 3,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-09-18",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-09-19",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-09-20",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "单机游戏": 4,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-09-21",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-09-22",
+      "records": 5,
+      "unique": 3,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 3,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-09-23",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 7,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-09-24",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 3,
+        "数码科技": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-09-25",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 3,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-09-26",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "单机游戏": 4
+      }
+    },
+    {
+      "date": "2025-09-27",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-09-28",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2025-09-29",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-09-30",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 4
+      }
+    },
+    {
+      "date": "2025-10-01",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-02",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-10-03",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 3,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-10-04",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-10-05",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 4,
+        "动画杂谈": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-10-06",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-10-07",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-08",
+      "records": 4,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-10-09",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 2,
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-10-10",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-11",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 4,
+        "数码科技": 2,
+        "动画杂谈": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-10-12",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-10-13",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 5,
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-10-14",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 3,
+        "动画杂谈": 1,
+        "数码科技": 1,
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2025-10-15",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-16",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-10-17",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-18",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-19",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-20",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "数码科技": 2,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-10-21",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 4,
+        "动画杂谈": 3
+      }
+    },
+    {
+      "date": "2025-10-22",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-23",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2025-10-24",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-10-25",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-26",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-27",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 6
+      }
+    },
+    {
+      "date": "2025-10-28",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-10-29",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-10-30",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "单机游戏": 6
+      }
+    },
+    {
+      "date": "2025-10-31",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-11-01",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-11-02",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-11-03",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-11-04",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "单机游戏": 6,
+        "动画杂谈": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-11-05",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-11-06",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "单机游戏": 4
+      }
+    },
+    {
+      "date": "2025-11-07",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 5,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-11-08",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 3,
+        "生活记录": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-11-09",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-11-10",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 6,
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-11-11",
+      "records": 6,
+      "unique": 3,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 4,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-11-12",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 3,
+        "动画杂谈": 1,
+        "生活记录": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-11-13",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2025-11-14",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-11-15",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "动画杂谈": 2,
+        "单机游戏": 1,
+        "生活记录": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-11-16",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 7,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-11-17",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-11-18",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 2,
+        "数码科技": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-11-19",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 6,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-11-20",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-11-21",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 2
+      }
+    },
+    {
+      "date": "2025-11-22",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "单机游戏": 4,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-11-23",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-11-24",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 3,
+        "生活记录": 2,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-11-25",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "单机游戏": 3,
+        "数码科技": 1,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-11-26",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "单机游戏": 5
+      }
+    },
+    {
+      "date": "2025-11-27",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "单机游戏": 2,
+        "生活记录": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-11-28",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 3,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-11-29",
+      "records": 7,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 2,
+        "生活记录": 2,
+        "单机游戏": 3
+      }
+    },
+    {
+      "date": "2025-11-30",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "单机游戏": 4,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-12-01",
+      "records": 5,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 4
+      }
+    },
+    {
+      "date": "2025-12-02",
+      "records": 5,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 5
+      }
+    },
+    {
+      "date": "2025-12-03",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-04",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-05",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 4,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-06",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 6,
+        "数码科技": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-12-07",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-08",
+      "records": 3,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 2,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-12-09",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-10",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 5,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-12-11",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 6,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-12",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-13",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-14",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 4,
+        "数码科技": 2,
+        "动画杂谈": 2
+      }
+    },
+    {
+      "date": "2025-12-15",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-16",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-17",
+      "records": 8,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 7
+      }
+    },
+    {
+      "date": "2025-12-18",
+      "records": 1,
+      "unique": 1,
+      "tagged_records": {
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-12-19",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 2
+      }
+    },
+    {
+      "date": "2025-12-20",
+      "records": 6,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 4,
+        "单机游戏": 1,
+        "人文历史": 1
+      }
+    },
+    {
+      "date": "2025-12-21",
+      "records": 2,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1
+      }
+    },
+    {
+      "date": "2025-12-22",
+      "records": 7,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 4,
+        "人文历史": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-23",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-12-24",
+      "records": 2,
+      "unique": 1,
+      "tagged_records": {
+        "动画杂谈": 1,
+        "生活记录": 1
+      }
+    },
+    {
+      "date": "2025-12-25",
+      "records": 6,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "生活记录": 5
+      }
+    },
+    {
+      "date": "2025-12-26",
+      "records": 4,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 3,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-12-27",
+      "records": 3,
+      "unique": 2,
+      "tagged_records": {
+        "人文历史": 1,
+        "数码科技": 1,
+        "单机游戏": 1
+      }
+    },
+    {
+      "date": "2025-12-28",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-29",
+      "records": 0,
+      "unique": 0,
+      "tagged_records": {}
+    },
+    {
+      "date": "2025-12-30",
+      "records": 8,
+      "unique": 1,
+      "tagged_records": {
+        "生活记录": 5,
+        "人文历史": 2,
+        "动画杂谈": 1
+      }
+    },
+    {
+      "date": "2025-12-31",
+      "records": 6,
+      "unique": 3,
+      "tagged_records": {
+        "人文历史": 2,
+        "生活记录": 2,
+        "单机游戏": 2
+      }
+    }
+  ]
+}

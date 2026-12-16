@@ -1,0 +1,169 @@
+{
+  "schema": "github-daily-capture/v1",
+  "collector": "gh api + gh search prs (read-only)",
+  "captured_at": "2026-12-13T08:00:00+08:00",
+  "focus": "inbox",
+  "endpoints_queried": [
+    {
+      "endpoint": "/users/yancongya",
+      "status": 200,
+      "public_repos": 42,
+      "followers": 29
+    },
+    {
+      "endpoint": "/notifications?all=false",
+      "status": 200,
+      "unread_count": 0
+    },
+    {
+      "endpoint": "gh search prs --author yancongya --state open",
+      "status": 200,
+      "items": 6
+    },
+    {
+      "endpoint": "/users/yancongya/events/public?per_page=30",
+      "status": 200,
+      "events": 14
+    },
+    {
+      "endpoint": "compare commits (bilibili-api, yt-dlp)",
+      "status": 200,
+      "tracked": 2
+    }
+  ],
+  "inbox_raw": {
+    "unreadNotifications": 0,
+    "priority": {
+      "repo": "yancongya/scroll-casebook #48",
+      "repoEn": "yancongya/scroll-casebook #48",
+      "titleZh": "Fix bili-history missing cid fallback · 需要我处理",
+      "titleEn": "Fix bili-history missing cid fallback · Changes requested",
+      "noteZh": "审阅指出空 playlist_id 分支未做 None 防护，需补 single-file 回归用例并重跑 pytest。",
+      "noteEn": "Reviewer flagged missing None guard on empty playlist_id branch; add regression test and re-run pytest."
+    },
+    "waitingUpstream": [
+      {
+        "repo": "anthropics/claude-code-action #314",
+        "repoEn": "anthropics/claude-code-action #314",
+        "titleZh": "feat: allow read-only tool profile manifest validation",
+        "titleEn": "feat: allow read-only tool profile manifest validation"
+      },
+      {
+        "repo": "astral-sh/uv #9821",
+        "repoEn": "astral-sh/uv #9821",
+        "titleZh": "docs(cron): clarify --offline wheel cache lockfile behavior",
+        "titleEn": "docs(cron): clarify --offline wheel cache lockfile behavior"
+      }
+    ],
+    "trackedOutbound": [
+      {
+        "repo": "yancongya/bili-cli-fork #19",
+        "repoEn": "yancongya/bili-cli-fork #19",
+        "titleZh": "patch: preserve duration when history omits arc.duration",
+        "titleEn": "patch: preserve duration when history omits arc.duration"
+      },
+      {
+        "repo": "oven-sh/bun #15402",
+        "repoEn": "oven-sh/bun #15402",
+        "titleZh": "fix(sqlite): handle WAL checkpoint on read-only mount",
+        "titleEn": "fix(sqlite): handle WAL checkpoint on read-only mount"
+      },
+      {
+        "repo": "Textualize/rich #3612",
+        "repoEn": "Textualize/rich #3612",
+        "titleZh": "fix(table): wide CJK cell wrapping width calculation",
+        "titleEn": "fix(table): wide CJK cell wrapping width calculation"
+      }
+    ],
+    "noteZh": "收件箱采集时未读为 0。PR 是另一路 gh search prs 查询：收件箱没未读，不等于没有待改补丁。",
+    "noteEn": "Inbox unread was 0 at snapshot time; standalone gh search prs prevents silent review requests from slipping."
+  },
+  "activity_raw": {
+    "totalEvents": 14,
+    "segments": [
+      {
+        "key": "push",
+        "labelZh": "推送事件",
+        "labelEn": "Push",
+        "count": 7,
+        "color": "#76dc8f"
+      },
+      {
+        "key": "pr-open",
+        "labelZh": "开启 PR",
+        "labelEn": "Open PR",
+        "count": 2,
+        "color": "#a2baf6"
+      },
+      {
+        "key": "pr-merge",
+        "labelZh": "合并 PR",
+        "labelEn": "Merged PR",
+        "count": 2,
+        "color": "#c4a7ed"
+      },
+      {
+        "key": "star",
+        "labelZh": "加星标",
+        "labelEn": "Starred",
+        "count": 2,
+        "color": "#ecbb72"
+      },
+      {
+        "key": "fork",
+        "labelZh": "派生仓库",
+        "labelEn": "Forked",
+        "count": 1,
+        "color": "#9daaa7"
+      }
+    ],
+    "storiesZh": [
+      {
+        "repo": "yancongya/scroll-casebook",
+        "detail": "主分支与 feat/github-daily-layout 累计 5 次推送；合入 PR #46 热力卷轴校准与 PR #47 脚手架隔离。"
+      },
+      {
+        "repo": "astral-sh/uv",
+        "detail": "派生上游并提交 PR #9821 离线缓存文档补丁，加星并记录到工具链底座。"
+      },
+      {
+        "repo": "yancongya/bili-cli-fork",
+        "detail": "向 patch branch 推送 2 次 commit，兼容失效分 P 的空 duration 回退解析。"
+      }
+    ],
+    "storiesEn": [
+      {
+        "repo": "yancongya/scroll-casebook",
+        "detail": "5 pushes across main & feat/github-daily-layout; merged PR #46 calibration and PR #47 scaffold guard."
+      },
+      {
+        "repo": "astral-sh/uv",
+        "detail": "Forked repo, starred release, and submitted PR #9821 offline wheel cache docs fix."
+      },
+      {
+        "repo": "yancongya/bili-cli-fork",
+        "detail": "Pushed 2 commits fixing fallback arc.duration parsing for deleted multi-part entries."
+      }
+    ],
+    "noteZh": "仅统计本次取得的公开活动。PushEvent 事件数不等于 Commit 条数；也绝不与年度热力图直接相加。",
+    "noteEn": "24h public event count never equals raw commit count or adds directly into the 52-week grid."
+  },
+  "radar_raw": [
+    {
+      "repo": "Nemo2011/bilibili-api",
+      "statusZh": "领先上游 3 个提交",
+      "statusEn": "+3 commits ahead of pinned SHA",
+      "descZh": "新增 WBI 签名风控退避参数 w_rid 校验，只读历史快照接口无破坏性变更，可保持当前版本。",
+      "descEn": "Added w_rid retry backoff on WBI signing; read-only history endpoints stay backwards-compatible.",
+      "tone": "#abc0e9"
+    },
+    {
+      "repo": "yt-dlp/yt-dlp",
+      "statusZh": "领先上游 7 个提交",
+      "statusEn": "+7 commits ahead · VTT fix",
+      "descZh": "包含 B 站多 P 合集 ai-zh 字幕 VTT 毫秒级时间轴对齐补丁，建议执行 uv tool upgrade yt-dlp。",
+      "descEn": "Includes Bilibili multi-part ai-zh VTT millisecond alignment fix; worth running uv tool upgrade yt-dlp.",
+      "tone": "#9beba6"
+    }
+  ]
+}
