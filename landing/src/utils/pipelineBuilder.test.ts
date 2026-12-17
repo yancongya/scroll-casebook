@@ -100,8 +100,6 @@ import {
   computeThresholdStep,
   CONNECT_LOCK_HOLD_MS,
   CORD_SNAP_HOLD_MS,
-  DEFAULT_PLUGIN_DOCK_SIDES,
-  DEFAULT_PLUGIN_OFFSETS,
   getMagneticDockOffset,
   getUnpluggedEjectOffset,
   getUsbCompactDimensions,
@@ -109,8 +107,6 @@ import {
   isPointInDropZone,
   resolveDockSide,
   resolvePluginDrop,
-  USB_COMPACT_HEIGHT,
-  USB_COMPACT_WIDTH,
   USB_FLUSH_GAP,
   USB_VERTICAL_COMPACT_HEIGHT,
   USB_VERTICAL_COMPACT_WIDTH,
@@ -174,22 +170,6 @@ test('resolveDockSide and getUsbFlushDockOffset rotate USB 90deg on top/bottom a
 
   const ejected = getUnpluggedEjectOffset(leftFlush, 'left', 58);
   assert.equal(ejected.x, leftFlush.x - 58);
-});
-
-test('all three plugins default to right dock side stacked cleanly without overlap', () => {
-  assert.deepEqual(DEFAULT_PLUGIN_DOCK_SIDES, {
-    casebook: 'right',
-    'video-digest': 'right',
-    'github-daily': 'right',
-  });
-  assert.equal(DEFAULT_PLUGIN_OFFSETS.casebook.x, DEFAULT_PLUGIN_OFFSETS['video-digest'].x);
-  assert.equal(DEFAULT_PLUGIN_OFFSETS['video-digest'].x, DEFAULT_PLUGIN_OFFSETS['github-daily'].x);
-  assert.ok(DEFAULT_PLUGIN_OFFSETS.casebook.x > 0);
-  const gapTopMid = DEFAULT_PLUGIN_OFFSETS['video-digest'].y - DEFAULT_PLUGIN_OFFSETS.casebook.y;
-  const gapMidBottom = DEFAULT_PLUGIN_OFFSETS['github-daily'].y - DEFAULT_PLUGIN_OFFSETS['video-digest'].y;
-  assert.ok(gapTopMid > USB_COMPACT_HEIGHT);
-  assert.ok(gapMidBottom > USB_COMPACT_HEIGHT);
-  assert.ok(USB_COMPACT_WIDTH >= 180 && USB_COMPACT_HEIGHT >= 68);
 });
 
 test('computePullDamping resists outward pulling and detects distance threshold', () => {

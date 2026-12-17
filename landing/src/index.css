@@ -81,30 +81,6 @@
     transform: translate(2px, 2px);
     box-shadow: 1px 1px 0px var(--ink-border);
   }
-
-  /* Plugin cards keep the paper-card look restored from the pre-merge landing page. */
-  .plugin-paper-card {
-    border: 1.5px solid var(--ink-border);
-    background-color: var(--paper-card);
-    box-shadow: 3px 3px 0px var(--ink-border);
-  }
-
-  .plugin-paper-card:hover {
-    border-color: var(--plugin-accent, #d94322);
-    box-shadow: 4px 4px 0px var(--plugin-accent, #d94322);
-  }
-
-  .plugin-paper-card[data-usb-mounted='false'] {
-    border-style: dashed;
-    border-color: rgba(28, 27, 24, 0.45);
-    background-color: rgba(244, 238, 225, 0.9);
-    box-shadow: 2px 2px 0px rgba(28, 27, 24, 0.28);
-  }
-
-  .plugin-paper-card[data-usb-mounted='false']:hover {
-    border-color: var(--plugin-accent, #d94322);
-    box-shadow: 4px 4px 0px var(--ink-border);
-  }
 }
 
 /* Subtle drafting paper dot grid */
@@ -955,10 +931,10 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
   .animate-cartridge-seat { animation: none; }
 }
 
-/* Portrait & square staging: when viewport width <= height, isRailLayout() switches
-   data-plugin-layout to "tray" even at >= 1024px so Hub, Core, and USB tray stack
-   cleanly vertically with all plugins parked below the panel. */
-@media (min-width: 1024px) {
+/* Portrait staging: a wide-but-tall window cannot host the side rail, so the
+   whole stage ladders into a single column — hub, scaffold, then the plug tray.
+   Matches `isRailLayout()` in WorkbenchHero (width >= 1024 AND landscape). */
+@media (min-width: 1024px) and (orientation: portrait) {
   [data-landing-stage="workbench"][data-plugin-layout="tray"] {
     display: flex;
     flex-direction: column;

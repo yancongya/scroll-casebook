@@ -648,9 +648,9 @@ export function SketchCanvasStage({
         const isHorizontal =
           p.width >= 1024 && containerEl.getAttribute('data-plugin-layout') !== 'tray';
         const pluginConfigs: { id: PluginId; defaultSide: 'left' | 'right' | 'top' | 'bottom'; color: string }[] = [
-          { id: 'casebook', defaultSide: 'right', color: '#D94322' },
+          { id: 'casebook', defaultSide: 'left', color: '#D94322' },
           { id: 'video-digest', defaultSide: 'right', color: '#235789' },
-          { id: 'github-daily', defaultSide: 'right', color: '#1D6F42' },
+          { id: 'github-daily', defaultSide: 'bottom', color: '#1D6F42' },
         ];
 
         const hubTopY = hubRect.top - cRect.top;
@@ -710,7 +710,7 @@ export function SketchCanvasStage({
             endY = onBottom ? hubBottomY : hubTopY;
           } else {
             startX = onLeft ? cardRight : cardLeft;
-            startY = Math.max(cardTop + 16, Math.min(cardBottom - 16, cardTop + 36));
+            startY = Math.max(cardTop + 16, Math.min(cardBottom - 16, cardTop + 24));
             endX = onLeft ? hubLeftX : hubRightX;
             endY = Math.max(hubTopY + 34, Math.min(hubBottomY - 34, startY));
           }
@@ -972,8 +972,8 @@ export function SketchCanvasStage({
               drawMagneticSnapBay(
                 cRect.width * 0.5 + st.dragVisual.snapDockOffset.x,
                 cRect.height * 0.5 + st.dragVisual.snapDockOffset.y,
-                st.dragVisual.snapBayWidth ?? (isVert ? 86 : 188),
-                st.dragVisual.snapBayHeight ?? (isVert ? 158 : 72),
+                st.dragVisual.snapBayWidth ?? (isVert ? 64 : 142),
+                st.dragVisual.snapBayHeight ?? (isVert ? 126 : 48),
                 side
               );
             }

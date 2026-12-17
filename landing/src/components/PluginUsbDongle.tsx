@@ -12,6 +12,7 @@ import {
   Play,
   Plug,
   Subtitles,
+  Unplug,
   Volume2,
 } from 'lucide-react';
 import {
@@ -28,6 +29,7 @@ import {
   DragToken,
   getUsbCompactDimensions,
   USB_COMPACT_HEIGHT,
+  USB_PORT_ANCHOR_Y,
   USB_VERTICAL_COMPACT_HEIGHT,
 } from '../utils/dragDropHelpers';
 import {
@@ -89,6 +91,134 @@ interface PluginUsbDongleProps {
   onPreviewArtifact: (artifactId: string) => void;
 }
 
+/**
+ * Hand-drawn metallic USB-A connector tongue oriented dynamically toward the
+ * Core boundary edge (`left` -> points right, `right` -> points left, etc.).
+ */
+function UsbConnectorStub({
+  side,
+  mounted,
+  expanded,
+  landscape,
+  strainRatio,
+  accent,
+  dark = false,
+}: {
+  side: DockSide;
+  mounted: boolean;
+  expanded: boolean;
+  landscape: boolean;
+  strainRatio: number;
+  accent: string;
+  dark?: boolean;
+}) {
+  const pullTravel = mounted ? Math.round(strainRatio * 9) : 0;
+  const horizontal = side === 'left' || side === 'right';
+  const anchorY = expanded && !landscape ? `${USB_PORT_ANCHOR_Y}px` : '50%';
+
+  const basePosStyle: React.CSSProperties =
+    side === 'left'
+      ? {
+          right: mounted ? `${-10 - pullTravel}px` : '-15px',
+          top: anchorY,
+          transform: 'translateY(-50%)',
+        }
+      : side === 'right'
+        ? {
+            left: mounted ? `${-10 - pullTravel}px` : '-15px',
+            top: anchorY,
+            transform: 'translateY(-50%)',
+          }
+        : side === 'bottom'
+          ? {
+              top: mounted ? `${-10 - pullTravel}px` : '-15px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+            }
+          : {
+              bottom: mounted ? `${-10 - pullTravel}px` : '-15px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+            };
+
+  return (
+    <div
+      aria-hidden="true"
+      data-usb-connector={side}
+      style={basePosStyle}
+      className={`pointer-events-none absolute z-0 flex items-center justify-center border-[1.5px] transition-[left,right,top,bottom,transform] duration-200 ${
+        dark ? 'border-[#354249]' : 'border-[#1C1B18]'
+      } ${
+        horizontal
+          ? 'h-[22px] w-[15px] flex-col justify-evenly py-0.5'
+          : 'h-[15px] w-[24px] flex-row justify-evenly px-0.5'
+      } ${
+        side === 'left'
+          ? 'rounded-r-[4px] border-l-0 group-hover/usb:right-[-13px]'
+          : side === 'right'
+            ? 'rounded-l-[4px] border-r-0 group-hover/usb:left-[-13px]'
+            : side === 'bottom'
+              ? 'rounded-t-[4px] border-b-0 group-hover/usb:top-[-13px]'
+              : 'rounded-b-[4px] border-t-0 group-hover/usb:bottom-[-13px]'
+      } ${
+        dark
+          ? mounted
+            ? 'bg-gradient-to-b from-[#232D35] to-[#13191E]'
+            : 'bg-gradient-to-b from-[#2E3842] to-[#1B2229]'
+          : mounted
+            ? 'bg-gradient-to-b from-[#EDE8DC] to-[#D2CBB9]'
+            : 'bg-gradient-to-b from-[#F5F1E8] to-[#DED8C8]'
+      }`}
+    >
+      {/* Dual square USB-A retention holes */}
+      <span className={`block h-[4px] w-[4px] rounded-[1px] ${dark ? 'bg-[#090C0F]' : 'bg-[#1C1B18]/85'}`} />
+      <span className={`block h-[4px] w-[4px] rounded-[1px] ${dark ? 'bg-[#090C0F]' : 'bg-[#1C1B18]/85'}`} />
+      {/* Gold/accent contact trace bar along the tip */}
+      <span
+        style={{ backgroundColor: mounted ? accent : '#C77D18' }}
+        className={`absolute opacity-85 transition-opacity group-hover/usb:opacity-100 ${
+          side === 'left'
+            ? 'right-[1.5px] inset-y-1 w-[2.5px]'
+            : side === 'right'
+              ? 'left-[1.5px] inset-y-1 w-[2.5px]'
+              : side === 'bottom'
+                ? 'top-[1.5px] inset-x-1 h-[2.5px]'
+                : 'bottom-[1.5px] inset-x-1 h-[2.5px]'
+        }`}
+      />
+    </div>
+  );
+}
+
+/** Crisp mecha corner lock reticles that snap visibly into place on hover or open state. */
+function MechaCornerBrackets({ accent, alwaysVisible }: { accent: string; alwaysVisible: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-[3px] z-20 transition-opacity duration-150 ${
+        alwaysVisible ? 'opacity-65 group-hover/usb:opacity-100' : 'opacity-0 group-hover/usb:opacity-100'
+      }`}
+    >
+      <span
+        style={{ borderColor: accent }}
+        className="absolute left-0 top-0 h-2 w-2 border-l-[1.5px] border-t-[1.5px] transition-transform duration-150 group-hover/usb:translate-x-[1px] group-hover/usb:translate-y-[1px]"
+      />
+      <span
+        style={{ borderColor: accent }}
+        className="absolute right-0 top-0 h-2 w-2 border-r-[1.5px] border-t-[1.5px] transition-transform duration-150 group-hover/usb:-translate-x-[1px] group-hover/usb:translate-y-[1px]"
+      />
+      <span
+        style={{ borderColor: accent }}
+        className="absolute bottom-0 left-0 h-2 w-2 border-b-[1.5px] border-l-[1.5px] transition-transform duration-150 group-hover/usb:translate-x-[1px] group-hover/usb:-translate-y-[1px]"
+      />
+      <span
+        style={{ borderColor: accent }}
+        className="absolute bottom-0 right-0 h-2 w-2 border-b-[1.5px] border-r-[1.5px] transition-transform duration-150 group-hover/usb:-translate-x-[1px] group-hover/usb:-translate-y-[1px]"
+      />
+    </div>
+  );
+}
+
 export function PluginUsbDongle({
   id,
   lang,
@@ -126,7 +256,7 @@ export function PluginUsbDongle({
   const isVideo = id === 'video-digest';
   const isGithub = id === 'github-daily';
   const accent = isCasebook ? '#D94322' : isVideo ? '#235789' : '#1D6F42';
-  const mountLabel = mounted ? t.colPlugins.mounted : lang === 'zh' ? '插接' : 'Plug';
+  const unitCode = isCasebook ? 'UNIT-01' : isVideo ? 'UNIT-02' : 'UNIT-03';
   const shortTitle = isCasebook
     ? lang === 'zh'
       ? 'B站日报'
@@ -144,12 +274,6 @@ export function PluginUsbDongle({
       ? t.colPlugins.videoTitle
       : t.colPlugins.githubTitle;
 
-  const lcdBadgeText = isCasebook
-    ? t.periods[casebookPeriod]
-    : isVideo
-      ? t.colPlugins.videoPresets[videoPreset]
-      : t.colPlugins.githubPresets[githubFocus];
-
   const effectiveSide: DockSide = isDesktop ? dockSide : 'bottom';
   const isVerticalCompact = isDesktop && !expanded && (effectiveSide === 'top' || effectiveSide === 'bottom');
   const compactDims = getUsbCompactDimensions(effectiveSide);
@@ -159,20 +283,18 @@ export function PluginUsbDongle({
     isGenerating || (revealedArtifactCount > 0 && Boolean(artifactBatch));
 
   // Position external artifact tray strictly outside the USB body on desktop so
-  // stacked right-side dongles emit side-by-side outward trays without colliding.
+  // its appearance never shifts the USB dongle center off its Core port socket.
   const sideFlankBottom = isDesktop && effectiveSide === 'bottom';
-  const sideFlankRightCompact = isDesktop && !expanded && effectiveSide === 'right';
-  const sideFlankLeftCompact = isDesktop && !expanded && effectiveSide === 'left';
   const desktopTrayPosClass = !isDesktop
     ? 'relative mt-2 justify-center'
-    : sideFlankRightCompact
-      ? 'lg:absolute lg:left-full lg:top-1/2 lg:-translate-y-1/2 lg:ml-2.5 lg:w-[144px] xl:w-[196px] lg:justify-start'
-      : sideFlankLeftCompact
-        ? 'lg:absolute lg:right-full lg:top-1/2 lg:-translate-y-1/2 lg:mr-2.5 lg:w-[144px] xl:w-[196px] lg:justify-end'
-        : sideFlankBottom
-          ? 'lg:absolute lg:left-full lg:top-1/2 lg:-translate-y-1/2 lg:ml-3 lg:w-[216px] lg:justify-start'
-          : effectiveSide === 'top'
-            ? 'lg:absolute lg:bottom-full lg:left-1/2 lg:-translate-x-1/2 lg:mb-2.5 lg:w-[272px] lg:justify-center'
+    : sideFlankBottom
+      ? 'lg:absolute lg:left-full lg:top-1/2 lg:-translate-y-1/2 lg:ml-3 lg:w-[216px] lg:justify-start'
+      : effectiveSide === 'top'
+        ? 'lg:absolute lg:bottom-full lg:left-1/2 lg:-translate-x-1/2 lg:mb-2.5 lg:w-[272px] lg:justify-center'
+        : !expanded && effectiveSide === 'left'
+          ? 'lg:absolute lg:right-0 lg:top-full lg:mt-2.5 lg:w-[216px] lg:justify-end'
+          : !expanded && effectiveSide === 'right'
+            ? 'lg:absolute lg:left-0 lg:top-full lg:mt-2.5 lg:w-[216px] lg:justify-start'
             : 'lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:top-full lg:mt-2.5 lg:w-[280px] lg:justify-center';
 
   const artifactTrayNode = showArtifacts ? (
@@ -185,15 +307,17 @@ export function PluginUsbDongle({
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute border-dashed border-[#1D6F42]/65 ${
-          sideFlankBottom || sideFlankRightCompact
-            ? '-left-2.5 top-1/2 -translate-y-1/2 w-2.5 border-t-[1.5px]'
-            : sideFlankLeftCompact
-              ? '-right-2.5 top-1/2 -translate-y-1/2 w-2.5 border-t-[1.5px]'
-              : `border-l-[1.5px] h-2.5 ${
-                  effectiveSide === 'top'
-                    ? '-bottom-2.5 left-1/2 -translate-x-1/2'
-                    : '-top-2.5 left-1/2 -translate-x-1/2'
-                }`
+          sideFlankBottom
+            ? '-left-3 top-1/2 -translate-y-1/2 w-3 border-t-[1.5px]'
+            : `border-l-[1.5px] h-2.5 ${
+                effectiveSide === 'top'
+                  ? '-bottom-2.5 left-1/2 -translate-x-1/2'
+                  : !expanded && effectiveSide === 'left'
+                    ? '-top-2.5 right-10'
+                    : !expanded && effectiveSide === 'right'
+                      ? '-top-2.5 left-10'
+                      : '-top-2.5 left-1/2 -translate-x-1/2'
+              }`
         }`}
       />
       {isGenerating && revealedArtifactCount === 0 && (
@@ -265,7 +389,7 @@ export function PluginUsbDongle({
   return (
     <div className="relative flex flex-col items-center">
       <div
-        className={`relative ${
+        className={`group/usb usb-mecha-shell relative ${
           isDesktop && !isDragging
             ? 'transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
             : ''
@@ -274,6 +398,16 @@ export function PluginUsbDongle({
           width: isDesktop ? `${expanded ? expandedWidth : compactDims.width}px` : '100%',
         }}
       >
+        <UsbConnectorStub
+          side={effectiveSide}
+          mounted={mounted}
+          expanded={expanded}
+          landscape={landscape}
+          strainRatio={strainRatio}
+          accent={isGithub ? '#9BEBA6' : accent}
+          dark={isGithub}
+        />
+
         <article
           data-socket-plugin={id}
           data-usb-mounted={mounted ? 'true' : 'false'}
@@ -299,27 +433,58 @@ export function PluginUsbDongle({
             minHeight: expanded
               ? undefined
               : `${isVerticalCompact ? USB_VERTICAL_COMPACT_HEIGHT : USB_COMPACT_HEIGHT}px`,
-            ...({ '--plugin-accent': accent } as React.CSSProperties),
+            borderColor: isDragging && overCore ? '#D94322' : undefined,
           }}
-          className={`group plugin-skill-card plugin-paper-card relative z-10 w-full select-none cursor-pointer transition-[transform,background-color,border-color,box-shadow] duration-200 ${hoverShiftClass} ${
+          className={`group plugin-skill-card ${
+            isGithub ? '' : 'drafting-paper'
+          } relative z-10 w-full select-none cursor-pointer transition-[transform,background-color,border-color,box-shadow] duration-200 ${hoverShiftClass} ${
             expanded
-              ? `overflow-hidden rounded-xl ${landscape ? 'px-3.5 py-2.5' : 'px-4 py-3.5'}`
-              : 'overflow-hidden rounded-xl'
+              ? `animate-mecha-chassis overflow-hidden rounded-xl ${landscape ? 'px-3 py-2.5' : 'px-3.5 py-3'}`
+              : 'overflow-hidden rounded-[10px]'
           } ${
             isDragging
               ? overCore
-                ? 'cursor-grabbing ring-2 ring-[#D94322]'
-                : 'cursor-grabbing ring-2 ring-[#1C1B18]/40'
+                ? 'cursor-grabbing shadow-[5px_5px_0px_#D94322] ring-2 ring-[#D94322]'
+                : isGithub
+                  ? 'cursor-grabbing shadow-[4px_4px_0px_#050709] ring-2 ring-[#9BEBA6]/50'
+                  : 'cursor-grabbing shadow-[4px_4px_0px_#1C1B18] ring-2 ring-[#1C1B18]/40'
               : ''
+          } ${
+            isGithub
+              ? mounted
+                ? 'border-[1.5px] border-[#354249] bg-[#0B0E12] text-[#EAF0EB] shadow-[2.5px_2.5px_0px_#040608] hover:border-[#9BEBA6] hover:shadow-[4px_4px_0px_#1D6F42]'
+                : 'border-[1.5px] border-dashed border-[#4A5962] bg-[#13191E]/95 text-[#D2DCE2] shadow-[2px_2px_0px_rgba(0,0,0,0.45)] hover:border-[#9BEBA6] hover:shadow-[3px_3px_0px_#1D6F42]'
+              : mounted
+                ? `border-[1.5px] border-[#1C1B18] bg-[#FFFDF8] shadow-[2.5px_2.5px_0px_#1C1B18] ${
+                    isCasebook
+                      ? 'hover:border-[#D94322] hover:shadow-[4px_4px_0px_#D94322]'
+                      : 'hover:border-[#235789] hover:shadow-[4px_4px_0px_#235789]'
+                  }`
+                : `border-[1.5px] border-dashed border-[#1C1B18]/50 bg-[#F4EEE1]/95 shadow-[2px_2px_0px_rgba(28,27,24,0.35)] ${
+                    isCasebook
+                      ? 'hover:border-[#D94322] hover:shadow-[3px_3px_0px_#1C1B18]'
+                      : 'hover:border-[#235789] hover:shadow-[3px_3px_0px_#1C1B18]'
+                  }`
           }`}
         >
+          {/* Hover Trace Glint Sweep */}
+          <span
+            aria-hidden="true"
+            className={`usb-glint-bar pointer-events-none absolute inset-y-0 left-0 z-20 w-10 -skew-x-12 bg-gradient-to-r from-transparent ${
+              isGithub ? 'via-[#9BEBA6]/20' : 'via-[#FFFDF8]/65'
+            } to-transparent opacity-0`}
+          />
+
+          {/* Mecha Corner Targeting Brackets */}
+          <MechaCornerBrackets accent={isGithub ? '#9BEBA6' : accent} alwaysVisible={expanded} />
+
           {/* Damping Pull-Out Strain Progress Rail (Disconnect Threshold) */}
           {isDragging && strainRatio > 0.02 && (
             <div
               aria-hidden="true"
               data-usb-disconnect-rail={id}
               className={`pointer-events-none absolute inset-x-2 bottom-[2px] z-30 h-[3px] overflow-hidden rounded-full ${
-                'bg-[#1C1B18]/15'
+                isGithub ? 'bg-[#354249]' : 'bg-[#1C1B18]/15'
               }`}
             >
               <div
@@ -338,14 +503,14 @@ export function PluginUsbDongle({
               aria-hidden="true"
               data-usb-connect-rail={id}
               className={`pointer-events-none absolute inset-x-2 bottom-[2px] z-30 h-[3px] overflow-hidden rounded-full ${
-                'bg-[#1C1B18]/15'
+                isGithub ? 'bg-[#354249]' : 'bg-[#1C1B18]/15'
               }`}
             >
               <div
                 className="h-full rounded-full transition-[width] duration-75 ease-linear"
                 style={{
                   width: `${Math.round(connectRatio * 100)}%`,
-                  backgroundColor: connectRatio >= 0.96 ? '#1D6F42' : '#ABC0E9',
+                  backgroundColor: connectRatio >= 0.96 ? '#9BEBA6' : '#ABC0E9',
                 }}
               />
             </div>
@@ -353,35 +518,15 @@ export function PluginUsbDongle({
 
           {!expanded ? (
             isVerticalCompact ? (
-              /* COMPACT PAPER CARD (vertical dock) */
+              /* VERTICAL 90°-ROTATED MINI USB STICK (top / bottom Core docks) */
               <div
-                className={`relative flex h-[155px] items-stretch gap-1.5 p-2 ${
-                  outerSpineOnBottom ? 'flex-col-reverse' : 'flex-col'
+                className={`relative flex h-[123px] items-stretch ${
+                  outerSpineOnBottom ? 'flex-col' : 'flex-col-reverse'
                 }`}
               >
                 {isVideo && <StudyCardScanOverlay compact />}
                 {isGithub && <GithubCardScanOverlay compact />}
-
-                <div className="relative z-10 flex items-center justify-center">
-                  <button
-                    type="button"
-                    data-usb-toggle={id}
-                    aria-pressed={mounted}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleMount();
-                    }}
-                    style={mounted ? { backgroundColor: accent } : undefined}
-                    className={`inline-flex w-full items-center justify-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-1.5 py-0.5 text-[9.5px] font-bold cursor-pointer transition-colors ${
-                      mounted ? 'text-[#FFFDF8]' : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
-                    }`}
-                  >
-                    <Plug className="h-2.5 w-2.5 shrink-0" />
-                    <span>{mounted ? (lang === 'zh' ? '已插接' : 'Plugged') : lang === 'zh' ? '插接' : 'Plug'}</span>
-                  </button>
-                </div>
-
-                <div className="relative flex flex-1 flex-col items-center justify-center text-center">
+                <div className="relative flex min-h-0 flex-1 flex-col justify-between px-1.5 py-1.5">
                   {isCasebook ? (
                     <MiniCasebookScout orientation="vertical" />
                   ) : isVideo ? (
@@ -389,73 +534,224 @@ export function PluginUsbDongle({
                   ) : (
                     <MiniGithubScout orientation="vertical" />
                   )}
-                  <span className="relative z-10 text-[12px] font-extrabold text-[#1C1B18]">
+
+                  {/* Inner corner: LED + quick plug/unplug toggle */}
+                  <div className="relative z-10 flex items-center justify-between gap-1">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full border ${
+                        isGithub ? 'border-[#0B0E12]' : 'border-[#1C1B18]'
+                      } ${
+                        isGenerating
+                          ? 'animate-ping bg-[#9BEBA6]'
+                          : mounted
+                            ? isGithub
+                              ? 'bg-[#9BEBA6]'
+                              : 'bg-[#1D6F42]'
+                            : 'bg-transparent'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      data-usb-toggle={id}
+                      aria-pressed={mounted}
+                      aria-label={
+                        mounted
+                          ? lang === 'zh'
+                            ? `拔出${shortTitle} U盘`
+                            : `Unplug ${shortTitle} USB`
+                          : lang === 'zh'
+                            ? `插回${shortTitle} U盘`
+                            : `Plug in ${shortTitle} USB`
+                      }
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleMount();
+                      }}
+                      className={`inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-[1.5px] transition-colors cursor-pointer ${
+                        isGithub
+                          ? mounted
+                            ? 'border-[#354249] bg-[#161D24] text-[#EAF0EB] hover:border-[#D94322] hover:bg-[#D94322] hover:text-[#FFFDF8]'
+                            : 'border-[#354249] bg-[#161D24] text-[#9BEBA6] hover:bg-[#1D6F42] hover:text-[#FFFDF8]'
+                          : mounted
+                            ? 'border-[#1C1B18] bg-[#FAF6EE] text-[#1C1B18] hover:bg-[#D94322] hover:text-[#FFFDF8]'
+                            : 'border-[#1C1B18] bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#1D6F42] hover:text-[#FFFDF8]'
+                      }`}
+                    >
+                      {mounted ? <Unplug className="h-2.5 w-2.5" /> : <Plug className="h-2.5 w-2.5" />}
+                    </button>
+                  </div>
+
+                  {/* Clean short title anchored above the mini hover stage */}
+                  <span
+                    className={`relative z-10 mt-1 text-center text-[11px] font-extrabold leading-tight tracking-tight ${
+                      isGithub ? 'text-[#EAF0EB] font-mono' : 'text-[#1C1B18]'
+                    }`}
+                  >
                     {shortTitle}
                   </span>
-                  <span className="relative z-10 mt-0.5 font-mono text-[9px] font-bold text-[#5A554C]">
-                    {isGenerating ? (lang === 'zh' ? '执行中…' : 'RUNNING…') : lcdBadgeText}
-                  </span>
+
+                  <span aria-hidden="true" className="h-[48px] shrink-0" />
                 </div>
 
-                <div className="relative z-10 text-center text-[8.5px] font-semibold text-[#8C8578]">
-                  <span>{lang === 'zh' ? '点击展开' : 'Tap to open'}</span>
+                {/* Slim Horizontal Outer USB Cap */}
+                <div
+                  style={{
+                    backgroundColor: mounted
+                      ? isGithub
+                        ? '#144D2E'
+                        : accent
+                      : isGithub
+                        ? '#2B363F'
+                        : '#8C8578',
+                  }}
+                  className={`flex h-[10px] w-full shrink-0 items-center justify-between px-2 ${
+                    outerSpineOnBottom
+                      ? `border-t-[1.5px] ${isGithub ? 'border-[#354249]' : 'border-[#1C1B18]'}`
+                      : `border-b-[1.5px] ${isGithub ? 'border-[#354249]' : 'border-[#1C1B18]'}`
+                  }`}
+                >
+                  <span
+                    className={`h-[4px] w-[4px] rounded-full border ${
+                      isGithub
+                        ? 'border-[#0B0E12] bg-[#9BEBA6]'
+                        : 'border-[#1C1B18] bg-[#FAF6EE]'
+                    }`}
+                  />
+                  <div className="flex items-center gap-[2px]">
+                    <span className="block h-[5px] w-[1.5px] rounded-full bg-[#FFFDF8]/80" />
+                    <span className="block h-[5px] w-[1.5px] rounded-full bg-[#FFFDF8]/80" />
+                  </div>
                 </div>
               </div>
             ) : (
-              /* COMPACT PAPER CARD (horizontal row) */
+              /* HORIZONTAL MINI USB DONGLE SHELL (left / right Core docks & mobile tray) */
               <div
-                className={`relative flex h-[68px] items-center justify-between gap-2 px-3.5 py-2 ${
+                className={`relative flex h-[45px] items-stretch ${
                   outerSpineOnRight ? 'flex-row-reverse' : 'flex-row'
                 }`}
               >
                 {isVideo && <StudyCardScanOverlay compact />}
                 {isGithub && <GithubCardScanOverlay compact />}
 
-                <div className="relative z-10 flex items-center gap-2 min-w-0">
+                {/* Slim Colored USB Cap Spine */}
+                <div
+                  style={{
+                    backgroundColor: mounted
+                      ? isGithub
+                        ? '#144D2E'
+                        : accent
+                      : isGithub
+                        ? '#2B363F'
+                        : '#8C8578',
+                  }}
+                  className={`flex w-[10px] shrink-0 flex-col items-center justify-between py-1.5 ${
+                    outerSpineOnRight
+                      ? `border-l-[1.5px] ${isGithub ? 'border-[#354249]' : 'border-[#1C1B18]'}`
+                      : `border-r-[1.5px] ${isGithub ? 'border-[#354249]' : 'border-[#1C1B18]'}`
+                  }`}
+                >
                   <span
-                    aria-hidden="true"
-                    className="block h-8 w-1 shrink-0 rounded-full"
-                    style={{ backgroundColor: accent }}
+                    className={`h-[4px] w-[4px] rounded-full border ${
+                      isGithub
+                        ? 'border-[#0B0E12] bg-[#9BEBA6]'
+                        : 'border-[#1C1B18] bg-[#FAF6EE]'
+                    }`}
                   />
-                  <div className="min-w-0">
-                    <div
-                      className={`truncate font-extrabold leading-tight text-[#1C1B18] ${
-                        isDesktop ? 'text-[12px]' : 'text-[13px]'
-                      }`}
-                    >
-                      {isDesktop ? shortTitle : fullTitle}
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold text-[#5A554C]">
-                      <span
-                        className="inline-block h-1.5 w-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: mounted ? '#1D6F42' : '#B45309' }}
-                      />
-                      <span className="truncate">
-                        {isGenerating ? (lang === 'zh' ? '执行中…' : 'Running…') : lcdBadgeText}
-                      </span>
-                    </div>
+                  <div className="flex flex-col gap-[2px]">
+                    <span className="block h-[1.5px] w-[5px] rounded-full bg-[#FFFDF8]/80" />
+                    <span className="block h-[1.5px] w-[5px] rounded-full bg-[#FFFDF8]/80" />
                   </div>
                 </div>
 
-                <div className="relative z-10 flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    data-usb-toggle={id}
-                    aria-pressed={mounted}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleMount();
-                    }}
-                    style={mounted ? { backgroundColor: accent } : undefined}
-                    className={`inline-flex min-h-[26px] items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-1.5 py-1 text-[10px] font-bold cursor-pointer transition-colors ${
-                      mounted ? 'text-[#FFFDF8]' : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
-                    }`}
-                  >
-                    <Plug className="h-3 w-3 shrink-0" />
-                    <span className="whitespace-nowrap">
-                      {mounted ? (lang === 'zh' ? '已插接' : 'Plugged') : lang === 'zh' ? '插接' : 'Plug'}
-                    </span>
-                  </button>
+                {/* Simplified Compact USB Faceplate + Hover Character/Scan Layer */}
+                <div className="relative flex min-w-0 flex-1 flex-col justify-between px-2 py-1.5">
+                  {isCasebook ? (
+                    <MiniCasebookScout orientation="horizontal" />
+                  ) : isVideo ? (
+                    <MiniStudyScanner orientation="horizontal" />
+                  ) : (
+                    <MiniGithubScout orientation="horizontal" />
+                  )}
+
+                  <div className="relative z-10 flex items-center justify-between gap-1">
+                    <div className="flex min-w-0 items-center gap-1">
+                      <span
+                        title={
+                          isGenerating
+                            ? lang === 'zh'
+                              ? '运行出件中'
+                              : 'Running'
+                            : mounted
+                              ? lang === 'zh'
+                                ? '已通电插入'
+                                : 'Plugged & Online'
+                              : lang === 'zh'
+                                ? '未插入'
+                                : 'Unplugged'
+                        }
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full border ${
+                          isGithub ? 'border-[#0B0E12]' : 'border-[#1C1B18]'
+                        } ${
+                          isGenerating
+                            ? 'animate-ping bg-[#9BEBA6]'
+                            : mounted
+                              ? isGithub
+                                ? 'bg-[#9BEBA6]'
+                                : 'bg-[#1D6F42]'
+                              : 'bg-transparent'
+                        }`}
+                      />
+                      <span
+                        className={`truncate text-[11.5px] font-extrabold leading-none tracking-tight ${
+                          isGithub ? 'text-[#EAF0EB] font-mono' : 'text-[#1C1B18]'
+                        }`}
+                      >
+                        {shortTitle}
+                      </span>
+                    </div>
+
+                    {/* Corner Mini Plug/Unplug Toggle Button (Channel 2) */}
+                    <button
+                      type="button"
+                      data-usb-toggle={id}
+                      aria-pressed={mounted}
+                      aria-label={
+                        mounted
+                          ? lang === 'zh'
+                            ? `拔出${shortTitle} U盘`
+                            : `Unplug ${shortTitle} USB`
+                          : lang === 'zh'
+                            ? `插回${shortTitle} U盘`
+                            : `Plug in ${shortTitle} USB`
+                      }
+                      title={
+                        mounted
+                          ? lang === 'zh'
+                            ? '拔出 U 盘（也可拖拽往外拉拔出）'
+                            : 'Unplug USB (or pull outward)'
+                          : lang === 'zh'
+                            ? '快速插回核心'
+                            : 'Quick plug into Core'
+                      }
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleMount();
+                      }}
+                      className={`inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border-[1.5px] transition-colors cursor-pointer ${
+                        isGithub
+                          ? mounted
+                            ? 'border-[#354249] bg-[#161D24] text-[#EAF0EB] hover:border-[#D94322] hover:bg-[#D94322] hover:text-[#FFFDF8]'
+                            : 'border-[#354249] bg-[#161D24] text-[#9BEBA6] hover:bg-[#1D6F42] hover:text-[#FFFDF8]'
+                          : mounted
+                            ? 'border-[#1C1B18] bg-[#FAF6EE] text-[#1C1B18] hover:bg-[#D94322] hover:text-[#FFFDF8]'
+                            : 'border-[#1C1B18] bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#1D6F42] hover:text-[#FFFDF8]'
+                      }`}
+                    >
+                      {mounted ? <Unplug className="h-2.5 w-2.5" /> : <Plug className="h-2.5 w-2.5" />}
+                    </button>
+                  </div>
                 </div>
               </div>
             )
@@ -465,12 +761,14 @@ export function PluginUsbDongle({
               {isVideo && <StudyCardScanOverlay />}
               {isGithub && <GithubCardScanOverlay />}
 
-              {/* Layer 1: Card Header */}
+              {/* Layer 1: Bulkhead Armor Header Bar */}
               <div
                 data-mecha-layer="chassis"
-                className="animate-mecha-header relative z-10 flex items-center justify-between gap-1.5 border-b border-dashed border-[#1C1B18]/18 pb-2"
+                className={`animate-mecha-header relative z-10 flex items-center justify-between gap-1.5 border-b pb-1.5 ${
+                  isGithub ? 'border-[#2D3B43]' : 'border-dashed border-[#1C1B18]/18'
+                }`}
               >
-                <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center gap-1 min-w-0">
                   <button
                     type="button"
                     aria-label={
@@ -480,31 +778,59 @@ export function PluginUsbDongle({
                       e.stopPropagation();
                       onStartDrag(e);
                     }}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded text-[#8C8578] hover:text-[#1C1B18] cursor-grab active:cursor-grabbing shrink-0"
+                    className={`inline-flex h-6 w-6 items-center justify-center rounded cursor-grab active:cursor-grabbing shrink-0 ${
+                      isGithub ? 'text-[#8B9BA5] hover:text-[#EAF0EB]' : 'text-[#8C8578] hover:text-[#1C1B18]'
+                    }`}
                   >
                     <GripHorizontal className="h-3.5 w-3.5" />
                   </button>
-                  <h2 className="text-[15px] font-extrabold leading-tight tracking-tight truncate text-[#1C1B18]">
-                    <button
-                      type="button"
-                      data-usb-title-toggle={id}
-                      title={
-                        lang === 'zh'
-                          ? '点击标题打开详情与 CLI 参数'
-                          : 'Click title to open details & CLI'
-                      }
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenModal();
-                      }}
-                      className="inline-flex max-w-full items-center gap-1 text-left hover:underline underline-offset-2 cursor-pointer transition-colors"
-                      style={{ textDecorationColor: accent }}
+                  <div className="min-w-0">
+                    <div
+                      className={`flex items-center gap-1.5 font-mono text-[8.5px] font-bold tracking-wider ${
+                        isGithub ? 'text-[#8B9BA5]' : 'text-[#8C8578]'
+                      }`}
                     >
-                      <span className="truncate">{fullTitle}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                    </button>
-                  </h2>
+                      <span>{unitCode}</span>
+                      <span
+                        className="inline-block h-1.5 w-1.5 rounded-full"
+                        style={{
+                          backgroundColor: mounted
+                            ? isGithub
+                              ? '#9BEBA6'
+                              : '#1D6F42'
+                            : '#F6CD91',
+                        }}
+                      />
+                      <span className={isGithub && mounted ? 'text-[#9BEBA6]' : undefined}>
+                        {mounted ? (isGithub ? 'TERM:LIVE' : 'BUS:LOCK') : 'IDLE'}
+                      </span>
+                    </div>
+                    <h2
+                      className={`text-[14px] font-extrabold leading-tight tracking-tight truncate ${
+                        isGithub ? 'text-[#EAF0EB]' : 'text-[#1C1B18]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        data-usb-title-toggle={id}
+                        title={
+                          lang === 'zh'
+                            ? '点击标题打开详情与 CLI 参数'
+                            : 'Click title to open details & CLI'
+                        }
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenModal();
+                        }}
+                        className="inline-flex max-w-full items-center gap-1 text-left hover:underline underline-offset-2 cursor-pointer transition-colors"
+                        style={{ textDecorationColor: isGithub ? '#9BEBA6' : accent }}
+                      >
+                        <span className="truncate">{fullTitle}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                      </button>
+                    </h2>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
@@ -517,13 +843,21 @@ export function PluginUsbDongle({
                       e.stopPropagation();
                       onToggleMount();
                     }}
-                    style={mounted ? { backgroundColor: accent } : undefined}
-                    className={`inline-flex min-h-[26px] items-center gap-1 rounded border-[1.5px] border-[#1C1B18] px-2 py-0.5 text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                      mounted ? 'text-[#FFFDF8]' : 'bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
+                    style={mounted && !isGithub ? { backgroundColor: accent } : undefined}
+                    className={`inline-flex min-h-[24px] items-center gap-1 rounded border-[1.5px] px-1.5 py-0.5 text-[10.5px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                      isGithub
+                        ? mounted
+                          ? 'border-[#2D7A4D] bg-[#143021] text-[#9BEBA6] hover:bg-[#19402B]'
+                          : 'border-[#354249] bg-[#161D24] text-[#EAF0EB] hover:border-[#9BEBA6]'
+                        : mounted
+                          ? 'border-[#1C1B18] text-[#FFFDF8]'
+                          : 'border-[#1C1B18] bg-[#FFFDF8] text-[#1C1B18] hover:bg-[#F4EEE1]'
                     }`}
                   >
-                    <Plug className="h-3 w-3 shrink-0" />
-                    <span>{mountLabel}</span>
+                    {mounted ? <Unplug className="h-3 w-3" /> : <Plug className="h-3 w-3" />}
+                    <span>
+                      {mounted ? (lang === 'zh' ? '拔出' : 'Eject') : lang === 'zh' ? '插接' : 'Plug'}
+                    </span>
                   </button>
 
                   <button
@@ -531,15 +865,19 @@ export function PluginUsbDongle({
                     data-usb-collapse={id}
                     aria-expanded={true}
                     aria-label={
-                      lang === 'zh' ? `收起${shortTitle}卡片` : `Collapse ${shortTitle} card`
+                      lang === 'zh' ? `收起为${shortTitle} U盘` : `Collapse ${shortTitle} to USB`
                     }
-                    title={lang === 'zh' ? '收起卡片' : 'Collapse card'}
+                    title={lang === 'zh' ? '收起为 U 盘' : 'Collapse to USB'}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
                       onToggleExpand();
                     }}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded border-[1.5px] border-[#1C1B18]/45 bg-[#FAF6EE] text-[#1C1B18] hover:border-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF6EE] cursor-pointer transition-colors"
+                    className={`inline-flex h-6 w-6 items-center justify-center rounded border-[1.5px] cursor-pointer transition-colors ${
+                      isGithub
+                        ? 'border-[#354249] bg-[#161D24] text-[#EAF0EB] hover:border-[#9BEBA6] hover:text-[#9BEBA6]'
+                        : 'border-[#1C1B18]/45 bg-[#FAF6EE] text-[#1C1B18] hover:border-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF6EE]'
+                    }`}
                   >
                     <Minimize2 className="h-3 w-3" />
                   </button>
@@ -553,14 +891,14 @@ export function PluginUsbDongle({
                     <div className="min-w-0 flex flex-col justify-between space-y-1.5">
                       <div data-mecha-layer="armor-wings" className="animate-mecha-header space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-[12px] font-bold leading-snug text-[#1C1B18] truncate">
+                          <p className="text-[12px] font-bold leading-snug text-[#EAF0EB] truncate">
                             {t.colPlugins.githubHook}
                           </p>
-                          <span className="shrink-0 font-mono text-[10px] font-bold text-[#B45309] tabular-nums">
+                          <span className="shrink-0 font-mono text-[10px] font-bold text-[#F6CD91] tabular-nums">
                             PR #48
                           </span>
                         </div>
-                        <p className="font-mono text-[10.5px] leading-snug text-[#5A554C] tabular-nums truncate">
+                        <p className="font-mono text-[10.5px] leading-snug text-[#9BAAB2] tabular-nums truncate">
                           {lang === 'zh'
                             ? '@yancongya · 42 仓库 · 318 星标 · 14 事件'
                             : '@yancongya · 42 repos · 318 ★ · 14 events'}
@@ -569,7 +907,7 @@ export function PluginUsbDongle({
 
                       <div
                         data-mecha-layer="deck"
-                        className="animate-mecha-deck flex flex-wrap items-center gap-0.5 rounded-md border border-[#1C1B18]/18 bg-[#FAF6EE] p-0.5"
+                        className="animate-mecha-deck flex flex-wrap items-center gap-0.5 rounded-md border border-[#2D3B43] bg-[#10151A] p-0.5"
                       >
                         {GITHUB_PRESETS.map((gf) => {
                           const active = githubFocus === gf;
@@ -591,9 +929,9 @@ export function PluginUsbDongle({
                               className={`inline-flex min-h-[22px] items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
                                 active
                                   ? isAuto
-                                    ? 'border border-[#B45309]/70 bg-[#FFFDF8] text-[#B45309]'
-                                    : 'border border-[#1D6F42]/70 bg-[#FFFDF8] text-[#1D6F42]'
-                                  : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
+                                    ? 'border border-[#F6CD91]/70 bg-[#261F13] text-[#F6CD91]'
+                                    : 'border border-[#9BEBA6]/70 bg-[#16241C] text-[#9BEBA6]'
+                                  : 'border border-transparent text-[#9BAAB2] hover:text-[#EAF0EB]'
                               }`}
                             >
                               {t.colPlugins.githubPresets[gf]}
@@ -603,8 +941,8 @@ export function PluginUsbDongle({
                       </div>
 
                       <div className="flex items-center justify-between pt-0.5">
-                        <span className="font-mono text-[9.5px] text-[#7B7468]">
-                          {lang === 'zh' ? 'GitHub 晨读日报' : 'GitHub daily brief'}
+                        <span className="font-mono text-[9.5px] text-[#8B9BA5]">
+                          {lang === 'zh' ? '暗色终端晨读日报' : 'Dark terminal daily brief'}
                         </span>
                         <button
                           type="button"
@@ -614,7 +952,7 @@ export function PluginUsbDongle({
                             e.stopPropagation();
                             onRunPluginTask();
                           }}
-                          className="inline-flex min-h-[24px] items-center gap-1 rounded border border-[#1C1B18] bg-[#1D6F42] px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0_#1C1B18] hover:bg-[#238650] cursor-pointer transition-colors"
+                          className="inline-flex min-h-[24px] items-center gap-1 rounded border border-[#9BEBA6]/80 bg-[#1D6F42] px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0_#040608] hover:bg-[#238650] cursor-pointer transition-colors"
                         >
                           {isGenerating ? (
                             <Loader2 className="h-3 w-3 animate-spin shrink-0" />
@@ -628,7 +966,7 @@ export function PluginUsbDongle({
 
                     <div
                       data-mecha-layer="bay"
-                      className="animate-mecha-bay rounded-md border border-[#1C1B18]/18 bg-[#FAF6EE] px-2 py-1.5 [&_.plugin-card-preview]:mt-0 [&_.plugin-card-preview]:h-[84px] [&_.plugin-card-stage]:h-[64px]"
+                      className="animate-mecha-bay rounded-md border border-[#2D3B43] bg-[#10151A] px-2 py-1.5 [&_.plugin-card-preview]:mt-0 [&_.plugin-card-preview]:h-[84px] [&_.plugin-card-stage]:h-[64px]"
                     >
                       <PluginCardPreview id={id} lang={lang} />
                     </div>
@@ -638,14 +976,14 @@ export function PluginUsbDongle({
                   <>
                     <div data-mecha-layer="armor-wings" className="animate-mecha-header relative z-10 mt-2 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[12.5px] font-bold leading-snug text-[#1C1B18]">
+                        <p className="text-[12.5px] font-bold leading-snug text-[#EAF0EB]">
                           {t.colPlugins.githubHook}
                         </p>
-                        <span className="shrink-0 font-mono text-[10px] font-bold text-[#B45309] tabular-nums">
+                        <span className="shrink-0 font-mono text-[10px] font-bold text-[#F6CD91] tabular-nums">
                           PR #48
                         </span>
                       </div>
-                      <p className="font-mono text-[11px] leading-[1.45] text-[#5A554C] tabular-nums">
+                      <p className="font-mono text-[11px] leading-[1.45] text-[#9BAAB2] tabular-nums">
                         {lang === 'zh'
                           ? '@yancongya · 42 仓库 · 318 ★ · 昨日 14 事件 · 待改 #48'
                           : '@yancongya · 42 repos · 318 ★ · 14 events · Action #48'}
@@ -654,13 +992,13 @@ export function PluginUsbDongle({
 
                     <div
                       data-mecha-layer="bay"
-                      className="animate-mecha-bay relative z-10 mt-2 rounded-lg border border-[#1C1B18]/18 bg-[#FAF6EE] px-2.5 py-1.5"
+                      className="animate-mecha-bay relative z-10 mt-2 rounded-lg border border-[#2D3B43] bg-[#10151A] px-2.5 py-1.5"
                     >
                       <PluginCardPreview id={id} lang={lang} />
                     </div>
 
                     <div data-mecha-layer="deck" className="animate-mecha-deck relative z-10">
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-0.5 rounded-md border border-[#1C1B18]/18 bg-[#FAF6EE] p-1">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-0.5 rounded-md border border-[#2D3B43] bg-[#10151A] p-1">
                         {GITHUB_PRESETS.map((gf) => {
                           const active = githubFocus === gf;
                           const isAuto = gf === 'auto';
@@ -681,9 +1019,9 @@ export function PluginUsbDongle({
                               className={`inline-flex min-h-[24px] items-center rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold transition-colors cursor-grab active:cursor-grabbing whitespace-nowrap ${
                                 active
                                   ? isAuto
-                                    ? 'border border-[#B45309]/70 bg-[#FFFDF8] text-[#B45309]'
-                                    : 'border border-[#1D6F42]/70 bg-[#FFFDF8] text-[#1D6F42]'
-                                  : 'border border-transparent text-[#5A554C] hover:text-[#1C1B18]'
+                                    ? 'border border-[#F6CD91]/70 bg-[#261F13] text-[#F6CD91]'
+                                    : 'border border-[#9BEBA6]/70 bg-[#16241C] text-[#9BEBA6]'
+                                  : 'border border-transparent text-[#9BAAB2] hover:text-[#EAF0EB]'
                               }`}
                             >
                               {t.colPlugins.githubPresets[gf]}
@@ -692,7 +1030,7 @@ export function PluginUsbDongle({
                         })}
                       </div>
 
-                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#1C1B18]/18 pt-2 font-mono text-[10px] text-[#7B7468]">
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#2D3B43] pt-2 font-mono text-[10px] text-[#8B9BA5]">
                         <span>{lang === 'zh' ? '点击标题看详情与 CLI' : 'Click title for CLI'}</span>
                         <button
                           type="button"
@@ -702,7 +1040,7 @@ export function PluginUsbDongle({
                             e.stopPropagation();
                             onRunPluginTask();
                           }}
-                          className="inline-flex min-h-[26px] items-center gap-1 rounded border border-[#1C1B18] bg-[#1D6F42] px-2.5 py-1 font-mono text-[11px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0_#1C1B18] hover:bg-[#238650] cursor-pointer transition-colors"
+                          className="inline-flex min-h-[26px] items-center gap-1 rounded border border-[#9BEBA6]/85 bg-[#1D6F42] px-2.5 py-1 font-mono text-[11px] font-bold text-[#FFFDF8] shadow-[1.5px_1.5px_0_#040608] hover:bg-[#238650] cursor-pointer transition-colors"
                         >
                           {isGenerating ? (
                             <Loader2 className="h-3 w-3 animate-spin shrink-0" />

@@ -486,13 +486,16 @@ export function WorkbenchHero({
         : activeAdapter.labelEn;
 
   const spawnPluginWithPop = (id: PluginId, targetList: PluginId[]) => {
-    const side: DockSide = 'right';
+    const side: DockSide =
+      id === 'casebook' ? 'left' : id === 'video-digest' ? 'right' : 'bottom';
     const coreHalfW = getCoreHalfWidth();
     const coreHalfH = getCoreHalfHeight();
     const coreOffY = getCoreCenterOffsetY();
     const dims = getUsbCompactDimensions(side);
-    const laneOffsetY = id === 'casebook' ? -114 : id === 'video-digest' ? 0 : 114;
-    const seedOffset = { x: coreHalfW + 100, y: coreOffY + laneOffsetY };
+    const seedOffset =
+      side === 'bottom'
+        ? { x: 0, y: coreOffY + coreHalfH + 100 }
+        : { x: side === 'left' ? -(coreHalfW + 100) : coreHalfW + 100, y: coreOffY };
     const flush = clampOffset2D(
       getUsbFlushDockOffset(
         seedOffset,
@@ -2575,7 +2578,7 @@ export function WorkbenchHero({
 
       {/* USB Plugin tray: under the scaffold on mobile/portrait; on lg it collapses to
           `contents` so all 3 USB dongles dock flush around the Core. */}
-      <div data-plugin-tray className="grid grid-cols-1 items-start gap-y-5 gap-x-3 pt-2 sm:grid-cols-3 lg:contents">
+      <div data-plugin-tray className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3 lg:contents">
 
       {/* USB PLUGIN DONGLE 1: Casebook (Hidden until Downloaded/Installed!) */}
       {installedPlugins.includes('casebook') && (

@@ -44,15 +44,15 @@ export interface DropRect {
   bottom: number;
 }
 
-export const USB_COMPACT_WIDTH = 188;
-export const USB_COMPACT_HEIGHT = 72;
-export const USB_VERTICAL_COMPACT_WIDTH = 86;
-export const USB_VERTICAL_COMPACT_HEIGHT = 158;
+export const USB_COMPACT_WIDTH = 142;
+export const USB_COMPACT_HEIGHT = 48;
+export const USB_VERTICAL_COMPACT_WIDTH = 64;
+export const USB_VERTICAL_COMPACT_HEIGHT = 126;
 export const USB_PORT_ANCHOR_Y = Math.round(USB_COMPACT_HEIGHT / 2);
 export const USB_EXPANDED_WIDTH = 288;
-export const USB_EXPANDED_ESTIMATED_HEIGHT = 342;
-export const USB_LANDSCAPE_EXPANDED_WIDTH = 396;
-export const USB_LANDSCAPE_EXPANDED_HEIGHT = 204;
+export const USB_EXPANDED_ESTIMATED_HEIGHT = 312;
+export const USB_LANDSCAPE_EXPANDED_WIDTH = 388;
+export const USB_LANDSCAPE_EXPANDED_HEIGHT = 190;
 export const USB_FLUSH_GAP = 10;
 export const USB_UNPLUG_EJECT_DIST = 58;
 
@@ -70,15 +70,15 @@ export function getUsbCompactDimensions(side: DockSide): { width: number; height
 }
 
 export const DEFAULT_PLUGIN_OFFSETS: Record<PluginId, Offset2D> = {
-  casebook: { x: 404, y: -114 },
-  'video-digest': { x: 404, y: 0 },
-  'github-daily': { x: 404, y: 114 },
+  casebook: { x: -381, y: 12 },
+  'video-digest': { x: 381, y: 12 },
+  'github-daily': { x: 0, y: 266 },
 };
 
 export const DEFAULT_PLUGIN_DOCK_SIDES: Record<PluginId, DockSide> = {
-  casebook: 'right',
+  casebook: 'left',
   'video-digest': 'right',
-  'github-daily': 'right',
+  'github-daily': 'bottom',
 };
 
 /**
