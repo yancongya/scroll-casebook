@@ -1,3 +1,4 @@
+import { DEFAULT_WECHAT_OPTIONS, type WechatOptions, type WechatRunState } from '../data/wechatUi';
 import { useState } from 'react';
 import { ArrowDown, ArrowRight, Check, CloudOff, Github, Laptop, LockKeyhole, Play, Radio, RotateCcw } from 'lucide-react';
 import type { Lang } from '../data/casebookData';
@@ -27,20 +28,26 @@ const stages = [
   ['回执验收', 'Verify receipt', '仅交付获准的成品。', 'Deliver only the approved artifact.'],
 ] as const;
 
-export function WechatPluginShowcase({ lang }: { lang: Lang }) {
+export function WechatPluginShowcase({ lang, options, status: result, onOptionsChange, onRun }: {
+  lang: Lang;
+  options: WechatOptions;
+  status: WechatRunState;
+  onOptionsChange: (options: WechatOptions) => void;
+  onRun: () => void;
+}) {
   const zh = lang === 'zh';
-  const [periodIndex, setPeriod] = useState(1);
-  const [modeIndex, setMode] = useState(0);
-  const [online, setOnline] = useState(true);
+  const periodIndex = periods.findIndex((p) => p.id === options.period);
+  const modeIndex = modes.findIndex((p) => p.id === options.mode);
+  const online = options.online;
+  const busy = result === 'running';
   const [inspectDay, setInspectDay] = useState(0);
-  const [result, setResult] = useState<'idle' | 'ready' | 'blocked'>('idle');
   const rows = matrix.slice(0, periods[periodIndex].dates);
   const totals = rows.map(row => row.reduce((a, b) => a + b, 0));
   const max = Math.max(...totals);
   const count = totals.reduce((a, b) => a + b, 0);
   const trend = totals.map((n, i) => `${(4 + i * 232 / Math.max(1, totals.length - 1)).toFixed(2)},${(32 - n * 26 / max).toFixed(2)}`).join(' ');
-  const pickPeriod = (i: number) => { setPeriod(i); setInspectDay(0); setResult('idle'); };
-  const pickMode = (i: number) => { setMode(i); setResult('idle'); };
+  const pickPeriod = (i: number) => { onOptionsChange({ ...options, period: periods[i].id }); setInspectDay(0); };
+  const pickMode = (i: number) => onOptionsChange({ ...options, mode: modes[i].id });
   const previewLabel = zh ? '合成演示 · 非真实聊天' : 'SYNTHETIC DEMO · NO REAL CHATS';
 
   return (
@@ -77,26 +84,27 @@ export function WechatPluginShowcase({ lang }: { lang: Lang }) {
           <h3>{zh ? '模拟派发一份群报' : 'Dispatch a sample recap'}</h3>
           <div className="wechat-control-group" role="group" aria-label={zh ? '报告周期' : 'Report period'}>
             <span>{zh ? '周期' : 'Period'}</span>
-            <div>{periods.map((p, i) => <button key={p.id} type="button" aria-pressed={i === periodIndex} onClick={() => pickPeriod(i)}>{zh ? p.zh : p.en}</button>)}</div>
+            <div>{periods.map((p, i) => <button key={p.id} type="button" disabled={busy} aria-pressed={i === periodIndex} onClick={() => pickPeriod(i)}>{zh ? p.zh : p.en}</button>)}</div>
           </div>
           <div className="wechat-control-group" role="group" aria-label={zh ? '分析深度' : 'Analysis depth'}>
             <span>{zh ? '分析' : 'Analysis'}</span>
-            <div>{modes.map((m, i) => <button key={m.id} type="button" aria-pressed={i === modeIndex} onClick={() => pickMode(i)}>{zh ? m.zh : m.en}</button>)}</div>
+            <div>{modes.map((m, i) => <button key={m.id} type="button" disabled={busy} aria-pressed={i === modeIndex} onClick={() => pickMode(i)}>{zh ? m.zh : m.en}</button>)}</div>
           </div>
           <p className="wechat-mode-note">{modeIndex === 2
             ? zh ? '阈值 0 · 按时间逐条看可读文本，不把媒体占位当原件。' : 'Threshold 0 · read text in order; media placeholders are not originals.'
             : (zh ? '默认降噪阈值 ' : 'Default noise threshold: ') + modes[modeIndex].threshold}</p>
-          <button className="wechat-device" type="button" aria-pressed={online} onClick={() => { setOnline(!online); setResult('idle'); }}>
+          <button className="wechat-device" type="button" aria-pressed={online} disabled={busy} onClick={() => onOptionsChange({ ...options, online: !online })}>
             {online ? <Radio size={17} /> : <CloudOff size={17} />} {online ? (zh ? 'Mac 在线' : 'Mac online') : (zh ? 'Mac 离线' : 'Mac offline')}
             <span>{zh ? '点击切换' : 'Toggle'}</span>
           </button>
           <div className="wechat-actions">
-            <button className="wechat-run" type="button" onClick={() => setResult(online ? 'ready' : 'blocked')}><Play size={17} />{zh ? '运行合成演示' : 'Run synthetic demo'}</button>
-            <button className="wechat-reset" type="button" aria-label={zh ? '重置演示' : 'Reset demo'} onClick={() => { setPeriod(1); setMode(0); setOnline(true); setInspectDay(0); setResult('idle'); }}><RotateCcw size={17} /></button>
+            <button className="wechat-run" type="button" disabled={busy} onClick={onRun}><Play size={17} />{busy ? (zh ? '任务运行中…' : 'Running…') : (zh ? '开始任务' : 'Run Task')}</button>
+            <button className="wechat-reset" type="button" aria-label={zh ? '重置演示' : 'Reset demo'} disabled={busy} onClick={() => { onOptionsChange(DEFAULT_WECHAT_OPTIONS); setInspectDay(0); }}><RotateCcw size={17} /></button>
           </div>
           <p role="status" className="wechat-run-status" data-state={result}>
-            {result === 'ready' ? (zh ? '演示完成 · 本地成品与回执已通过模拟校验。' : 'Demo complete · simulated receipt and artifact verified.')
+            {result === 'ready' ? (zh ? '演示完成 · 关闭详情，在插件产物栏查看群报和回执。' : 'Demo complete · close details to open reports and receipt from the plug.')
               : result === 'blocked' ? (zh ? '已阻塞 · Mac 离线，不生成零消息报告。' : 'Blocked · Mac offline. No zero-message report was created.')
+                : busy ? (zh ? '模拟获取、分析与出件中…' : 'Simulating prepare, analyze and render…')
                 : (zh ? '浏览器演示不会连接设备、读取聊天或开启定时。' : 'This demo never connects, reads chats, or schedules real work.')}
           </p>
         </div>

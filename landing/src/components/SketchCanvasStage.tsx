@@ -3,7 +3,7 @@ import p5 from 'p5';
 import { PluginId } from '../data/casebookData';
 
 export interface DragVisualState {
-  kind: 'plugin' | 'period' | 'video-preset' | 'github-preset' | 'format';
+  kind: 'plugin' | 'period' | 'video-preset' | 'github-preset' | 'wechat-period' | 'wechat-mode' | 'format';
   pluginId?: PluginId;
   dockSide?: 'left' | 'right' | 'top' | 'bottom';
   x: number;

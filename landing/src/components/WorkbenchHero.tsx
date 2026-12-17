@@ -1,3 +1,4 @@
+import type { WechatOptions, WechatRunState } from '../data/wechatUi';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
@@ -107,6 +108,10 @@ interface WorkbenchHeroProps {
   onChangeVideoPreset: (preset: VideoPreset) => void;
   githubFocus: GithubFocusPreset;
   onChangeGithubFocus: (focus: GithubFocusPreset) => void;
+  wechatOptions: WechatOptions;
+  wechatRunRequest: number;
+  onWechatStatus: (status: WechatRunState) => void;
+  onWechatOptionsChange: (options: WechatOptions) => void;
   scaffold: ScaffoldOptions;
   onChangeScaffold: (next: ScaffoldOptions) => void;
   speedMode: '1x' | '60x';
@@ -170,6 +175,7 @@ export function WorkbenchHero({
   onChangeVideoPreset,
   githubFocus,
   onChangeGithubFocus,
+  wechatOptions, wechatRunRequest, onWechatStatus, onWechatOptionsChange,
   scaffold,
   onChangeScaffold,
   speedMode,
@@ -906,6 +912,10 @@ export function WorkbenchHero({
       lang,
     });
 
+    if (compiled.targetPlugins.every((id) => id === 'wechat-summary')) {
+      handleRunPluginTask('wechat-summary');
+      return;
+    }
     clearAgentTimers();
     playDispatchSound();
     onBumpPulse();
@@ -917,15 +927,12 @@ export function WorkbenchHero({
       lang === 'zh' ? `收到 ${agentDisplayLabel} 指令!` : `Got ${agentDisplayLabel} order!`
     );
 
-    if (compiled.targetPlugins.includes('wechat-summary')) {
-      if (!activePlugins.includes('wechat-summary')) onSetPlugins([...activePlugins, 'wechat-summary']);
-      if (compiled.targetPlugins.every((id) => id === 'wechat-summary')) {
-        setTaskPhase('done');
-        onOpenPluginModal('wechat-summary');
-        return;
-      }
+    const wantsWechat = compiled.targetPlugins.includes('wechat-summary');
+    if (wantsWechat) {
+      setRevealedArtifacts((prev) => ({ ...prev, 'wechat-summary': 0 }));
+      onWechatStatus(wechatOptions.online ? 'running' : 'blocked');
     }
-    const targets = compiled.targetPlugins.filter((id) => id !== 'wechat-summary');
+    const targets = compiled.targetPlugins.filter((id) => id !== 'wechat-summary' || wechatOptions.online);
     setRevealedArtifacts((prev) => {
       const next = { ...prev };
       targets.forEach((pid) => {
@@ -975,6 +982,8 @@ export function WorkbenchHero({
           casebookPeriod: effectivePeriod,
           videoPreset: effectiveVideoPreset,
           githubFocus: effectiveGithubFocus,
+          wechatPeriod: wechatOptions.period,
+          wechatMode: wechatOptions.mode,
           lang,
           timestampStr: nowTime,
         });
@@ -1025,6 +1034,7 @@ export function WorkbenchHero({
 
     const doneId = window.setTimeout(() => {
       setTaskPhase('done');
+      if (targets.includes('wechat-summary')) onWechatStatus('ready');
       setGeneratingPlugins([]);
       setHighlightedScaffold(null);
       setRevealedArtifacts((prev) => {
@@ -1062,23 +1072,30 @@ export function WorkbenchHero({
   const handleRunPluginTask = (id: PluginId) => {
     if (['preparing', 'installing', 'dispatching', 'running'].includes(taskPhase)) return;
 
-    if (id === 'wechat-summary') {
-      if (!activePlugins.includes(id)) onSetPlugins([...activePlugins, id]);
-      onOpenPluginModal(id);
+    const isWechat = id === 'wechat-summary';
+    if (isWechat && !wechatOptions.online) {
+      onWechatStatus('blocked');
+      setRevealedArtifacts((prev) => ({ ...prev, [id]: 0 }));
+      setStatusMessage(lang === 'zh' ? '微信任务已阻塞 · Mac 离线，不生成空报告' : 'WeChat task blocked · Mac offline; no empty report created');
+      addToast(lang === 'zh' ? 'Mac 离线' : 'Mac offline',
+        lang === 'zh' ? '本次没有生成任何产物。' : 'No artifacts were generated.', '#9a3525');
       return;
     }
-    const singleTaskPromptsZh: Record<Exclude<PluginId, 'wechat-summary'>, string> = {
+    if (isWechat) onWechatStatus('running');
+    const singleTaskPromptsZh: Record<PluginId, string> = {
+      'wechat-summary': '运行微信总结：Mac 本机生成合成群报',
       casebook: `运行 B站 观看手账，按「${casebookPeriod}」生成 4 件套`,
       'video-digest': `运行视频研读 (${t.colPlugins.videoPresets[videoPreset]})，抽取音视频字幕关键帧并打包`,
       'github-daily': `运行 GitHub 仓库与 PR (${t.colPlugins.githubPresets[githubFocus]}) 整理`,
     };
-    const singleTaskPromptsEn: Record<Exclude<PluginId, 'wechat-summary'>, string> = {
+    const singleTaskPromptsEn: Record<PluginId, string> = {
+      'wechat-summary': 'Run WeChat recap on Mac using the synthetic demo',
       casebook: `Run Bilibili journal (${t.periods[casebookPeriod]}) and export 4-format bundle`,
       'video-digest': `Run Video digest (${t.colPlugins.videoPresets[videoPreset]}) and capture media + study bundle`,
       'github-daily': `Run GitHub repo & PR (${t.colPlugins.githubPresets[githubFocus]}) daily brief`,
     };
     const pluginLabel =
-      id === 'casebook'
+      isWechat ? (lang === 'zh' ? '微信总结' : 'WeChat recap') : id === 'casebook'
         ? lang === 'zh'
           ? 'B站 · 观看日报'
           : 'Bilibili Daily'
@@ -1159,6 +1176,8 @@ export function WorkbenchHero({
         casebookPeriod,
         videoPreset,
         githubFocus,
+        wechatPeriod: wechatOptions.period,
+        wechatMode: wechatOptions.mode,
         lang,
         timestampStr: nowTime,
       });
@@ -1190,6 +1209,7 @@ export function WorkbenchHero({
 
     const doneTid = window.setTimeout(() => {
       setInstallReady(true);
+      if (isWechat) onWechatStatus('ready');
       setTaskPhase('done');
       setGeneratingPlugins([]);
       setHighlightedScaffold(null);
@@ -1215,6 +1235,15 @@ export function WorkbenchHero({
     }, 1360);
     agentTimersRef.current.push(doneTid);
   };
+
+  // Detail-panel and physical-card starts share the exact same runner.
+  const lastWechatRequest = useRef(wechatRunRequest);
+  useEffect(() => {
+    if (lastWechatRequest.current === wechatRunRequest) return;
+    lastWechatRequest.current = wechatRunRequest;
+    handleRunPluginTask('wechat-summary');
+  }, [wechatRunRequest, handleRunPluginTask]);
+
 
   const startDrag = (token: DragToken, e: React.PointerEvent) => {
     if (e.button !== 0) return;
@@ -1721,7 +1750,7 @@ export function WorkbenchHero({
           } else if (snapped) {
             // Unmounted USB brought near Core: auto-align to boundary and plug flush in!
             const pluginName =
-              tok.id === 'casebook'
+              tok.id === 'wechat-summary' ? (lang === 'zh' ? '微信总结' : 'WeChat recap') : tok.id === 'casebook'
                 ? lang === 'zh'
                   ? 'B站 · 观看日报'
                   : 'Bilibili Daily'
@@ -1773,6 +1802,10 @@ export function WorkbenchHero({
             onChangeVideoPreset(tok.value);
           } else if (tok.kind === 'github-preset') {
             onChangeGithubFocus(tok.value);
+          } else if (tok.kind === 'wechat-period') {
+            onWechatOptionsChange({ ...wechatOptions, period: tok.value });
+          } else if (tok.kind === 'wechat-mode') {
+            onWechatOptionsChange({ ...wechatOptions, mode: tok.value });
           } else if (tok.kind === 'format') {
             onChangeScaffold({ ...scaffold, deliveryFormat: tok.value });
           }
@@ -1814,6 +1847,8 @@ export function WorkbenchHero({
     onChangePeriod,
     onChangeVideoPreset,
     onChangeGithubFocus,
+    onWechatOptionsChange,
+    wechatOptions,
     onChangeScaffold,
     scaffold,
     isDesktop,
@@ -1961,6 +1996,8 @@ export function WorkbenchHero({
     if (tok.kind === 'period') return `${tok.value}`;
     if (tok.kind === 'video-preset') return t.colPlugins.videoPresets[tok.value];
     if (tok.kind === 'github-preset') return t.colPlugins.githubPresets[tok.value];
+    if (tok.kind === 'wechat-period') return lang === 'zh' ? { daily: '日报', weekly: '周报', monthly: '月报' }[tok.value] : tok.value;
+    if (tok.kind === 'wechat-mode') return lang === 'zh' ? { standard: '标准', deep: '深度', full: '全文' }[tok.value] : tok.value;
     return tok.value.toUpperCase();
   };
 
@@ -2610,6 +2647,8 @@ export function WorkbenchHero({
                 casebookPeriod={casebookPeriod}
                 videoPreset={videoPreset}
                 githubFocus={githubFocus}
+                wechatOptions={wechatOptions}
+                onWechatOptionsChange={onWechatOptionsChange}
                 expandedWidth={layout.expandedWidth}
                 artifactBatch={artifactBatches[id]}
                 revealedArtifactCount={revealedArtifacts[id] ?? 0}

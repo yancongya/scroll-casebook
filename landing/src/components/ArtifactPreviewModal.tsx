@@ -44,6 +44,12 @@ const FORMAT_ICON: Record<ArtifactFormat, typeof FileImage> = {
   frames: Grid2x2,
 };
 
+// Generated bundles use logical public paths. Pages serves them under /scroll-casebook/.
+const publicBase = import.meta.env.BASE_URL.replace(/\/$/, '');
+function publicArtifactPath(url: string) {
+  return url.startsWith('/skill-media/') ? publicBase + url : url;
+}
+
 function formatTimecode(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = (sec % 60).toFixed(1).padStart(4, '0');
@@ -101,7 +107,7 @@ export function ArtifactPreviewModal({
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
         : '';
-    return activeItem.htmlSource.replaceAll('__ASSET_BASE__', origin);
+    return activeItem.htmlSource.replaceAll('__ASSET_BASE__', origin + publicBase);
   }, [activeItem]);
 
   const jsonFormatted = useMemo(() => {
@@ -126,7 +132,7 @@ export function ArtifactPreviewModal({
     }
     if (activeItem.format === 'frames') return activeItem.mdSource;
     return activeItem.assetUrl
-      ? `${typeof window !== 'undefined' ? window.location.origin : ''}${activeItem.assetUrl}`
+      ? (typeof window !== 'undefined' ? new URL(publicArtifactPath(activeItem.assetUrl), window.location.origin).href : publicArtifactPath(activeItem.assetUrl))
       : activeItem.filename;
   };
 
@@ -171,7 +177,7 @@ export function ArtifactPreviewModal({
     if (activeItem.format === 'html') {
       if (activeItem.assetUrl) {
         try {
-          const resp = await fetch(activeItem.assetUrl);
+          const resp = await fetch(publicArtifactPath(activeItem.assetUrl));
           if (resp.ok) {
             const blob = await resp.blob();
             triggerDownload(blob, activeItem.filename);
@@ -199,7 +205,7 @@ export function ArtifactPreviewModal({
       return;
     }
     if (activeItem.assetUrl) {
-      const resp = await fetch(activeItem.assetUrl);
+      const resp = await fetch(publicArtifactPath(activeItem.assetUrl));
       const blob = await resp.blob();
       triggerDownload(blob, activeItem.filename);
     }
@@ -214,7 +220,7 @@ export function ArtifactPreviewModal({
   };
 
   const pngStageClass =
-    batch.pluginId === 'github-daily'
+    batch.pluginId === 'wechat-summary' ? 'bg-[#E4EFE1]' : batch.pluginId === 'github-daily'
       ? 'bg-[#0B0E12]'
       : batch.pluginId === 'video-digest'
         ? 'bg-[#FCFBF8]'
@@ -275,7 +281,7 @@ export function ArtifactPreviewModal({
             {activeItem.assetUrl &&
               (activeItem.format === 'png' || activeItem.format === 'html') && (
                 <a
-                  href={activeItem.assetUrl}
+                  href={publicArtifactPath(activeItem.assetUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={lang === 'zh' ? '新窗打开' : 'Open in new window'}
@@ -515,7 +521,7 @@ export function ArtifactPreviewModal({
           {activeItem.format === 'png' && activeItem.assetUrl && (
             <div className={pngStageClass}>
               <img
-                src={activeItem.assetUrl}
+                src={publicArtifactPath(activeItem.assetUrl)}
                 alt={activeItem.filename}
                 className="block w-full h-auto"
               />
@@ -569,7 +575,7 @@ export function ArtifactPreviewModal({
                     playsInline
                     preload="metadata"
                     poster={activeItem.videoMeta.posterUrl}
-                    src={activeItem.videoMeta.url}
+                    src={publicArtifactPath(activeItem.videoMeta.url)}
                     className="block w-full aspect-video bg-black"
                   >
                     <track
@@ -658,7 +664,7 @@ export function ArtifactPreviewModal({
                 <audio
                   controls
                   preload="metadata"
-                  src={activeItem.audioMeta.url}
+                  src={publicArtifactPath(activeItem.audioMeta.url)}
                   className="w-full"
                 />
 
@@ -741,7 +747,7 @@ export function ArtifactPreviewModal({
                     className="overflow-hidden rounded-lg border-[1.5px] border-[#1C1B18]/25 bg-[#FFFDF8]"
                   >
                     <img
-                      src={frame.url}
+                      src={publicArtifactPath(frame.url)}
                       alt={frame.filename}
                       className="block w-full aspect-video object-cover bg-[#142038]"
                     />

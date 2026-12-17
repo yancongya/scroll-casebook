@@ -8,6 +8,10 @@ import {
   VideoPreset,
 } from './casebookData';
 import { GENERATED_SKILL_BUNDLES } from './generatedSkillBundles';
+import { WECHAT_DEMOS } from './generatedWechatDemo';
+
+export type WechatPeriod = keyof typeof WECHAT_DEMOS;
+export type WechatMode = Exclude<keyof typeof WECHAT_DEMOS.weekly, 'chart'>;
 
 export type ArtifactFormat =
   | 'png'
@@ -92,6 +96,8 @@ export interface GeneratedArtifactBatch {
   period?: PeriodPreset;
   videoPreset?: VideoPreset;
   githubFocus?: GithubFocusPreset;
+  wechatPeriod?: WechatPeriod;
+  wechatMode?: WechatMode;
   items: GeneratedArtifactItem[];
 }
 
@@ -111,6 +117,8 @@ export function generatePluginArtifacts(params: {
   casebookPeriod: PeriodPreset;
   videoPreset: VideoPreset;
   githubFocus?: GithubFocusPreset;
+  wechatPeriod?: WechatPeriod;
+  wechatMode?: WechatMode;
   lang: Lang;
   timestampStr?: string;
 }): GeneratedArtifactBatch {
@@ -123,6 +131,56 @@ export function generatePluginArtifacts(params: {
     timestampStr,
   } = params;
   const generatedAt = timestampStr ?? GENERATED_SKILL_BUNDLES.generatedAt;
+
+  if (pluginId === 'wechat-summary') {
+    // Only the PNG is eligible for a live local handoff. The supporting formats
+    // below are public teaching examples, never retrieved from the user's Mac.
+    const { wechatPeriod = 'weekly', wechatMode = 'standard' } = params;
+    const periodEntry = WECHAT_DEMOS[wechatPeriod];
+    const { html, md, report, evidence } = periodEntry[wechatMode];
+    const htmlSource = html.replace('__CHART__', periodEntry.chart);
+    const base = `/skill-media/wechat/${wechatPeriod}/${wechatMode}/`;
+    const prefix = `wechat-${wechatPeriod}-${wechatMode}`;
+    const common = { htmlSource, mdSource: md, jsonPayload: report, stage: 'deliverable' as const };
+    const items: GeneratedArtifactItem[] = [
+      {
+        ...common, id: `${prefix}-png`, format: 'png', filename: 'report.png',
+        assetUrl: base + 'report.png', sizeLabel: fmtBytes(evidence.result.artifact.bytes),
+        shortLabelZh: '群报长图', shortLabelEn: 'Recap PNG', accentColor: '#126759',
+        summaryZh: `合成${report.title}，${report.summary.messages} 条演示消息。真实任务仅回传获准的 PNG。`,
+        summaryEn: `Synthetic ${wechatPeriod} recap · ${report.summary.messages} sample messages. Live jobs return only the approved PNG.`,
+      },
+      {
+        ...common, id: `${prefix}-html`, format: 'html', filename: 'report.html',
+        assetUrl: base + 'report.html', sizeLabel: fmtTextSize(htmlSource),
+        shortLabelZh: 'HTML 群报', shortLabelEn: 'Web recap', accentColor: '#1E5D8C',
+        summaryZh: '离线合成演示：展开查看每日消息量，浏览话题手记与群友排行。',
+        summaryEn: 'Offline demo: expand daily totals and explore fictional topics and rankings.',
+      },
+      {
+        ...common, id: `${prefix}-md`, format: 'md', filename: 'report.md',
+        assetUrl: base + 'report.md', sizeLabel: fmtTextSize(md),
+        shortLabelZh: 'MD 手记', shortLabelEn: 'MD notes', accentColor: '#1D6F42',
+        summaryZh: '合成群报的文字版，包含话题、活跃群友和按 04:00 换日的消息量。',
+        summaryEn: 'Synthetic notes, rankings and message counts with a 04:00 day boundary.',
+      },
+      {
+        ...common, id: `${prefix}-json`, format: 'json', filename: 'report.json',
+        assetUrl: base + 'report.json', sizeLabel: fmtTextSize(JSON.stringify(report, null, 2)),
+        shortLabelZh: '群报 JSON', shortLabelEn: 'Recap JSON', accentColor: '#735281',
+        summaryZh: `合成样稿数据：${report.summary.days} 天 × 24 小时，降噪阈值 ${report.threshold}，不含真实聊天。`,
+        summaryEn: `Synthetic data · ${report.summary.days} days × 24 hours · threshold ${report.threshold} · no real chats.`,
+      },
+      {
+        ...common, id: `${prefix}-receipt`, stage: 'retrieval', format: 'json', filename: 'receipt.json',
+        jsonPayload: evidence, assetUrl: base + 'receipt.json', sizeLabel: fmtTextSize(JSON.stringify(evidence, null, 2)),
+        shortLabelZh: '模拟回执', shortLabelEn: 'Demo receipt', accentColor: '#7A5410',
+        summaryZh: '演示派单与验收回执，含本份 PNG 的字节数和 SHA-256。未连接设备。',
+        summaryEn: 'Demo job and receipt with the PNG byte count and SHA-256. No device was contacted.',
+      },
+    ];
+    return { pluginId, generatedAt, wechatPeriod, wechatMode, items };
+  }
 
   if (pluginId === 'casebook') {
     const bundle = GENERATED_SKILL_BUNDLES.casebook;

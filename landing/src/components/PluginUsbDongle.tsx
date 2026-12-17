@@ -1,4 +1,5 @@
-import wechatArt from '../assets/wechat-scout.svg';
+import { MiniWechatScout, WechatDeck } from './WechatDongle';
+import { DEFAULT_WECHAT_OPTIONS, type WechatOptions } from '../data/wechatUi';
 import {
   ArrowUpRight,
   Braces,
@@ -75,6 +76,8 @@ interface PluginUsbDongleProps {
   casebookPeriod: PeriodPreset;
   videoPreset: VideoPreset;
   githubFocus?: GithubFocusPreset;
+  wechatOptions?: WechatOptions;
+  onWechatOptionsChange?: (options: WechatOptions) => void;
   expandedWidth: number;
   artifactBatch?: GeneratedArtifactBatch;
   revealedArtifactCount: number;
@@ -236,6 +239,8 @@ export function PluginUsbDongle({
   casebookPeriod,
   videoPreset,
   githubFocus = 'inbox',
+  wechatOptions = DEFAULT_WECHAT_OPTIONS,
+  onWechatOptionsChange,
   expandedWidth,
   artifactBatch,
   revealedArtifactCount,
@@ -542,8 +547,7 @@ export function PluginUsbDongle({
                   ) : isVideo ? (
                     <MiniStudyScanner orientation="vertical" />
                   ) : isWechat ? (
-                    <img src={wechatArt} aria-hidden="true" alt="" draggable={false}
-                      className="pointer-events-none absolute bottom-0 right-0 h-7 max-w-[60%] object-contain opacity-80" />
+                    <MiniWechatScout vertical={true} lang={lang} running={isGenerating} onRun={onRunPluginTask} />
                   ) : (
                     <MiniGithubScout orientation="vertical" />
                   )}
@@ -684,8 +688,7 @@ export function PluginUsbDongle({
                   ) : isVideo ? (
                     <MiniStudyScanner orientation="horizontal" />
                   ) : isWechat ? (
-                    <img src={wechatArt} aria-hidden="true" alt="" draggable={false}
-                      className="pointer-events-none absolute bottom-0 right-0 h-7 max-w-[60%] object-contain opacity-80" />
+                    <MiniWechatScout vertical={false} lang={lang} running={isGenerating} onRun={onRunPluginTask} />
                   ) : (
                     <MiniGithubScout orientation="horizontal" />
                   )}
@@ -901,15 +904,16 @@ export function PluginUsbDongle({
               </div>
 
               {isWechat ? (
-                <div className="relative z-10 mt-2.5 space-y-2">
-                  <img src={wechatArt} alt="" draggable={false} className="pointer-events-none w-full max-h-32 object-contain rounded bg-[#E5EFE1]" />
-                  <p className="text-xs font-bold text-[#174D42]">{lang === 'zh' ? 'Mac 本地执行 · Dots 派单' : 'Local Mac · Dots dispatch'}</p>
-                  <p className="text-[11px] leading-snug text-[#4c5b51]">{lang === 'zh' ? '日／周／月报 · 热力图 · 模拟离线' : 'Daily, weekly & monthly · heatmaps · offline demo'}</p>
-                  <button type="button" data-card-run={id} onClick={(e) => { e.stopPropagation(); onRunPluginTask(); }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#174D42] bg-[#174D42] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#286c59]">
-                    <Play className="h-3 w-3" />{lang === 'zh' ? '打开群报演示' : 'Open recap demo'}
-                  </button>
-                </div>
+                <WechatDeck
+                  lang={lang}
+                  landscape={landscape}
+                  running={isGenerating}
+                  options={wechatOptions}
+                  onChange={onWechatOptionsChange}
+                  onRun={onRunPluginTask}
+                  onStartPresetDrag={onStartPresetDrag}
+                  shouldSuppressClick={shouldSuppressClick}
+                />
               ) : isGithub ? (
                 landscape ? (
                   /* GITHUB DAILY: DISTINCT OBSIDIAN TERMINAL LANDSCAPE DECK */

@@ -1,0 +1,133 @@
+/* The USB body (and only the body) determines the magnetic socket centre.
+   A side lane is 104px high: 48px body + 10px lead + 25px output row. */
+[data-artifact-btn] {
+  position: relative;
+  white-space: nowrap;
+  justify-content: center;
+}
+[data-artifact-btn]:focus-visible {
+  outline: 2px solid #126759;
+  outline-offset: 2px;
+}
+[data-artifact-btn]:hover > svg {
+  color: inherit !important; /* override the per-format inline ink on dark hover */
+}
+
+/* A short landscape window must scroll instead of painting the command
+   bar over the core, or clipping the lowest expanded card's output. */
+[data-landing-stage="workbench"][data-plugin-layout="rail"] {
+  --landing-min-canvas: 848px;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+@media (width < 77rem) {
+  /* At tight widths the core counter-nudges into the opposite dock. */
+  [data-plugin-layout="rail"] [data-plugin-tray]:has([data-usb-expanded="true"]) [data-plugin-cartridge]:has([data-usb-expanded="false"]) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+[data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-expanded="true"]) [data-artifact-tray] {
+  max-width: 100%;
+}
+[data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-tray] {
+  width: 100%;
+  justify-content: center;
+  flex-wrap: nowrap;
+  padding: 0;
+  gap: 4px;
+}
+
+/* Keep all five previews individually clickable, even when the side of the
+   workbench has no spare width. The label doubles as a keyboard tooltip. */
+@media (width < 92rem) {
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-btn] {
+    width: 25px;
+    height: 25px;
+    padding: 0;
+    flex: none;
+    box-shadow: 1px 1px 0 #1c1b18;
+  }
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-btn] > span[aria-hidden] {
+    position: absolute;
+    top: -2px;
+    right: -1px;
+    box-shadow: 0 0 0 1px #fffdf8;
+  }
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-btn] > span:not([aria-hidden]) {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    translate: -50% 0;
+    opacity: 0;
+    pointer-events: none;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: #1c1b18;
+    color: #fffdf8;
+  }
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-btn]:is(:hover, :focus-visible) > span:not([aria-hidden]) {
+    opacity: 1;
+  }
+}
+
+/* Wide desktops have room for the original text pills OUTSIDE a side dock.
+   Two columns, three rows max with the dashed retrieval shortcut. */
+@media (width >= 92rem) {
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-tray] {
+    top: 50%;
+    translate: 0 -50%;
+    margin: 0;
+    width: 232px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-dock-side="left"][data-usb-expanded="false"]) [data-artifact-tray] {
+    right: calc(100% + 12px);
+    justify-items: end;
+  }
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-dock-side="right"][data-usb-expanded="false"]) [data-artifact-tray] {
+    left: calc(100% + 12px);
+    justify-items: start;
+  }
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-tray] > span[aria-hidden] {
+    display: none;
+  }
+  [data-plugin-layout="rail"] [data-plugin-cartridge]:has([data-usb-orientation="horizontal"][data-usb-expanded="false"]) [data-artifact-btn] {
+    width: 100%;
+    padding: 3px 6px;
+  }
+}
+
+/* An open panel occupies multiple lanes. Focus that side only; don't eject,
+   remount or change the other plugins' task state just to free its space. */
+[data-plugin-layout="rail"] [data-plugin-tray]:has([data-usb-expanded="true"][data-usb-dock-side="left"]) [data-plugin-cartridge]:has([data-usb-expanded="false"][data-usb-dock-side="left"]),
+[data-plugin-layout="rail"] [data-plugin-tray]:has([data-usb-expanded="true"][data-usb-dock-side="right"]) [data-plugin-cartridge]:has([data-usb-expanded="false"][data-usb-dock-side="right"]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The phone tray is in flow. Four cartridges share a 2x2 or 4x1 grid.
+   Constrain the flex child as well as its grid cell to prevent max-content
+   sizing of the output row from pushing sibling lanes off screen. */
+[data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 26px;
+}
+@media (min-width: 40rem) {
+  [data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+[data-plugin-layout="tray"] [data-plugin-cartridge] > div {
+  width: 100%;
+  min-width: 0;
+}
+[data-plugin-layout="tray"] [data-artifact-tray] {
+  width: 100%;
+}
+[data-plugin-layout="tray"] [data-artifact-btn] {
+  min-height: 30px;
+  padding-inline: 7px;
+}

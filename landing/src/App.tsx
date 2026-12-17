@@ -1,3 +1,4 @@
+import { DEFAULT_WECHAT_OPTIONS, type WechatOptions, type WechatRunState } from './data/wechatUi';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CustomSkillConfig,
@@ -69,6 +70,9 @@ export default function App() {
   const [casebookPeriod, setCasebookPeriod] = useState<PeriodPreset>('日');
   const [videoPreset, setVideoPreset] = useState<VideoPreset>('timeline');
   const [githubFocus, setGithubFocus] = useState<GithubFocusPreset>('inbox');
+  const [wechatOptions, setWechatOptions] = useState<WechatOptions>(DEFAULT_WECHAT_OPTIONS);
+  const [wechatStatus, setWechatStatus] = useState<WechatRunState>('idle');
+  const [wechatRunRequest, setWechatRunRequest] = useState(0);
   const [scaffold, setScaffold] = useState<ScaffoldOptions>(DEFAULT_SCAFFOLD);
   const [customSkill, setCustomSkill] = useState<CustomSkillConfig>(DEFAULT_CUSTOM_SKILL);
 
@@ -186,7 +190,7 @@ export default function App() {
     bumpPulse();
 
     const pluginName =
-      id === 'casebook'
+      id === 'wechat-summary' ? (lang === 'zh' ? '微信总结' : 'WeChat recap') : id === 'casebook'
         ? lang === 'zh'
           ? 'B站 · 观看日报'
           : 'Bilibili Daily'
@@ -290,6 +294,8 @@ export default function App() {
     setCasebookPeriod('日');
     setVideoPreset('timeline');
     setGithubFocus('inbox');
+    setWechatOptions(DEFAULT_WECHAT_OPTIONS);
+    setWechatStatus('idle');
     setScaffold(DEFAULT_SCAFFOLD);
     setCustomSkill(DEFAULT_CUSTOM_SKILL);
     setSpeedMode('1x');
@@ -404,6 +410,10 @@ export default function App() {
           videoPreset={videoPreset}
           onChangeVideoPreset={handleChangeVideoPreset}
           githubFocus={githubFocus}
+          wechatOptions={wechatOptions}
+          wechatRunRequest={wechatRunRequest}
+          onWechatStatus={setWechatStatus}
+          onWechatOptionsChange={(options) => { setWechatOptions(options); setWechatStatus('idle'); }}
           onChangeGithubFocus={handleChangeGithubFocus}
           scaffold={scaffold}
           onChangeScaffold={handleChangeScaffold}
@@ -453,6 +463,10 @@ export default function App() {
         onChangeVideoPreset={handleChangeVideoPreset}
         githubFocus={githubFocus}
         onChangeGithubFocus={handleChangeGithubFocus}
+        wechatOptions={wechatOptions}
+        wechatStatus={wechatStatus}
+        onWechatOptionsChange={(options) => { setWechatOptions(options); setWechatStatus('idle'); }}
+        onWechatRun={() => setWechatRunRequest((n) => n + 1)}
         onClose={() => setModalPluginId(null)}
       />
 

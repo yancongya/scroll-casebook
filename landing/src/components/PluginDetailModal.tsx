@@ -1,3 +1,4 @@
+import type { WechatOptions, WechatRunState } from '../data/wechatUi';
 import { WechatPluginShowcase } from './WechatPluginShowcase';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -65,6 +66,10 @@ interface PluginDetailModalProps {
   onChangeVideoPreset: (vp: VideoPreset) => void;
   githubFocus: GithubFocusPreset;
   onChangeGithubFocus: (gf: GithubFocusPreset) => void;
+  wechatOptions: WechatOptions;
+  wechatStatus: WechatRunState;
+  onWechatOptionsChange: (options: WechatOptions) => void;
+  onWechatRun: () => void;
   onClose: () => void;
 }
 
@@ -339,6 +344,7 @@ export function PluginDetailModal({
   githubFocus,
   onChangeGithubFocus,
   onClose,
+  wechatOptions, wechatStatus, onWechatOptionsChange, onWechatRun,
 }: PluginDetailModalProps) {
   const t = getCopy(lang);
   useBodyScrollLock(Boolean(pluginId));
@@ -670,7 +676,7 @@ export function PluginDetailModal({
         </div>
 
         {isWechatModal ? (
-          <WechatPluginShowcase lang={lang} />
+          <WechatPluginShowcase lang={lang} options={wechatOptions} status={wechatStatus} onOptionsChange={onWechatOptionsChange} onRun={onWechatRun} />
         ) : !isGithubModal ? (
           <PluginFeatureHero id={pluginId} lang={lang} />
         ) : (

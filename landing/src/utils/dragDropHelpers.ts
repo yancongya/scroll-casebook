@@ -1,3 +1,4 @@
+import type { WechatMode, WechatPeriod } from '../data/mockArtifacts';
 import {
   DeliveryFormat,
   GithubFocusPreset,
@@ -26,6 +27,8 @@ export type DragToken =
   | { kind: 'period'; value: PeriodPreset }
   | { kind: 'video-preset'; value: VideoPreset }
   | { kind: 'github-preset'; value: GithubFocusPreset }
+  | { kind: 'wechat-period'; value: WechatPeriod }
+  | { kind: 'wechat-mode'; value: WechatMode }
   | { kind: 'format'; value: DeliveryFormat };
 
 export interface DragSession {

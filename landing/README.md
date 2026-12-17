@@ -48,3 +48,6 @@ MEDIA_STEWARD_FONT=/path/to/cjk-font.ttf python3 scripts/sync_landing_artifacts.
 ## 第四个插件展示：微信总结
 
 「模拟安装」后，微信总结作为第四个 U 盘插入共有脚手架。点插件可展开、插拔，打开详情后试玩群报；在窄屏上使用同一插件托盘，不是独立导航页面。独立示例按微信总结 Skill 的日 / 周 / 月、默认降噪阈值、04:00 日界线生成合成预览。日维度用小时柱状图；周月显示每日趋势、日期 × 小时热力图和羽化热度条，可切日期检查。Mac 离线时演示返回 blocked，不展示空日报。站上不读取设备、不安装、不调度；真实接入用[本机执行规范](../references/local-device-pipeline.md)。
+
+微信总结复用 U 盘的「开始任务」与逐个出件流程，支持从卡片或详情启动，并将日 / 周 / 月及标准 / 深度 / 全文预设应用到样稿。PNG、离线 HTML、Markdown、JSON 和带 SHA-256 的模拟回执均可预览或下载；真实运行只交付获准的成品。在线 / 离线是浏览器演示分支，离线不出件。
+可用 `python3 scripts/sync_wechat_demo.py --verify` 核对 9 套公开样稿（从仓库根目录运行）。
