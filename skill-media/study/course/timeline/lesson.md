@@ -33,8 +33,8 @@
 **容易踩的坑：** 切勿跳过证据包直接凭模型记忆写步骤；画面参数模糊时须老实标记待核对。
 
 > [00:00:00] `I01-S001`：选中立方体，进入编辑模式，切到边选择。
-![00:00:01 证据帧 I01-F001](/scroll-casebook/skill-media/study/capture/item-01/frame-001.jpg)
-![00:00:03 证据帧 I01-F002](/scroll-casebook/skill-media/study/capture/item-01/frame-002.jpg)
+![00:00:01 证据帧 I01-F001](/skill-media/study/capture/item-01/frame-001.jpg)
+![00:00:03 证据帧 I01-F002](/skill-media/study/capture/item-01/frame-002.jpg)
 
 ### 00:00:04 02 · 时间码与图文双轨互证
 
@@ -50,8 +50,8 @@
 **参考答案：** 可以：study_lesson_web 通过 JSON cues 自动注入 VTTCue 并在点击 [data-sec] 时跳转到精确秒数。
 
 > [00:00:04] `I01-S002`：对同一组边按 Ctrl+B 做倒角，拖动控制宽度。
-![00:00:05 证据帧 I01-F003](/scroll-casebook/skill-media/study/capture/item-01/frame-003.jpg)
-![00:00:06 证据帧 I01-F006](/scroll-casebook/skill-media/study/capture/item-01/adaptive-shot-001.jpg)
+![00:00:05 证据帧 I01-F003](/skill-media/study/capture/item-01/frame-003.jpg)
+![00:00:06 证据帧 I01-F006](/skill-media/study/capture/item-01/adaptive-shot-001.jpg)
 
 ### 00:00:08 03 · 四件套离线打包与复用
 
@@ -63,8 +63,8 @@
 08–12 秒片尾区段已被 I01-S003 与 I01-F005 全覆盖引用；临时大体积媒体按 --retain-media 策略按需清理。
 
 > [00:00:08] `I01-S003`：转到斜侧看高光是否沿新边连续。
-![00:00:08 证据帧 I01-F004](/scroll-casebook/skill-media/study/capture/item-01/frame-004.jpg)
-![00:00:10 证据帧 I01-F005](/scroll-casebook/skill-media/study/capture/item-01/frame-005.jpg)
+![00:00:08 证据帧 I01-F004](/skill-media/study/capture/item-01/frame-004.jpg)
+![00:00:10 证据帧 I01-F005](/skill-media/study/capture/item-01/frame-005.jpg)
 
 ## 术语表
 

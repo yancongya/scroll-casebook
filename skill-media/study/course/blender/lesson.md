@@ -35,8 +35,8 @@
 **核对标准：** append_asset = 1/1，face_edge_min_step_px 当前实测 21.6 px (>= 18 px 门槛)。
 
 > [00:00:00] `I01-S001`：选中立方体，进入编辑模式，切到边选择。
-![00:00:01 证据帧 I01-F001](/scroll-casebook/skill-media/study/capture/item-01/frame-001.jpg)
-![00:00:03 证据帧 I01-F002](/scroll-casebook/skill-media/study/capture/item-01/frame-002.jpg)
+![00:00:01 证据帧 I01-F001](/skill-media/study/capture/item-01/frame-001.jpg)
+![00:00:03 证据帧 I01-F002](/skill-media/study/capture/item-01/frame-002.jpg)
 
 ### 00:00:04 眼白灰度隔离与明暗边步长检查
 
@@ -50,8 +50,8 @@ eye_before_switch_delta 实测 2.1 px (<= 4)；eye_after_switch_delta 实测 52.
 **核对标准：** 正侧光角度切换前后，眼白边界保持锐利整块跳变，不出现渐隐灰边。
 
 > [00:00:04] `I01-S002`：对同一组边按 Ctrl+B 做倒角，拖动控制宽度。
-![00:00:05 证据帧 I01-F003](/scroll-casebook/skill-media/study/capture/item-01/frame-003.jpg)
-![00:00:06 证据帧 I01-F006](/scroll-casebook/skill-media/study/capture/item-01/adaptive-shot-001.jpg)
+![00:00:05 证据帧 I01-F003](/skill-media/study/capture/item-01/frame-003.jpg)
+![00:00:06 证据帧 I01-F006](/skill-media/study/capture/item-01/adaptive-shot-001.jpg)
 
 ### 00:00:08 旋转灯光多角度实渲门禁
 
@@ -63,8 +63,8 @@ eye_before_switch_delta 实测 2.1 px (<= 4)；eye_after_switch_delta 实测 52.
 5/5 指标全绿灯，仅担保 Blender 5.3 + Cycles CPU 路径；临时音视频在出件后自动清理。
 
 > [00:00:08] `I01-S003`：转到斜侧看高光是否沿新边连续。
-![00:00:08 证据帧 I01-F004](/scroll-casebook/skill-media/study/capture/item-01/frame-004.jpg)
-![00:00:10 证据帧 I01-F005](/scroll-casebook/skill-media/study/capture/item-01/frame-005.jpg)
+![00:00:08 证据帧 I01-F004](/skill-media/study/capture/item-01/frame-004.jpg)
+![00:00:10 证据帧 I01-F005](/skill-media/study/capture/item-01/frame-005.jpg)
 
 ## Blender Goal 门禁核验 (toon-face-threshold)
 
