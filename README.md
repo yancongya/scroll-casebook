@@ -1,10 +1,18 @@
 # 刷案簿 · Scroll Casebook
 
+<a href="https://yancongya.github.io/scroll-casebook/">
+  <img src="docs/media/readme-workbench.svg" width="1060" alt="手绘刷案簿工作台：Agent 小电视、共享核心和四张独立插卡" />
+</a>
+
+**用同一套工作台，整理不同来源的记录。**
+
 ## 项目介绍
 
 刷案簿是给 Dot、Bot 和云端 Agent 用的**可插拔 CLI 自动化工作台**。它让 Agent 按统一入口调用不同的采集、分析和导出流程，把零散记录整理成可回看、可核对的报告或笔记。共用的是工具和任务约定，账号权限、数据和产物仍由各插件独立管理。
 
-**[打开交互落地页](https://yancongya.github.io/scroll-casebook/)**：在浏览器看脚手架与插件如何装配，试跑并下载公开样稿。网页无需登录，不会读取个人账号、连接 Mac 或启动定时任务。
+**[试玩交互工作台 ↗](https://yancongya.github.io/scroll-casebook/)**　·　[看框架](#框架怎么运转)　·　[找插件](#插件说明)
+
+在浏览器可看装配、试跑任务并下载公开样稿。无需登录，不会读取个人账号、连接 Mac 或启动定时任务。
 
 ## 框架怎么运转
 
@@ -45,12 +53,36 @@ references/  /  tests/    使用与开发文档 / 自动化测试
 
 工作台展示四项能力；其中两个是内置 CLI 插件，GitHub 日报当前提供演示，微信群聊总结是独立 Mac Skill 的接入范例。
 
-| 插件 | 用来做什么 | 可用入口 / 边界 |
-| --- | --- | --- |
-| **B站观看手账** | 回看自己的观看留痕、收藏与待看变化，按日、周、月、季、年出报 | 内置 `report`。可离线试跑；读本人记录才需授权 |
-| **视频研读** | 把视频、图文或已有证据整理成带时间定位的笔记，方便复做 | 内置 `study pipeline`。可先用本地文件，不需 B站账号 |
-| **GitHub 日报** | 一份晨读看待处理 PR、近期活动、上游变化和项目精选 | 当前仓库提供合成演示与报告渲染模板；未接入统一 CLI 的实时采集和定时 |
-| **微信群聊总结** | 生成日、周、月群报，回顾话题、活跃时段和发言排行 | 独立 Mac Skill，由刷案簿提供接入计划和回执校验；网页仅是合成演示 |
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="#b站观看手账"><img src="landing/src/assets/report-scout.svg" width="146" alt="手绘小电视在 B 站观看手账上核对图表" /></a><br />
+      <strong>01 · B站观看手账</strong><br />
+      内置 CLI · 回看自己的观看留痕<br />
+      <a href="#b站观看手账">使用说明</a> · <a href="landing/public/skill-media/casebook/daily/report.png">日报样稿</a>
+    </td>
+    <td width="50%" align="center">
+      <a href="#视频研读"><img src="landing/src/assets/study-scout.svg" width="146" alt="手绘小电视查看关键帧和笔记" /></a><br />
+      <strong>02 · 视频研读</strong><br />
+      内置 CLI · 整理证据与步骤笔记<br />
+      <a href="#视频研读">使用说明</a> · <a href="landing/public/skill-media/study/course/deep-read/lesson.png">研读样稿</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="#github-日报"><img src="landing/src/assets/github-scout.svg" width="146" alt="手绘 GitHub 日报工作台" /></a><br />
+      <strong>03 · GitHub 日报</strong><br />
+      合成演示 · 回顾 PR、活动与上游<br />
+      <a href="#github-日报">使用说明</a> · <a href="landing/public/skill-media/github/inbox/github-daily-inbox.png">晨读样稿</a>
+    </td>
+    <td width="50%" align="center">
+      <a href="#微信群聊总结"><img src="landing/src/assets/wechat-scout.svg" width="218" alt="手绘葱鸭在 Mac 和 Dots 之间递交封好的群报" /></a><br />
+      <strong>04 · 微信群聊总结</strong><br />
+      独立 Mac Skill · 回看群聊话题与节奏<br />
+      <a href="#微信群聊总结">使用说明</a> · <a href="landing/public/skill-media/wechat/weekly/standard/report.png">群报样稿</a>
+    </td>
+  </tr>
+</table>
 
 ### B站观看手账
 
@@ -81,6 +113,22 @@ python3 casebook.py study pipeline --media tutorial.mp4 --out notes
 实际运行使用独立的 [微信总结 Skill](https://github.com/yancongya/wechat-mcp-macos)，需在 Mac 另行安装与授权。聊天原文和未获准的文件留在本机；Dots 只接收经批准的 PNG 与回执。先用 `python3 casebook.py local-pipeline list` 查看支持项，列表不代表已安装或已开通定时。
 
 [Mac 接入指南](references/local-plugins/wechat-summary.md) · [本机执行与跨设备调度](references/local-device-pipeline.md)
+
+## 产物预览
+
+左边是 B站合成季报的热力卷轴，右边是原微信 Skill 公开周报的活跃度节选。点图可查看完整报告，两份均不含私人记录。
+
+<p align="center">
+  <a href="landing/public/skill-media/casebook/quarterly/report.png"><img src="docs/media/synthetic-heatmap.png" width="415" alt="B站合成季报热力卷轴" /></a>
+  <a href="landing/public/skill-media/wechat/weekly/standard/report.png"><img src="docs/media/readme-wechat-detail.webp" width="415" alt="微信周报预览：原图中的消息曲线、热力图与活跃度色带" /></a>
+</p>
+
+<details>
+<summary>展开原版 B站手账流程插画</summary>
+
+![原手绘插画：小电视探员从终端采集，按时出图](docs/media/cli-cron-charts.png)
+
+</details>
 
 ## 给 Agent 的起步指令
 
