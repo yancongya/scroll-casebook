@@ -240,9 +240,9 @@ export function GuidedTutorialModal({
       titleZh: '第三步：安装技能插件与热插拔体验',
       titleEn: 'Step 3: Install Plugins & Hot-Plug Cartridges',
       descZh:
-        'B站日报、视频研读、GitHub 日报和微信总结作为四个可插拔 U 盘接入机械核心。点击角落开关或拖拽插拔，展开微信 U 盘可打开 Mac 群报演示。',
+        'B站日报、视频研读、GitHub 日报和微信总结作为四个可插拔 U 盘接入机械核心。点击角落开关或拖拽插拔，展开微信 U 盘，可试跑群报样稿并预览长图、文档和两份 JSON。',
       descEn:
-        'Bilibili Daily, Video Study, GitHub Daily and WeChat recap mount around the core as USB cartridges. Pull outward to hot-unplug, use the corner toggle, or click to inspect.',
+        'Bilibili Daily, Video Study, GitHub Daily and WeChat recap mount around the core as USB cartridges. Pull outward or use the corner toggle to unplug. Open WeChat to try a sample recap with PNG, Markdown and two JSON files.',
       nextLabelZh: '完成体验',
       nextLabelEn: 'Got it',
       statusBadge: isInstallingPlugins || (!installReady && installedPluginCount === 0)

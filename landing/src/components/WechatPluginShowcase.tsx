@@ -18,9 +18,9 @@ const UPSTREAM = 'https://github.com/yancongya/wechat-mcp-macos';
 const GUIDE = 'https://github.com/yancongya/scroll-casebook/blob/main/references/local-plugins/wechat-summary.md';
 const stages = [
   ['装配核对', 'Check setup', '对比锁定版本，不自动升级。', 'Compare pinned versions; never auto-upgrade.'],
-  ['Dots 派单', 'Dots dispatch', '只传任务编号和时间范围。', 'Send a job ID and date range, not chats.'],
+  ['Dots 派单', 'Dots dispatch', '按授权绑定和时间范围派单，不发送聊天。', 'Dispatch by approved binding and date range, without chat data.'],
   ['Mac 本地出稿', 'Render on Mac', '取数、分析、校验并渲染。', 'Read, analyze, validate, and render locally.'],
-  ['回执验收', 'Verify receipt', '仅交付获准的成品。', 'Deliver only the approved artifact.'],
+  ['回执验收', 'Verify receipt', '核对回执，只回传获准的 PNG。', 'Check the receipt and return only the approved PNG.'],
 ] as const;
 
 export function WechatPluginShowcase({ lang, options, status: result, onOptionsChange, onRun }: {
@@ -38,24 +38,24 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
   const nativeReportUrl = `${import.meta.env.BASE_URL}skill-media/wechat/${options.period}/${options.mode}/report.png`;
   const pickPeriod = (i: number) => onOptionsChange({ ...options, period: periods[i].id });
   const pickMode = (i: number) => onOptionsChange({ ...options, mode: modes[i].id });
-  const previewLabel = zh ? '合成演示 · 非真实聊天' : 'SYNTHETIC DEMO · NO REAL CHATS';
+  const previewLabel = zh ? '公开样稿 · 虚构聊天' : 'PUBLIC SAMPLE · FICTIONAL CHATS';
 
   return (
     <section id="wechat-plugin" tabIndex={-1} className="wechat-bay wechat-bay--embedded" aria-labelledby="wechat-plugin-title">
       <header className="wechat-bay-header">
         <div>
-          <p className="wechat-eyebrow"><span>04</span> {zh ? '外接工作台 / LOCAL DEVICE' : 'EXTERNAL DEVICE / LOCAL RUNNER'}</p>
+          <p className="wechat-eyebrow"><span>04</span> {zh ? '微信插件 · Mac 本机' : 'WECHAT PLUGIN · LOCAL MAC'}</p>
           <h3 id="wechat-plugin-title" className="sr-only">{zh ? '微信插件工作流' : 'WeChat plugin workflow'}</h3>
-          <p className="wechat-lead">{zh ? '聊天留在 Mac，Dots 只收成品。' : 'Chats stay on the Mac. Dots only gets the approved report.'}</p>
-          <p>{zh ? '这一号插件不接管原微信 Skill。新设备按清单装配，先核对版本，再做日、周、月报。' : 'The original Skill stays independent. Rebuild from the manifest, verify versions, then make daily, weekly or monthly recaps.'}</p>
+          <p className="wechat-lead">{zh ? '微信群聊日、周、月报，选个样稿试跑。' : 'Try a daily, weekly or monthly WeChat recap.'}</p>
+          <p>{zh ? '演示可预览 PNG 长图、Markdown 文档、分析稿 JSON 和增强版 JSON。回执单独列出，是刷案簿的模拟记录。' : 'Preview the PNG, Markdown document, draft JSON and enriched JSON. The demo receipt is listed separately.'}</p>
         </div>
-        <a className="wechat-jump" href="#wechat-playground"><ArrowDown size={16} />{zh ? '试玩第四个插件' : 'Try plugin 04'}</a>
+        <a className="wechat-jump" href="#wechat-playground"><ArrowDown size={16} />{zh ? '查看样稿选项' : 'Sample options'}</a>
       </header>
 
       <div className="wechat-machine">
         <figure className="wechat-machine-art">
           <img src={artwork} alt={zh ? '葱鸭把封好的报告从 Mac 送给 Dots，聊天原文留在 Mac。' : 'Scallion Duck hands Dots a sealed Mac report. The chats stay local.'} loading="lazy" width="720" height="345" />
-          <figcaption><LockKeyhole size={14} />{zh ? '跨设备传的是任务与回执，不是聊天数据库。' : 'Only jobs and receipts cross devices, never the chat database.'}</figcaption>
+          <figcaption><LockKeyhole size={14} />{zh ? '真实接入需另行安装和授权：聊天原文留在 Mac，Dots 只接收获准的长图与回执。' : 'Live use requires separate setup and approval. Chats stay on the Mac; Dots receives only the approved PNG and receipt.'}</figcaption>
         </figure>
         <ol className="wechat-flow" aria-label={zh ? '跨设备工作流' : 'Cross-device flow'}>
           {stages.map(([cn, en, detailZh, detailEn], i) => (
@@ -71,7 +71,7 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
       <div id="wechat-playground" className="wechat-playground">
         <div className="wechat-control-panel">
           <p className="wechat-label">{previewLabel}</p>
-          <h3>{zh ? '模拟派发一份群报' : 'Dispatch a sample recap'}</h3>
+          <h3>{zh ? '选周期和分析深度' : 'Choose a period and analysis depth'}</h3>
           <div className="wechat-control-group" role="group" aria-label={zh ? '报告周期' : 'Report period'}>
             <span>{zh ? '周期' : 'Period'}</span>
             <div>{periods.map((p, i) => <button key={p.id} type="button" disabled={busy} aria-pressed={i === periodIndex} onClick={() => pickPeriod(i)}>{zh ? p.zh : p.en}</button>)}</div>
@@ -84,7 +84,7 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
             ? zh ? '阈值 0 · 按时间逐条看可读文本，不把媒体占位当原件。' : 'Threshold 0 · read text in order; media placeholders are not originals.'
             : (zh ? '默认降噪阈值 ' : 'Default noise threshold: ') + modes[modeIndex].threshold}</p>
           <button className="wechat-device" type="button" aria-pressed={online} disabled={busy} onClick={() => onOptionsChange({ ...options, online: !online })}>
-            {online ? <Radio size={17} /> : <CloudOff size={17} />} {online ? (zh ? 'Mac 在线' : 'Mac online') : (zh ? 'Mac 离线' : 'Mac offline')}
+            {online ? <Radio size={17} /> : <CloudOff size={17} />} {online ? (zh ? '模拟 Mac 在线' : 'Simulated Mac online') : (zh ? '模拟 Mac 离线' : 'Simulated Mac offline')}
             <span>{zh ? '点击切换' : 'Toggle'}</span>
           </button>
           <div className="wechat-actions">
@@ -92,9 +92,9 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
             <button className="wechat-reset" type="button" aria-label={zh ? '重置演示' : 'Reset demo'} disabled={busy} onClick={() => onOptionsChange(DEFAULT_WECHAT_OPTIONS)}><RotateCcw size={17} /></button>
           </div>
           <p role="status" className="wechat-run-status" data-state={result}>
-            {result === 'ready' ? (zh ? '演示完成 · 关闭详情，在插件产物栏查看长图、文档、两份 JSON 和回执。' : 'Demo complete · close details to open the PNG, Markdown, two JSON files and receipt.')
-              : result === 'blocked' ? (zh ? '已阻塞 · Mac 离线，不生成零消息报告。' : 'Blocked · Mac offline. No zero-message report was created.')
-                : busy ? (zh ? '模拟获取、分析与出件中…' : 'Simulating prepare, analyze and render…')
+            {result === 'ready' ? (zh ? '演示完成。关闭详情，即可在微信插件下预览和下载样稿。' : 'Demo complete. Close this panel to preview or download the files below the WeChat plugin.')
+              : result === 'blocked' ? (zh ? '模拟设备离线，当前没有可交付文件。' : 'Simulated device offline. No files were delivered.')
+                : busy ? (zh ? '正在演示派单与交付…' : 'Simulating dispatch and delivery…')
                 : (zh ? '浏览器演示不会连接设备、读取聊天或开启定时。' : 'This demo never connects, reads chats, or schedules real work.')}
           </p>
         </div>
@@ -102,12 +102,12 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
         <article className="wechat-ticket" data-preview-state={result} aria-label={previewLabel}>
           <header><span className="wechat-label">{previewLabel}</span><span><Laptop size={14} /> report.png</span></header>
           {result === 'blocked' ? (
-            <div className="wechat-ticket-blocked"><CloudOff size={34} /><strong>{zh ? '等待 Mac 上线' : 'Waiting for Mac'}</strong><code>device-unavailable</code></div>
+            <div className="wechat-ticket-blocked"><CloudOff size={34} /><strong>{zh ? '等待模拟设备上线' : 'Waiting for simulated Mac'}</strong><code>device-unavailable</code></div>
           ) : (
             <figure className="wechat-native-report">
               <img data-wechat-native-preview src={nativeReportUrl}
                 alt={zh ? '原微信 Skill 渲染的合成群聊' + periods[periodIndex].zh : 'Synthetic ' + periods[periodIndex].en + ' recap rendered by the upstream WeChat Skill'} loading="lazy" />
-              <figcaption>{zh ? '合成群聊输入 · 原版 summary_img.py 渲染。运行后可在插件产物栏下载原图。' : 'Synthetic chat input, rendered by upstream summary_img.py. Run the task to download from the plugin.'}</figcaption>
+              <figcaption>{zh ? '长图由原微信 Skill 预先渲染，使用虚构聊天。运行演示后可下载。' : 'Pre-rendered by the original WeChat Skill from fictional chats. Run the demo to download it.'}</figcaption>
             </figure>
           )}
         </article>

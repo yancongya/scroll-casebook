@@ -1,152 +1,94 @@
-# 📺 刷案簿：每天视奸自己
+# 刷案簿 · Scroll Casebook
 
-> 白天说「就刷五分钟」，晚上打开报告：哟，这位嫌疑人怎么又是我？
+## 项目介绍
 
-**装给 Dot、Bot 或云端 Agent 的 B 站手账 Skill。** 扫一次码，CLI 只读采样，Cron 到点开工，把自己的观看留痕画成一张会讲故事的图。只调查本人，不窥探别人。
+刷案簿是给 Dot、Bot 和云端 Agent 用的**可插拔 CLI 自动化工作台**。它让 Agent 按统一入口调用不同的采集、分析和导出流程，把零散记录整理成可回看、可核对的报告或笔记。共用的是工具和任务约定，账号权限、数据和产物仍由各插件独立管理。
 
-![小电视探员的三站旅程：敲终端、追闹钟、翻开图表手账](docs/media/cli-cron-charts.png)
+**[打开交互落地页](https://yancongya.github.io/scroll-casebook/)**：在浏览器看脚手架与插件如何装配，试跑并下载公开样稿。网页无需登录，不会读取个人账号、连接 Mac 或启动定时任务。
 
-**CLI 采证 → Cron 提审 → 图表出庭。** **支持 24 小时云端托管**：自己的电脑可以关机，只要云端宿主支持按时唤醒和持久保存状态。不是全天高频刷接口，也不承诺每种 Bot 都能唤醒或发附件。
-
-**先试玩：[交互落地页工作台](landing/README.md)**。选五个 Agent 之一，看底座和插件装好后再跑第一项任务。网页是模拟演示，不需要扫码或输入凭证。落地页里的日报样例由 `sample-data/landing-daily-public/` 的公开合成快照与演示美术素材生成，保留「合成样稿」标识，不含真实账号或观看记录。
-
-## 🤖 复制这一句，交给你的 Agent
+## 框架怎么运转
 
 ```text
-请在你可后台调度、能保留本地状态的云电脑上安装 https://github.com/yancongya/scroll-casebook，按 README 先用合成数据跑通并发我一张样图，再让我扫码授权自己的 B 站账号；确认我选的周期、北京时间和投递私聊后，设置定时报告，凭证、观看历史和真实报告只留在私有运行目录，不提交 Git、不发邮件。
+用户 / Agent 宿主 → 刷案簿 CLI 与运行配置
+                    ├── 仓内插件 → 取证 → 分析 → 校验与导出
+                    └── 本机任务计划 → 授权设备上的独立 Skill → 成品与回执
 ```
 
-代码仓库可公开浏览；安装不需要把私人账号信息交给仓库。真实账号由本人扫码；没有安全的扫码交互，就先停在合成演示，不要让 Agent 向你索要 Cookie。
-
-## 🔍 这位小电视探员会什么？
-
-| 卖点 | 它干的事 |
+| 层 | 负责什么 |
 | --- | --- |
-| **CLI 化** | 安装、扫码、只读快照、生成报告，拆成可组合的命令。不必打开网页把收藏一条条抄进表格。 |
-| **Cron 托管** | 日、周、月、季、年可以独立设时间、错峰发。Dot 或其它宿主负责唤醒和投递，Skill 只收集、渲染和提供发送去重状态。 |
-| **图表化** | 观看节奏、热力日历、官方分区、标题关键词、进度榜和片单。季报 HTML 能直接点热力格和环图，不是把 PNG 塞进网页就下班。 |
-| **Agent 复盘** | 支持把具体标题、时段和回看理由写成小记，数字仍来自同一份事实模型。没有证据就不替你脑补剧情。 |
-| **一次出四份** | PNG 发私聊，HTML 下载后离线交互，Markdown 方便复盘，JSON 喂给别的工具。 |
+| **宿主** | Dot、Bot 或其他 Agent 负责按需调用、定时唤醒和投递。有私有任务时，由宿主确认设备、数据范围与接收方。 |
+| **共用脚手架** | `casebook.py` 管入口、环境检查和插件注册；运行配置引用需要的 CLI、媒体工具和私有目录。配置不保存凭证，也不自动授权。 |
+| **插件与预设** | 内置插件按需加载，负责各自的统计、分析与导出；周期、分析深度和笔记组织方式属于预设，不是新插件。FFmpeg 等同机工具由需要它的插件调用。 |
+| **跨设备接入** | `local-pipeline` 提供环境装配、任务计划和回执校验；独立 Skill 留在目标设备执行，实际调度与投递由宿主接线。 |
 
-## 🧩 两张插件卡，插进同一个底座
+[插件开发规范](references/plugin-development.md) · [跨设备任务与回执契约](references/local-device-pipeline.md)
 
-日报负责**长期跟踪**，视频研读负责**把一份材料学明白**。两个插件共用工具、运行环境和账号配置，但各自有入口和产物。两张透明底、复笔手绘 SVG 沿用刷案簿小电视探员。打开落地页弹窗，探员会逐帧查图表或对照胶片写笔记；下方是同一套画稿。想加第三种玩法，从[插件开发规范](references/plugin-development.md)起步，不用复制整套工程。
+## 核心特性
 
-需要调用另一台设备上的独立 Skill？[本机执行、宿主调度规范](references/local-device-pipeline.md)以微信总结为首个接入范例：Mac 上独立安装，宿主只负责任务、回执和经批准的交付。该接入不改变上述两项内置插件。
+- **一个入口，业务独立。** 运行环境可以复用，日报账本、研读证据和其他插件状态不混存。
+- **数据可追溯。** 报告保留统计口径，研读笔记可回到原片时间戳。多种格式可从同一份报告数据或成稿导出，但每个插件的交付清单不同。
+- **可离线验收，再接真实任务。** 先用合成样稿或本地材料验证。换机可按固定版本装配和检查，不复制旧机凭证；发现上游更新先审查，不自动升级。
+- **调度与执行分开。** 浏览器只演示；真实运行需相应工具和权限，定时还需要宿主支持唤醒、持久状态与投递。
 
-### 📺 日报：自己当嫌疑人，自己看证据
+## 项目结构
 
-<img src="landing/src/assets/report-scout.svg" alt="日报：小电视探员核查图表和日历" width="320" />
-
-- **追的是变化，不是每天抄一遍总数。** 有前后快照才比较收藏、待看等变化；缺基线就不报增减。保存的播放进度也不冒充真实观看时长。
-- **五种周期不是同一张纸改日期。** 日报回顾当天时段和片单，长周期看热力、分区和趋势。PNG、HTML、Markdown、JSON 从同一份数据生成。
-- **云端值班，按计划采样。** 宿主需要支持定时和持久状态。网页里的探员和热力图用合成数据，不会读取真实观看记录。
-
-### 🎞️ 视频研读：收藏夹不是脑子，暂停是为了学会
-
-<img src="landing/src/assets/study-scout.svg" alt="视频研读：小电视探员从胶片找关键帧，在看片台写笔记" width="320" />
-
-- **不把字幕切碎当总结。** 先看全片或全部分 P，按实操、理论、案例等内容组织；用字幕、关键帧和时间戳串起「讲了什么、怎么做、去哪段核对」。原片、示意和独立实测分开写。
-- **文档、网页、长图同稿输出。** 编辑用 Markdown，查证据用带原片定位的 HTML，回顾用长图；另有 JSON 和交付清单。普通研读默认保留所选证据，不把原视频和音频当成长期包袱。
-- **演示的视图不是写作预设。** 落地页可切时间轴、逐段精读和思维导图；真正影响笔记组织的是 CLI 的内容预设。缺字幕、关键画面或验证条件时标出缺口，不把猜测写成实测。
-
-```sh
-python casebook.py study preset list
-python casebook.py study pipeline --media tutorial.mp4 --out notes
+```text
+casebook.py  /  SKILL.md   CLI 总入口 / Agent 使用说明
+modules/                   插件注册、运行配置、业务模块与本机任务契约
+scripts/                   采集、统计、报告渲染及样稿同步脚本
+presets/  /  templates/   业务预设、环境版本清单、插件开发模板
+landing/  /  sample-data/  交互落地页 / 公开演示输入
+references/  /  tests/    使用与开发文档 / 自动化测试
 ```
 
-工作流会按阶段交接提纲、证据和成稿；设置可信 Agent 入口或按提示供稿即可续跑。步骤、结构化输入和 Blender 独立验收见[研读交付基线](references/study-delivery-baseline.md)。
+## 插件说明
 
-## 🎟️ 样图：数字真的住在插画里
+工作台展示四项能力；其中两个是内置 CLI 插件，GitHub 日报当前提供演示，微信群聊总结是独立 Mac Skill 的接入范例。
 
-**季度热力卷轴**：展开一张地图，把每天的留痕放到格子里。深蓝是记录密，灰格是未知；季报 HTML 可以点格子查当天。
-
-![合成季度报告：探员展开卷轴，纸上是按天的观看热力图](docs/media/synthetic-heatmap.png)
-
-**分区检票台**：左边的放大镜装官方分区环图，右边票盘放标题关键词。HTML 点环图能看独立视频数和该分区出现过几天。两种分类不混，谁也别冒充谁。
-
-![合成季度报告：放大镜内是分区环图，右侧票盘列出标题关键词](docs/media/synthetic-lens.png)
-
-**案卷页脚**：扫码回到刷案簿仓库。扫码即可打开公开项目，个人手账不会出现在仓库里。
-
-![刷案簿报告页脚：仓库名和指向新地址的二维码](docs/media/synthetic-footer.png)
-
-> 上面是仓库合成样例的实际渲染截图，不是真人历史。HTML 下载到本地浏览器打开；GitHub 或聊天内的文件预览可能不会执行交互。
-
-## 🧪 先审一个不存在的人：不用登录就能试
-
-需要 Python 3.10+。PNG 与同版 HTML 需要 Pillow 和支持简体中文的字体；非默认路径可用 `MEDIA_STEWARD_FONT` 指定本机字体，详见[运行说明](references/runtime.md)。
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install Pillow
-
-DEMO="$(mktemp -d)"
-python3 tests/fixtures/make_period_sample.py > "$DEMO/snapshot.json"
-python3 casebook.py report render "$DEMO/snapshot.json" \
-  --period 季 --on 2025-12-31 --synthetic --out "$DEMO/report.svg"
-python3 scripts/steward.py bundle "$DEMO/snapshot.json" \
-  --period 季 --on 2025-12-31 --out-dir "$DEMO/quarter"
-printf '样稿在：%s\n' "$DEMO/quarter"
-```
-
-统一入口先渲染一张 `report.svg`（不依赖 Pillow）；兼容的 `steward.py bundle` 再生成 `report.png`、`report.html`、`report.md` 和 `report.json`。打开 `report.png` 或 `report.html` 看交互；HTML 下载到本地浏览器打开，GitHub 或聊天内的文件预览可能不会执行交互。输出目录必须是新目录，不覆盖旧报告。
-
-<details>
-<summary><b>🔐 换成自己的账号：安装、扫码、验证</b></summary>
-
-```sh
-STATE="$HOME/.local/state/bilibili-skill"
-python3 scripts/steward.py --state "$STATE" setup
-python3 scripts/steward.py --state "$STATE" login
-python3 scripts/steward.py --state "$STATE" doctor --check-login
-PRIVATE="$(mktemp -d)"
-python3 scripts/steward.py --state "$STATE" snapshot --out "$PRIVATE/snapshot.json"
-python3 scripts/steward.py bundle "$PRIVATE/snapshot.json" \
-  --period 日 --out-dir "$PRIVATE/today"
-```
-
-不覆盖系统已有 CLI。若已在 Dot 上完成扫码，可以显式指定可信的 `--binary` 和原有 `--auth-home`，不要从浏览器搬 Cookie。手动 `snapshot` 是有限样本；资讯追更和待看快照扩展见[运行说明](references/runtime.md)。
-
-</details>
-
-## ⏰ Cron：电脑下班，探员接班
-
-在 Dot 上，让宿主定时唤醒 Agent；其它 Bot 可接自己的托管调度。**只改下面的配置不会创建定时任务。** 要在宿主另外设唤醒时刻；交付消息或附件也由宿主完成。
-
-```sh
-CRON_STATE="$HOME/.local/state/bilibili-cron"
-python3 casebook.py report cron --state "$CRON_STATE" set \
-  --periods 日 周 月 季 年 --deliver png
-python3 casebook.py report cron --state "$CRON_STATE" plan
-```
-
-宿主按自己设好的时刻调用 `python3 casebook.py report cron --state "$CRON_STATE" run --only 日` 等命令：日报负责采集，须传可信的 `--binary` 和 `--auth-home`；其余周期只聚合已有账本，例如 `run --only 周`。PNG 是示例投递格式；也可配置 HTML、MD 或 JSON。
-
-| 周期 | 错峰排法示例（北京时间，非自动默认） | 手账看什么 |
+| 插件 | 用来做什么 | 可用入口 / 边界 |
 | --- | --- | --- |
-| 日 | 每天 08:30 | 昨天哪段最密、在哪些视频之间换台 |
-| 周 | 周一 11:00 | 星期 × 时段热力、最密的几段记录 |
-| 月 | 每月 1 日 14:00 | 活跃日历、跨天重复遇见的 UP 和视频 |
-| 季 | 季初 1 日 17:00 | 上季各月分区怎么变、季度卷轴 |
-| 年 | 元旦 20:00 | 上年月度走势、季度章节、跨月重逢 |
+| **B站观看手账** | 回看自己的观看留痕、收藏与待看变化，按日、周、月、季、年出报 | 内置 `report`。可离线试跑；读本人记录才需授权 |
+| **视频研读** | 把视频、图文或已有证据整理成带时间定位的笔记，方便复做 | 内置 `study pipeline`。可先用本地文件，不需 B站账号 |
+| **GitHub 日报** | 一份晨读看待处理 PR、近期活动、上游变化和项目精选 | 当前仓库提供合成演示与报告渲染模板；未接入统一 CLI 的实时采集和定时 |
+| **微信群聊总结** | 生成日、周、月群报，回顾话题、活跃时段和发言排行 | 独立 Mac Skill，由刷案簿提供接入计划和回执校验；网页仅是合成演示 |
 
-发送器按 `claim → 发送 → commit` 记录状态，送达不明不盲目补发。暂停、格式和已搭好的状态约定见[定时运行与数据口径](references/contracts.md)。
+### B站观看手账
 
-## 🧾 探员守则
+按周期看时段、分区、关键词和片单，导出 PNG、交互 HTML、Markdown、JSON。没采到的日期标为「未知」，不补零；保存的播放进度也不冒充实际观看时长。
 
-- **历史留痕 ≠ 播放次数。** 收藏和稍后再看要拿同范围快照对比，没采到就写未知，不填 0。
-- **保存进度 ≠ 实看时间。** 「够看几部电影」是拿视频片长打比方，不是在给你的眼睛计时。
-- **凭证和真报告不进 Git。** 这里只放通用插画、合成截图与代码。默认不发邮件、不点赞、不改收藏。
-- **云端托管有前提。** 宿主出站、调度、附件投递和磁盘持久化可用才行；会话过期需要重新扫码。
+- `python3 casebook.py report --help` 查看入口；`report cron` 管理本地定时计划。
+- [B站试跑、扫码和 Cron 指南](references/bilibili-quickstart.md)保留样图、合成试跑命令及授权步骤。宿主另行配置定时唤醒与投递，且须能持久保存状态。
 
-[Skill 入口](SKILL.md) · [运行说明](references/runtime.md) · [统计与导出契约](references/contracts.md) · [第三方声明](THIRD_PARTY/README.md)
+### 视频研读
 
-## 插件入口
+先对照字幕、关键帧和时间戳，再整理步骤、原理和核对线索。支持从本地材料开始，按阶段续跑。默认以 Markdown、HTML 交付，长图可用于回顾；原片、示意和独立实测分开标注。
 
-一个 Skill，两条业务线；共用工具、环境和账号引用，不共用业务账本。新增能力优先归入现有插件的预设，不把预设当插件。
+```sh
+python3 casebook.py study preset list
+python3 casebook.py study pipeline --media tutorial.mp4 --out notes
+```
 
-- `python casebook.py report`：日、周、月、季、年报的统一入口；离线渲染用 `report render`，定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
-- `python casebook.py study pipeline`：开始、续跑和离线修订视频／图文笔记，MD、HTML 与长图共用同稿，不使用报告的定时投递或私有账本。
-- 账号准备、只读快照和四件套打包仍可用 `scripts/steward.py`；它是保留的兼容入口，不是第二套业务流程。
+完整流程见[研读交付基线](references/study-delivery-baseline.md)；Blender 类材料需要实测时，另见[实操验收](references/blender-verification.md)。
+
+### GitHub 日报
+
+落地页可切换收件箱与 PR、昨日活动、上游雷达、热榜与精选。暗色报告、Markdown 和结构化 JSON 使用仓库里的[合成快照](presets/github-daily-fixture.json)与[渲染模板](scripts/render_github_daily.py)；演示里的统计、接入和运行提示不代表读取了你的 GitHub 账号。
+
+### 微信群聊总结
+
+网页可选日、周、月和标准、深度、全文。每套公开样稿含 **PNG 长图、Markdown 群报、分析稿 JSON、增强版 JSON** 四份；刷案簿的模拟回执单独列出。长图由原微信 Skill 渲染，网页使用虚构聊天，不会查询微信。
+
+实际运行使用独立的 [微信总结 Skill](https://github.com/yancongya/wechat-mcp-macos)，需在 Mac 另行安装与授权。聊天原文和未获准的文件留在本机；Dots 只接收经批准的 PNG 与回执。先用 `python3 casebook.py local-pipeline list` 查看支持项，列表不代表已安装或已开通定时。
+
+[Mac 接入指南](references/local-plugins/wechat-summary.md) · [本机执行与跨设备调度](references/local-device-pipeline.md)
+
+## 给 Agent 的起步指令
+
+```text
+请从 https://github.com/yancongya/scroll-casebook 安装刷案簿。我会指定想试的插件。
+先用公开合成样稿或我指定的本地素材验证。未经我确认，不登录账号、不读取真实聊天，也不设定时或外发。需要真实数据或私聊投递时，先核对来源、范围和目的地。
+```
+
+新设备先用 `python3 casebook.py doctor` 核对工具，再用 `python3 casebook.py plugins` 查看已注册的内置插件。凭证、私人记录和真实报告不提交 Git。
+
+[Skill 入口](SKILL.md) · [运行说明](references/runtime.md) · [统计与导出契约](references/contracts.md) · [落地页维护](landing/README.md) · [第三方声明](THIRD_PARTY/README.md)

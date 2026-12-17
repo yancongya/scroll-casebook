@@ -122,7 +122,7 @@ export function WechatDeck({ landscape, options, onChange, onStartPresetDrag, sh
     <div className={`relative z-10 mt-2 grid items-center ${landscape ? 'grid-cols-[minmax(0,1fr)_39%] gap-x-2 gap-y-1' : 'gap-2'}`}>
       <div data-mecha-layer="armor-wings" className="animate-mecha-header min-w-0">
         <p className="text-[12px] font-bold leading-snug text-[#1C1B18]">
-          {zh ? 'Dots 派单 · Mac 本地出稿' : landscape ? 'Dots → Local Mac' : 'Dots dispatch · Mac render'}
+          {zh ? '群报演示 · 日 / 周 / 月' : 'Recap demo · Day / Week / Month'}
         </p>
         <p className="text-[10.5px] leading-snug text-[#5A554C]">
           {landscape
@@ -163,7 +163,7 @@ export function WechatDeck({ landscape, options, onChange, onStartPresetDrag, sh
         <div className="flex items-center justify-between gap-1">
           <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${options.online ? 'text-[#20775D]' : 'text-[#B6381D]'}`}>
             {options.online ? <Radio size={12} /> : <WifiOff size={12} />}
-            {options.online ? (zh ? 'Mac 在线' : 'Mac online') : (zh ? 'Mac 离线' : 'Mac offline')}
+            {options.online ? (zh ? '模拟在线' : 'Simulated online') : (zh ? '模拟离线' : 'Simulated offline')}
           </span>
           <RunButton {...controls} />
         </div>

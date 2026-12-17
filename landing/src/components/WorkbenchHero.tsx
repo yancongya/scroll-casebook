@@ -625,11 +625,11 @@ export function WorkbenchHero({
 
     const plugin4Start = plugin3Start + 620;
     const p4Tid = window.setTimeout(() => {
-      setStatusMessage(lang === 'zh' ? '正在插接插件 (4/4)：微信总结 · Mac 本地执行' : 'Docking plugin (4/4): WeChat recap · local Mac');
-      setDuckBubbleText(lang === 'zh' ? '微信总结 4/4：本机执行，Dots 调度' : 'WeChat recap 4/4: local Mac, Dots dispatch');
+      setStatusMessage(lang === 'zh' ? '正在插接插件 (4/4)：微信总结 · 公开样稿' : 'Docking plugin (4/4): WeChat recap · public samples');
+      setDuckBubbleText(lang === 'zh' ? '微信总结 4/4：长图、文档与 JSON' : 'WeChat recap 4/4: PNG, Markdown and JSON');
       spawnPluginWithPop('wechat-summary', [...WORKBENCH_PLUGINS]);
       addToast(lang === 'zh' ? '第四插槽 · 微信总结已接入' : 'Slot 04 · WeChat recap plugged',
-        lang === 'zh' ? '浏览器仅演示；真实数据始终留在 Mac' : 'Demo only; real chats remain on the Mac', '#20775D');
+        lang === 'zh' ? '浏览器只用虚构聊天，不连接 Mac' : 'Fictional chats only; the demo does not connect to a Mac', '#20775D');
     }, plugin4Start);
     agentTimersRef.current.push(p4Tid);
 
@@ -823,7 +823,7 @@ export function WorkbenchHero({
     }
 
     if (clamped === 2) {
-      // Step 2 -> Step 3: now install all three hot-pluggable skill plugins
+      // Step 2 -> Step 3: now install all four hot-pluggable skill plugins
       if (!installReady && installedPlugins.length < 3 && !pluginPhaseStartedRef.current) {
         handleInstallPluginsOnly();
       }
@@ -1076,7 +1076,7 @@ export function WorkbenchHero({
     if (isWechat && !wechatOptions.online) {
       onWechatStatus('blocked');
       setRevealedArtifacts((prev) => ({ ...prev, [id]: 0 }));
-      setStatusMessage(lang === 'zh' ? '微信任务已阻塞 · Mac 离线，不生成空报告' : 'WeChat task blocked · Mac offline; no empty report created');
+      setStatusMessage(lang === 'zh' ? '微信群报演示暂停 · 模拟设备离线，未交付文件' : 'WeChat demo paused · simulated device offline; no files delivered');
       addToast(lang === 'zh' ? 'Mac 离线' : 'Mac offline',
         lang === 'zh' ? '本次没有生成任何产物。' : 'No artifacts were generated.', '#9a3525');
       return;

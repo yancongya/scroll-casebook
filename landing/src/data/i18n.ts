@@ -23,7 +23,7 @@ export const COPY = {
       年: '年',
     },
     heroKicker: 'CLI 采证 · Cron 提审 · 图表出庭',
-    heroTitle: '给 Dot 与云端 Agent 的可插拔手绘自动化工作台',
+    heroTitle: '给 Dot 与云端 Agent 的可插拔工作台 · B站、视频研读、GitHub、微信',
     heroSub:
       '把插件与预设印章直接拖进居中的 Skills 机械核心即可热插拔生效；点击任意插件展开案卷弹窗。',
     toolbar: {
@@ -178,7 +178,7 @@ export const COPY = {
         '云端托管有前提：宿主须支持外网出站、定时唤醒、附件投递与磁盘持久化。',
       ],
       quickTryTitle: '免登录 · 本地 30 秒试跑合成样例',
-      footerDesc: '开源可插拔 CLI 自动化手账与视频结构化工作台。MIT License。',
+      footerDesc: '开源 CLI 工作台，含 B站日报、视频研读、GitHub 日报和微信群报。MIT License。',
       githubLink: '查看 GitHub 仓库',
     },
   },
@@ -204,7 +204,7 @@ export const COPY = {
       年: 'Year',
     },
     heroKicker: 'CLI Evidence · Cron Docket · Sketch Charts',
-    heroTitle: 'Pluggable Hand-Drawn CLI Workbench for Dot & Cloud Agents',
+    heroTitle: 'Pluggable workbench for Dot and cloud agents · Bilibili, Video Study, GitHub and WeChat',
     heroSub:
       'Drag plugins or preset stamps straight into the centered mechanical Skills core to hot-plug live; click any plugin to open its interactive inspection modal.',
     toolbar: {
@@ -359,7 +359,7 @@ export const COPY = {
         'Cloud Hosting Prerequisites: requires outbound HTTP, scheduled wake-up, attachments, and disk persistence.',
       ],
       quickTryTitle: 'No Login Needed · Try Synthetic Fixture Locally',
-      footerDesc: 'Open-source pluggable CLI automation journal & video digest workbench. MIT License.',
+      footerDesc: 'Open-source CLI workbench for Bilibili reports, video study, GitHub digests and WeChat recaps. MIT License.',
       githubLink: 'View on GitHub',
     },
   },
