@@ -44,3 +44,7 @@ MEDIA_STEWARD_FONT=/path/to/cjk-font.ttf python3 scripts/sync_landing_artifacts.
 
   脚本从演示快照聚合日报，显式调用 `write_bundle(model, out, cover=…, avatar=…, label="示例手账")`，重写 `landing/public/skill-media/casebook/daily/` 下的 `report.png`、`report.html`、`report.md`、`report.json`、`slices/`，并只替换 `landing/src/data/generatedSkillBundles.ts` 中「日」这一项及其 `generatedAt`。封面、头像、昵称、快照或编辑稿任一缺失时会报出具体路径并失败，不会悄悄退回 orbit 插画。
 - 完整同步仍用 `npm run sync:artifacts`；其中「日」同样走上述公开演示流程，其它周期沿用各自的合成样本。`npm run sync:verify` 继续做全量产物校验。
+
+## 第四个插件展示：微信总结
+
+网页导航的「04 微信」打开外接工作台。独立示例按微信总结 Skill 的日 / 周 / 月、默认降噪阈值、04:00 日界线生成合成预览。日维度用小时柱状图；周月显示每日趋势、日期 × 小时热力图和羽化热度条，可切日期检查。Mac 离线时演示返回 blocked，不展示空日报。站上不读取设备、不安装、不调度；真实接入用[本机执行规范](../references/local-device-pipeline.md)。

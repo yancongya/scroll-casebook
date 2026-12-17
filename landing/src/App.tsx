@@ -15,6 +15,7 @@ import { playPlugSound, playStampSound, playUnplugSound, setSoundMuted as applyS
 import { TopBar } from './components/TopBar';
 import { SkyBackdrop } from './components/SkyBackdrop';
 import { WorkbenchHero } from './components/WorkbenchHero';
+import { WechatPluginShowcase } from './components/WechatPluginShowcase';
 import { PluginDetailModal } from './components/PluginDetailModal';
 import { ScaffoldModal } from './components/ScaffoldModal';
 import { DeployModal } from './components/DeployModal';
@@ -418,9 +419,14 @@ export default function App() {
           resetSignal={resetSignal}
           onReset={handleReset}
           tutorialOpen={tutorialOpen}
-          onChangeTutorialOpen={setTutorialOpen}
+          onChangeTutorialOpen={(open) => {
+            if (!open || !['#wechat-plugin', '#wechat-playground'].includes(window.location.hash)) {
+              setTutorialOpen(open);
+            }
+          }}
           onNotify={addToast}
         />
+        <WechatPluginShowcase key={resetSignal} lang={lang} />
       </main>
 
       {/* Toast Notification Container */}

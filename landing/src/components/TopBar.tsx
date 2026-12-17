@@ -56,6 +56,14 @@ export function TopBar({
 
         {/* Right: Unified Workbench Controls + Primary CTA */}
         <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
+          <a
+            href="#wechat-plugin"
+            onClick={onCloseModals}
+            className="inline-flex min-h-7 items-center rounded-md border border-[#2C6955] bg-[#E4EFE1] px-1.5 text-[11px] font-bold text-[#174D42] focus-visible:outline-2 focus-visible:outline-offset-2"
+            aria-label={lang === 'zh' ? '第四个插件：微信总结' : 'Plugin 04: WeChat recap'}
+          >
+            <span aria-hidden="true">04</span><span className="ml-1 hidden sm:inline">{lang === 'zh' ? '微信' : 'WeChat'}</span>
+          </a>
           <div
             role="group"
             aria-label="Language switch"
@@ -126,7 +134,7 @@ export function TopBar({
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{t.toolbar.reset}</span>
-            <span className="sm:hidden">{t.toolbar.resetShort}</span>
+            <span className="sm:hidden max-[369px]:hidden">{t.toolbar.resetShort}</span>
           </button>
 
           <button
@@ -168,13 +176,14 @@ export function TopBar({
           <button
             type="button"
             onClick={onCopyPrompt}
-            className="ink-box-interactive inline-flex items-center gap-2 rounded-md bg-[#1C1B18] px-3.5 py-1.5 text-xs font-semibold text-[#FAF6EE] hover:bg-[#D94322] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+            aria-label={copiedPrompt ? t.ctaCopied : t.ctaCopyAgent}
+            className="ink-box-interactive inline-flex items-center gap-2 rounded-md bg-[#1C1B18] px-3.5 py-1.5 max-[369px]:px-2 text-xs font-semibold text-[#FAF6EE] hover:bg-[#D94322] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
           >
             {copiedPrompt ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">
               {copiedPrompt ? t.ctaCopied : t.ctaCopyAgent}
             </span>
-            <span className="sm:hidden">{copiedPrompt ? t.ctaCopiedShort : t.ctaCopyShort}</span>
+            <span className="sm:hidden max-[369px]:hidden">{copiedPrompt ? t.ctaCopiedShort : t.ctaCopyShort}</span>
           </button>
         </div>
       </div>
