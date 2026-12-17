@@ -30,7 +30,7 @@ def routes(plugins=REGISTRY):
         if p.api != 1:
             raise ValueError(f"unsupported plugin API: {p.id}")
         for k in (p.id,*p.aliases):
-            if k in result or k in {"doctor","plugins"}:
+            if k in result or k in {"doctor","plugins","local-pipeline"}:
                 raise ValueError(f"duplicate or reserved plugin route: {k}")
             result[k] = p
     return result

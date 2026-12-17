@@ -1,0 +1,10 @@
+{
+  "schema": "casebook-local-environment/v1",
+  "casebook_revision": "b34932976dcce4f2e91edfd27af3a0c5e716d849",
+  "common": ["Pillow==12.3.0"],
+  "mac": {
+    "plugin": "wechat-summary",
+    "revision": "041585b572b79ef876e7554101fcb81889f1deb9",
+    "dependencies": ["wechat-mcp-macos==0.1.1", "pycryptodome==3.23.0", "zstandard==0.25.0", "pilk==0.2.4", "faster-whisper==1.2.1", "mcp[cli]==1.26.0"]
+  }
+}

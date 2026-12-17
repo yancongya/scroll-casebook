@@ -20,13 +20,16 @@ def main(argv=None):
     registered = routes()
     parser = argparse.ArgumentParser(description="刷案簿 · 报告与课程插件", allow_abbrev=False)
     parser.add_argument("--profile", type=Path, help="private shared runtime profile (before feature)")
-    parser.add_argument("feature", choices=[*registered, "doctor", "plugins"])
+    parser.add_argument("feature", choices=[*registered, "doctor", "plugins", "local-pipeline"])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     if not args:
         parser.print_help()
         return 0
     a = parser.parse_args(args)
     try:
+        if a.feature == "local-pipeline":
+            from modules.local_pipeline import cli
+            return cli(a.args)
         rt = load(a.profile, {p.id for p in REGISTRY}) if a.profile else Runtime()
         manifest = {p.id: {"label": p.label, "api": p.api, "enabled": p.id not in rt.disabled,
                            "aliases": list(p.aliases)} for p in REGISTRY}

@@ -34,6 +34,8 @@
 [WeMM-Video c076ad2](https://github.com/Tencent/WeMM-Video/tree/c076ad2b6b58d5233e5d103f5b0d504755898d1c)。
 各仓库及模型按上游许可独立安装，不打包或复制上游源码和模型权重。仅运行自己审核过并固定版本的脚本，声明访问源与使用范围。
 
+这些研读引擎是 `study` 的同机外置依赖，不单独调度。依赖另一台设备并有独立数据边界的 Skill，使用[本机执行、宿主调度规范](local-device-pipeline.md)。
+
 ```bash
 python casebook.py study plan --bundle study-out --out plan.json
 python casebook.py study engine pilinote --api-url http://127.0.0.1:8000 -- queue-status
