@@ -53,7 +53,7 @@ export default function App() {
     }
   });
   const [activePlugins, setActivePlugins] = useState<PluginId[]>(DEFAULT_PLUGINS);
-  const [casebookPeriod, setCasebookPeriod] = useState<PeriodPreset>('季');
+  const [casebookPeriod, setCasebookPeriod] = useState<PeriodPreset>('日');
   const [videoPreset, setVideoPreset] = useState<VideoPreset>('timeline');
   const [githubFocus, setGithubFocus] = useState<GithubFocusPreset>('inbox');
   const [scaffold, setScaffold] = useState<ScaffoldOptions>(DEFAULT_SCAFFOLD);
@@ -274,7 +274,7 @@ export default function App() {
   const handleReset = () => {
     playStampSound();
     setActivePlugins(DEFAULT_PLUGINS);
-    setCasebookPeriod('季');
+    setCasebookPeriod('日');
     setVideoPreset('timeline');
     setGithubFocus('inbox');
     setScaffold(DEFAULT_SCAFFOLD);
