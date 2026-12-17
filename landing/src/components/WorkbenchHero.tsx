@@ -18,6 +18,7 @@ import {
   Lang,
   PeriodPreset,
   PluginId,
+  WORKBENCH_PLUGINS,
   ScaffoldModuleId,
   ScaffoldOptions,
   VideoPreset,
@@ -193,9 +194,6 @@ export function WorkbenchHero({
   const clockStr = formatSimulatedClock(simulatedMinutes);
   const nightActive = isNightWindow(simulatedMinutes);
   const skillMountedCount = activePlugins.length;
-  const isCasebookMounted = activePlugins.includes('casebook');
-  const isVideoMounted = activePlugins.includes('video-digest');
-  const isGithubMounted = activePlugins.includes('github-daily');
 
   const [isDesktop, setIsDesktop] = useState<boolean>(() => isRailLayout());
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
@@ -216,9 +214,10 @@ export function WorkbenchHero({
     casebook: false,
     'video-digest': false,
     'github-daily': false,
+    'wechat-summary': false,
   });
   const anyPluginExpanded =
-    expandedPlugins.casebook || expandedPlugins['video-digest'] || expandedPlugins['github-daily'];
+    Object.values(expandedPlugins).some(Boolean);
 
   const [dragSession, setDragSession] = useState<DragSession | null>(null);
   const [overCore, setOverCore] = useState(false);
@@ -456,7 +455,7 @@ export function WorkbenchHero({
       clearAgentTimers();
       setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
       setPluginDockSides(DEFAULT_PLUGIN_DOCK_SIDES);
-      setExpandedPlugins({ casebook: false, 'video-digest': false, 'github-daily': false });
+      setExpandedPlugins({ casebook: false, 'video-digest': false, 'github-daily': false, 'wechat-summary': false });
       setPromptText(getCopy(lang).deploySection.agentPrompt);
       setWorkbenchOpen(false);
       setInstallReady(false);
@@ -512,14 +511,12 @@ export function WorkbenchHero({
         : activeAdapter.labelEn;
 
   const spawnPluginWithPop = (id: PluginId, targetList: PluginId[]) => {
-    // Every plugin docks to the Core's left bay by default; a per-plugin lane
-    // offset stacks them vertically so the 142x48 dongles never overlap.
-    const side: DockSide = 'left';
+    const side = DEFAULT_PLUGIN_DOCK_SIDES[id];
     const coreHalfW = getCoreHalfWidth();
     const coreHalfH = getCoreHalfHeight();
     const coreOffY = getCoreCenterOffsetY();
     const dims = getUsbCompactDimensions(side);
-    const seedOffset = { x: -(coreHalfW + 100), y: coreOffY + LEFT_DOCK_LANE_OFFSET[id] };
+    const seedOffset = { x: (side === 'right' ? 1 : -1) * (coreHalfW + 100), y: coreOffY + LEFT_DOCK_LANE_OFFSET[id] };
     const flush = clampOffset2D(
       getUsbFlushDockOffset(
         seedOffset,
@@ -557,7 +554,7 @@ export function WorkbenchHero({
             : adapter.labelEn;
       addToast(
         lang === 'zh' ? `Agent 驱动已切换 · ${label}` : `Agent Switched · ${label}`,
-        lang === 'zh' ? '底层共有脚手架与三插件零改动接管' : 'Shared CLI core & 3 plugins seamlessly handed over',
+        lang === 'zh' ? '底层共有脚手架与四插件零改动接管' : 'Shared CLI core & 4 plugins seamlessly handed over',
         adapter.color
       );
     }
@@ -570,10 +567,10 @@ export function WorkbenchHero({
       setHighlightedScaffold(null);
       setStatusMessage(
         lang === 'zh'
-          ? `${agentDisplayLabel} 正在下载并插接技能插件 (1/3): B站 · 观看日报`
-          : `${agentDisplayLabel} installing plugin (1/3): Bilibili Daily`
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (1/4): B站 · 观看日报`
+          : `${agentDisplayLabel} installing plugin (1/4): Bilibili Daily`
       );
-      setDuckBubbleText(lang === 'zh' ? '下载安装插件 1/3: B站日报!' : 'Installing Bilibili Daily 1/3!');
+      setDuckBubbleText(lang === 'zh' ? '下载安装插件 1/4: B站日报!' : 'Installing Bilibili Daily 1/4!');
       spawnPluginWithPop('casebook', ['casebook']);
       addToast(
         lang === 'zh' ? '插件热插拔 · B站日报已接入' : 'Plugin Hot-Plug · Bilibili Daily Plugged',
@@ -586,11 +583,11 @@ export function WorkbenchHero({
     const p2Tid = window.setTimeout(() => {
       setStatusMessage(
         lang === 'zh'
-          ? `${agentDisplayLabel} 正在下载并插接技能插件 (2/3): 视频总结`
-          : `${agentDisplayLabel} installing plugin (2/3): Video Digest`
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (2/4): 视频总结`
+          : `${agentDisplayLabel} installing plugin (2/4): Video Digest`
       );
       setDuckBubbleText(
-        lang === 'zh' ? '下载安装插件 2/3: 视频总结!' : 'Installing Video Digest 2/3!'
+        lang === 'zh' ? '下载安装插件 2/4: 视频总结!' : 'Installing Video Digest 2/4!'
       );
       spawnPluginWithPop('video-digest', ['casebook', 'video-digest']);
       addToast(
@@ -605,11 +602,11 @@ export function WorkbenchHero({
     const p3Tid = window.setTimeout(() => {
       setStatusMessage(
         lang === 'zh'
-          ? `${agentDisplayLabel} 正在下载并插接技能插件 (3/3): GitHub 日报`
-          : `${agentDisplayLabel} installing plugin (3/3): GitHub Daily`
+          ? `${agentDisplayLabel} 正在下载并插接技能插件 (3/4): GitHub 日报`
+          : `${agentDisplayLabel} installing plugin (3/4): GitHub Daily`
       );
       setDuckBubbleText(
-        lang === 'zh' ? '下载安装插件 3/3: GitHub 日报!' : 'Installing GitHub Daily 3/3!'
+        lang === 'zh' ? '下载安装插件 3/4: GitHub 日报!' : 'Installing GitHub Daily 3/4!'
       );
       spawnPluginWithPop('github-daily', ['casebook', 'video-digest', 'github-daily']);
       addToast(
@@ -620,6 +617,16 @@ export function WorkbenchHero({
     }, plugin3Start);
     agentTimersRef.current.push(p3Tid);
 
+    const plugin4Start = plugin3Start + 620;
+    const p4Tid = window.setTimeout(() => {
+      setStatusMessage(lang === 'zh' ? '正在插接插件 (4/4)：微信总结 · Mac 本地执行' : 'Docking plugin (4/4): WeChat recap · local Mac');
+      setDuckBubbleText(lang === 'zh' ? '微信总结 4/4：本机执行，Dots 调度' : 'WeChat recap 4/4: local Mac, Dots dispatch');
+      spawnPluginWithPop('wechat-summary', [...WORKBENCH_PLUGINS]);
+      addToast(lang === 'zh' ? '第四插槽 · 微信总结已接入' : 'Slot 04 · WeChat recap plugged',
+        lang === 'zh' ? '浏览器仅演示；真实数据始终留在 Mac' : 'Demo only; real chats remain on the Mac', '#20775D');
+    }, plugin4Start);
+    agentTimersRef.current.push(p4Tid);
+
     const finishId = window.setTimeout(() => {
       setHighlightedScaffold(null);
       setTaskPhase('done');
@@ -629,10 +636,10 @@ export function WorkbenchHero({
       onBumpPulse();
       setStatusMessage(
         lang === 'zh'
-          ? `${agentDisplayLabel} 安装体检通过 · 6 大脚手架与三插件已就绪`
-          : `${agentDisplayLabel} setup verified · 6 scaffolds & 3 plugins ready`
+          ? `${agentDisplayLabel} 安装体检通过 · 6 大脚手架与四插件已就绪`
+          : `${agentDisplayLabel} setup verified · 6 scaffolds & 4 plugins ready`
       );
-      setDuckBubbleText(lang === 'zh' ? '出发巡航！三插件与底座已就位' : 'Scaffolds & 3 plugins online!');
+      setDuckBubbleText(lang === 'zh' ? '出发巡航！四插件与底座已就位' : 'Scaffolds & 4 plugins online!');
       addToast(
         lang === 'zh' ? '全部安装与热插拔就绪！' : 'Full Installation & Hot-Plugging Complete!',
         lang === 'zh'
@@ -644,12 +651,12 @@ export function WorkbenchHero({
       // Let the finished assembly read for a beat, then fade the day/night sky in.
       const skyRevealId = window.setTimeout(() => onInstallComplete(), 600);
       agentTimersRef.current.push(skyRevealId);
-    }, plugin3Start + 760);
+    }, plugin4Start + 760);
     agentTimersRef.current.push(finishId);
   };
 
   const handleInstallPluginsOnly = () => {
-    if (installReady || installedPlugins.length >= 3) return;
+    if (installReady || installedPlugins.length >= WORKBENCH_PLUGINS.length) return;
     if (['dispatching', 'running'].includes(taskPhase)) return;
     clearAgentTimers();
     const effectiveText =
@@ -679,8 +686,8 @@ export function WorkbenchHero({
     onBumpPulse();
     setStatusMessage(
       lang === 'zh'
-        ? `${agentDisplayLabel} 准备接入技能插件 (1/3): B站 · 观看日报`
-        : `${agentDisplayLabel} preparing plugin hot-plug (1/3): Bilibili Daily`
+        ? `${agentDisplayLabel} 准备接入技能插件 (1/4): B站 · 观看日报`
+        : `${agentDisplayLabel} preparing plugin hot-plug (1/4): Bilibili Daily`
     );
     schedulePluginInstallPhase(120);
   };
@@ -910,7 +917,15 @@ export function WorkbenchHero({
       lang === 'zh' ? `收到 ${agentDisplayLabel} 指令!` : `Got ${agentDisplayLabel} order!`
     );
 
-    const targets = compiled.targetPlugins;
+    if (compiled.targetPlugins.includes('wechat-summary')) {
+      if (!activePlugins.includes('wechat-summary')) onSetPlugins([...activePlugins, 'wechat-summary']);
+      if (compiled.targetPlugins.every((id) => id === 'wechat-summary')) {
+        setTaskPhase('done');
+        onOpenPluginModal('wechat-summary');
+        return;
+      }
+    }
+    const targets = compiled.targetPlugins.filter((id) => id !== 'wechat-summary');
     setRevealedArtifacts((prev) => {
       const next = { ...prev };
       targets.forEach((pid) => {
@@ -1047,12 +1062,17 @@ export function WorkbenchHero({
   const handleRunPluginTask = (id: PluginId) => {
     if (['preparing', 'installing', 'dispatching', 'running'].includes(taskPhase)) return;
 
-    const singleTaskPromptsZh: Record<PluginId, string> = {
+    if (id === 'wechat-summary') {
+      if (!activePlugins.includes(id)) onSetPlugins([...activePlugins, id]);
+      onOpenPluginModal(id);
+      return;
+    }
+    const singleTaskPromptsZh: Record<Exclude<PluginId, 'wechat-summary'>, string> = {
       casebook: `运行 B站 观看手账，按「${casebookPeriod}」生成 4 件套`,
       'video-digest': `运行视频研读 (${t.colPlugins.videoPresets[videoPreset]})，抽取音视频字幕关键帧并打包`,
       'github-daily': `运行 GitHub 仓库与 PR (${t.colPlugins.githubPresets[githubFocus]}) 整理`,
     };
-    const singleTaskPromptsEn: Record<PluginId, string> = {
+    const singleTaskPromptsEn: Record<Exclude<PluginId, 'wechat-summary'>, string> = {
       casebook: `Run Bilibili journal (${t.periods[casebookPeriod]}) and export 4-format bundle`,
       'video-digest': `Run Video digest (${t.colPlugins.videoPresets[videoPreset]}) and capture media + study bundle`,
       'github-daily': `Run GitHub repo & PR (${t.colPlugins.githubPresets[githubFocus]}) daily brief`,
@@ -1407,6 +1427,7 @@ export function WorkbenchHero({
         casebook: false,
         'video-digest': false,
         'github-daily': false,
+        'wechat-summary': false,
       });
     };
     window.addEventListener('click', handleOutsideClick);
@@ -1423,12 +1444,14 @@ export function WorkbenchHero({
           casebook: false,
           'video-digest': false,
           'github-daily': false,
+          'wechat-summary': false,
         };
       }
       return {
         casebook: id === 'casebook',
         'video-digest': id === 'video-digest',
         'github-daily': id === 'github-daily',
+        'wechat-summary': id === 'wechat-summary',
       };
     });
   };
@@ -1941,9 +1964,6 @@ export function WorkbenchHero({
     return tok.value.toUpperCase();
   };
 
-  const casebookPos = getLivePluginOffset('casebook');
-  const videoPos = getLivePluginOffset('video-digest');
-  const githubPos = getLivePluginOffset('github-daily');
 
   const isDraggingPlugin = (id: PluginId) =>
     Boolean(
@@ -1976,8 +1996,7 @@ export function WorkbenchHero({
   };
 
   const getPluginRenderLayout = (id: PluginId) => {
-    const compactOffset =
-      id === 'casebook' ? casebookPos : id === 'video-digest' ? videoPos : githubPos;
+    const compactOffset = getLivePluginOffset(id);
     const isExp = expandedPlugins[id];
     const side = pluginDockSides[id];
     const compactDims = getUsbCompactDimensions(side);
@@ -2052,10 +2071,7 @@ export function WorkbenchHero({
     };
   };
 
-  const casebookLayout = getPluginRenderLayout('casebook');
-  const videoLayout = getPluginRenderLayout('video-digest');
-  const githubLayout = getPluginRenderLayout('github-daily');
-  const allPluginLayouts = [casebookLayout, videoLayout, githubLayout];
+  const allPluginLayouts = WORKBENCH_PLUGINS.map(getPluginRenderLayout);
   const xNudges = allPluginLayouts.map((l) => l.coreNudgeX).filter((v) => v !== 0);
   const activeCoreNudgeX =
     xNudges.some((v) => v > 0) && xNudges.some((v) => v < 0)
@@ -2259,7 +2275,7 @@ export function WorkbenchHero({
                 </span>
               </button>
               <span className="font-mono text-xs font-bold text-[#D94322] tabular-nums">
-                {skillMountedCount}/3
+                {skillMountedCount}/{WORKBENCH_PLUGINS.length}
               </span>
               <button
                 type="button"
@@ -2549,250 +2565,91 @@ export function WorkbenchHero({
         </div>
       </div>
 
-      {/* USB Plugin tray: under the scaffold on mobile/portrait; on lg it collapses to
-          `contents` so all 3 USB dongles dock flush around the Core. */}
-      <div data-plugin-tray className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3 lg:contents">
-
-      {/* USB PLUGIN DONGLE 1: Casebook (Hidden until Downloaded/Installed!) */}
-      {installedPlugins.includes('casebook') && (
-      <div
-        data-plugin-cartridge="casebook"
-        style={
-          isDesktop
-            ? spawningPlugin === 'casebook'
-              ? {
-                  transform: 'translate(calc(-50% + 0px), calc(-50% + 20px)) scale(0.35)',
-                  opacity: 0,
-                  pointerEvents: 'none',
+      {/* Shared four-cartridge rail; narrow layouts use the same state and plug actions in a tray. */}
+      <div data-plugin-tray className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4 lg:contents">
+        {WORKBENCH_PLUGINS.filter((id) => installedPlugins.includes(id)).map((id) => {
+          const layout = getPluginRenderLayout(id);
+          const mounted = activePlugins.includes(id);
+          return (
+            <div
+              key={id}
+              data-plugin-cartridge={id}
+              style={
+                isDesktop
+                  ? spawningPlugin === id
+                    ? {
+                        transform: 'translate(calc(-50% + 0px), calc(-50% + 20px)) scale(0.35)',
+                        opacity: 0,
+                        pointerEvents: 'none',
+                      }
+                    : {
+                        transform: `translate(calc(-50% + ${layout.renderOffset.x}px), calc(-50% + ${layout.renderOffset.y}px)) scale(1)`,
+                        opacity: 1,
+                      }
+                  : getTrayDragStyle(id)
+              }
+              className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}${layout.effectiveExpanded ? 'col-span-2 sm:col-span-2 ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
+                isDraggingPlugin(id)
+                  ? 'z-30'
+                  : `${frontPlugin === id ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`
+              }`}
+            >
+              <PluginUsbDongle
+                id={id}
+                lang={lang}
+                mounted={mounted}
+                expanded={layout.effectiveExpanded}
+                landscape={layout.landscape}
+                dockSide={pluginDockSides[id]}
+                isDesktop={isDesktop}
+                isDragging={isDraggingPlugin(id)}
+                overCore={overCore}
+                isGenerating={generatingPlugins.includes(id)}
+                strainRatio={isDraggingPlugin(id) ? cordStrain : 0}
+                connectRatio={isDraggingPlugin(id) ? connectProgress : 0}
+                casebookPeriod={casebookPeriod}
+                videoPreset={videoPreset}
+                githubFocus={githubFocus}
+                expandedWidth={layout.expandedWidth}
+                artifactBatch={artifactBatches[id]}
+                revealedArtifactCount={revealedArtifacts[id] ?? 0}
+                seenArtifactIds={seenArtifactIds}
+                shouldSuppressClick={() => suppressNextClickRef.current}
+                onStartDrag={(e) =>
+                  startDrag(
+                    {
+                      kind: 'plugin',
+                      id,
+                      currentlyMounted: mounted,
+                      originOffset: layout.renderOffset,
+                      expanded: layout.effectiveExpanded,
+                      cardWidth: layout.effectiveExpanded
+                        ? layout.expandedWidth
+                        : layout.compactDims.width,
+                      cardHeight: layout.effectiveExpanded
+                        ? layout.expandedHeight
+                        : layout.compactDims.height,
+                    },
+                    e
+                  )
                 }
-              : {
-                  transform: `translate(calc(-50% + ${casebookLayout.renderOffset.x}px), calc(-50% + ${casebookLayout.renderOffset.y}px)) scale(1)`,
-                  opacity: 1,
-                }
-            : getTrayDragStyle('casebook')
-        }
-        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
-          isDraggingPlugin('casebook')
-            ? 'z-30'
-            : `${frontPlugin === 'casebook' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`
-        }`}
-      >
-        <PluginUsbDongle
-          id="casebook"
-          lang={lang}
-          mounted={isCasebookMounted}
-          expanded={casebookLayout.effectiveExpanded}
-          landscape={casebookLayout.landscape}
-          dockSide={pluginDockSides.casebook}
-          isDesktop={isDesktop}
-          isDragging={isDraggingPlugin('casebook')}
-          overCore={overCore}
-          isGenerating={generatingPlugins.includes('casebook')}
-          strainRatio={isDraggingPlugin('casebook') ? cordStrain : 0}
-          connectRatio={isDraggingPlugin('casebook') ? connectProgress : 0}
-          casebookPeriod={casebookPeriod}
-          videoPreset={videoPreset}
-          githubFocus={githubFocus}
-          expandedWidth={casebookLayout.expandedWidth}
-          artifactBatch={artifactBatches.casebook}
-          revealedArtifactCount={revealedArtifacts.casebook ?? 0}
-          seenArtifactIds={seenArtifactIds}
-          shouldSuppressClick={() => suppressNextClickRef.current}
-          onStartDrag={(e) =>
-            startDrag(
-              {
-                kind: 'plugin',
-                id: 'casebook',
-                currentlyMounted: isCasebookMounted,
-                originOffset: casebookLayout.renderOffset,
-                expanded: casebookLayout.effectiveExpanded,
-                cardWidth: casebookLayout.effectiveExpanded
-                  ? casebookLayout.expandedWidth
-                  : casebookLayout.compactDims.width,
-                cardHeight: casebookLayout.effectiveExpanded
-                  ? casebookLayout.expandedHeight
-                  : casebookLayout.compactDims.height,
-              },
-              e
-            )
-          }
-          onStartPresetDrag={(token, e) => startDrag(token, e)}
-          onToggleExpand={() => handleToggleUsbExpand('casebook')}
-          onToggleMount={() => handleCornerToggleMount('casebook')}
-          onRunPluginTask={() => handleRunPluginTask('casebook')}
-          onOpenModal={() => onOpenPluginModal('casebook')}
-          onChangePeriod={onChangePeriod}
-          onChangeVideoPreset={onChangeVideoPreset}
-          onChangeGithubFocus={onChangeGithubFocus}
-          onPreviewArtifact={(artifactId) => {
-            playStampSound();
-            setSeenArtifactIds((prev) => ({ ...prev, [artifactId]: true }));
-            setArtifactPreview({ pluginId: 'casebook', artifactId });
-          }}
-        />
-      </div>
-      )}
-
-      {/* USB PLUGIN DONGLE 2: Video Digest (Hidden until Downloaded/Installed!) */}
-      {installedPlugins.includes('video-digest') && (
-      <div
-        data-plugin-cartridge="video-digest"
-        style={
-          isDesktop
-            ? spawningPlugin === 'video-digest'
-              ? {
-                  transform: 'translate(calc(-50% + 0px), calc(-50% + 20px)) scale(0.35)',
-                  opacity: 0,
-                  pointerEvents: 'none',
-                }
-              : {
-                  transform: `translate(calc(-50% + ${videoLayout.renderOffset.x}px), calc(-50% + ${videoLayout.renderOffset.y}px)) scale(1)`,
-                  opacity: 1,
-                }
-            : getTrayDragStyle('video-digest')
-        }
-        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
-          isDraggingPlugin('video-digest')
-            ? 'z-30'
-            : `${frontPlugin === 'video-digest' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`
-        }`}
-      >
-        <PluginUsbDongle
-          id="video-digest"
-          lang={lang}
-          mounted={isVideoMounted}
-          expanded={videoLayout.effectiveExpanded}
-          landscape={videoLayout.landscape}
-          dockSide={pluginDockSides['video-digest']}
-          isDesktop={isDesktop}
-          isDragging={isDraggingPlugin('video-digest')}
-          overCore={overCore}
-          isGenerating={generatingPlugins.includes('video-digest')}
-          strainRatio={isDraggingPlugin('video-digest') ? cordStrain : 0}
-          connectRatio={isDraggingPlugin('video-digest') ? connectProgress : 0}
-          casebookPeriod={casebookPeriod}
-          videoPreset={videoPreset}
-          githubFocus={githubFocus}
-          expandedWidth={videoLayout.expandedWidth}
-          artifactBatch={artifactBatches['video-digest']}
-          revealedArtifactCount={revealedArtifacts['video-digest'] ?? 0}
-          seenArtifactIds={seenArtifactIds}
-          shouldSuppressClick={() => suppressNextClickRef.current}
-          onStartDrag={(e) =>
-            startDrag(
-              {
-                kind: 'plugin',
-                id: 'video-digest',
-                currentlyMounted: isVideoMounted,
-                originOffset: videoLayout.renderOffset,
-                expanded: videoLayout.effectiveExpanded,
-                cardWidth: videoLayout.effectiveExpanded
-                  ? videoLayout.expandedWidth
-                  : videoLayout.compactDims.width,
-                cardHeight: videoLayout.effectiveExpanded
-                  ? videoLayout.expandedHeight
-                  : videoLayout.compactDims.height,
-              },
-              e
-            )
-          }
-          onStartPresetDrag={(token, e) => startDrag(token, e)}
-          onToggleExpand={() => handleToggleUsbExpand('video-digest')}
-          onToggleMount={() => handleCornerToggleMount('video-digest')}
-          onRunPluginTask={() => handleRunPluginTask('video-digest')}
-          onOpenModal={() => onOpenPluginModal('video-digest')}
-          onChangePeriod={onChangePeriod}
-          onChangeVideoPreset={onChangeVideoPreset}
-          onChangeGithubFocus={onChangeGithubFocus}
-          onPreviewArtifact={(artifactId) => {
-            playStampSound();
-            setSeenArtifactIds((prev) => ({ ...prev, [artifactId]: true }));
-            setArtifactPreview({ pluginId: 'video-digest', artifactId });
-          }}
-        />
-      </div>
-      )}
-
-      {/* USB PLUGIN DONGLE 3: GitHub Daily (90°-Rotated Bottom-Docked USB!) */}
-      {installedPlugins.includes('github-daily') && (
-      <div
-        data-plugin-cartridge="github-daily"
-        style={
-          isDesktop
-            ? spawningPlugin === 'github-daily'
-              ? {
-                  transform: 'translate(calc(-50% + 0px), calc(-50% + 20px)) scale(0.35)',
-                  opacity: 0,
-                  pointerEvents: 'none',
-                }
-              : {
-                  transform: `translate(calc(-50% + ${githubLayout.renderOffset.x}px), calc(-50% + ${githubLayout.renderOffset.y}px)) scale(1)`,
-                  opacity: 1,
-                }
-            : getTrayDragStyle('github-daily')
-        }
-        className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
-          isDraggingPlugin('github-daily')
-            ? 'z-30'
-            : `${frontPlugin === 'github-daily' ? 'z-25' : 'z-20'} transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`
-        }`}
-      >
-        <PluginUsbDongle
-          id="github-daily"
-          lang={lang}
-          mounted={isGithubMounted}
-          expanded={githubLayout.effectiveExpanded}
-          landscape={githubLayout.landscape}
-          dockSide={pluginDockSides['github-daily']}
-          isDesktop={isDesktop}
-          isDragging={isDraggingPlugin('github-daily')}
-          overCore={overCore}
-          isGenerating={generatingPlugins.includes('github-daily')}
-          strainRatio={isDraggingPlugin('github-daily') ? cordStrain : 0}
-          connectRatio={isDraggingPlugin('github-daily') ? connectProgress : 0}
-          casebookPeriod={casebookPeriod}
-          videoPreset={videoPreset}
-          githubFocus={githubFocus}
-          expandedWidth={githubLayout.expandedWidth}
-          artifactBatch={artifactBatches['github-daily']}
-          revealedArtifactCount={revealedArtifacts['github-daily'] ?? 0}
-          seenArtifactIds={seenArtifactIds}
-          shouldSuppressClick={() => suppressNextClickRef.current}
-          onStartDrag={(e) =>
-            startDrag(
-              {
-                kind: 'plugin',
-                id: 'github-daily',
-                currentlyMounted: isGithubMounted,
-                originOffset: githubLayout.renderOffset,
-                expanded: githubLayout.effectiveExpanded,
-                cardWidth: githubLayout.effectiveExpanded
-                  ? githubLayout.expandedWidth
-                  : githubLayout.compactDims.width,
-                cardHeight: githubLayout.effectiveExpanded
-                  ? githubLayout.expandedHeight
-                  : githubLayout.compactDims.height,
-              },
-              e
-            )
-          }
-          onStartPresetDrag={(token, e) => startDrag(token, e)}
-          onToggleExpand={() => handleToggleUsbExpand('github-daily')}
-          onToggleMount={() => handleCornerToggleMount('github-daily')}
-          onRunPluginTask={() => handleRunPluginTask('github-daily')}
-          onOpenModal={() => onOpenPluginModal('github-daily')}
-          onChangePeriod={onChangePeriod}
-          onChangeVideoPreset={onChangeVideoPreset}
-          onChangeGithubFocus={onChangeGithubFocus}
-          onPreviewArtifact={(artifactId) => {
-            playStampSound();
-            setSeenArtifactIds((prev) => ({ ...prev, [artifactId]: true }));
-            setArtifactPreview({ pluginId: 'github-daily', artifactId });
-          }}
-        />
-      </div>
-      )}
-
+                onStartPresetDrag={(token, e) => startDrag(token, e)}
+                onToggleExpand={() => handleToggleUsbExpand(id)}
+                onToggleMount={() => handleCornerToggleMount(id)}
+                onRunPluginTask={() => handleRunPluginTask(id)}
+                onOpenModal={() => onOpenPluginModal(id)}
+                onChangePeriod={onChangePeriod}
+                onChangeVideoPreset={onChangeVideoPreset}
+                onChangeGithubFocus={onChangeGithubFocus}
+                onPreviewArtifact={(artifactId) => {
+                  playStampSound();
+                  setSeenArtifactIds((prev) => ({ ...prev, [artifactId]: true }));
+                  setArtifactPreview({ pluginId: id, artifactId });
+                }}
+              />
+            </div>
+          );
+        })}
       </div>
 
       {/* Floating Ghost only when dragging Preset / Format Stamp onto Core */}

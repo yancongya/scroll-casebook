@@ -44,11 +44,11 @@ export function WechatPluginShowcase({ lang }: { lang: Lang }) {
   const previewLabel = zh ? '合成演示 · 非真实聊天' : 'SYNTHETIC DEMO · NO REAL CHATS';
 
   return (
-    <section id="wechat-plugin" tabIndex={-1} className="wechat-bay" aria-labelledby="wechat-plugin-title">
+    <section id="wechat-plugin" tabIndex={-1} className="wechat-bay wechat-bay--embedded" aria-labelledby="wechat-plugin-title">
       <header className="wechat-bay-header">
         <div>
           <p className="wechat-eyebrow"><span>04</span> {zh ? '外接工作台 / LOCAL DEVICE' : 'EXTERNAL DEVICE / LOCAL RUNNER'}</p>
-          <h2 id="wechat-plugin-title">{zh ? '微信群聊总结' : 'WeChat group recap'}</h2>
+          <h3 id="wechat-plugin-title" className="sr-only">{zh ? '微信插件工作流' : 'WeChat plugin workflow'}</h3>
           <p className="wechat-lead">{zh ? '聊天留在 Mac，Dots 只收成品。' : 'Chats stay on the Mac. Dots only gets the approved report.'}</p>
           <p>{zh ? '这一号插件不接管原微信 Skill。新设备按清单装配，先核对版本，再做日、周、月报。' : 'The original Skill stays independent. Rebuild from the manifest, verify versions, then make daily, weekly or monthly recaps.'}</p>
         </div>

@@ -174,7 +174,7 @@ export function GuidedTutorialModal({
     (taskPhase === 'scaffolds-ready' || (workbenchOpen && scaffoldCount >= 6)) &&
     installedPluginCount === 0 &&
     !installReady;
-  const isInstallingPlugins = !installReady && installedPluginCount > 0 && installedPluginCount < 3;
+  const isInstallingPlugins = !installReady && installedPluginCount > 0 && installedPluginCount < 4;
 
   const steps = [
     {
@@ -240,23 +240,23 @@ export function GuidedTutorialModal({
       titleZh: '第三步：安装技能插件与热插拔体验',
       titleEn: 'Step 3: Install Plugins & Hot-Plug Cartridges',
       descZh:
-        '「B站日报」「视频研读」与「GitHub 日报」已按热插拔 U 盘形态接入机械核心四周。接入后可往外拉扯热拔出、点击角落开关快速拔插，或点开卡片切换 4+1 预设。',
+        'B站日报、视频研读、GitHub 日报和微信总结作为四个可插拔 U 盘接入机械核心。点击角落开关或拖拽插拔，展开微信 U 盘可打开 Mac 群报演示。',
       descEn:
-        'Bilibili Daily, Video Study, and GitHub Daily now mount around the mechanical core as compact USB cartridges. Pull outward to hot-unplug, use the corner toggle, or click to inspect.',
+        'Bilibili Daily, Video Study, GitHub Daily and WeChat recap mount around the core as USB cartridges. Pull outward to hot-unplug, use the corner toggle, or click to inspect.',
       nextLabelZh: '完成体验',
       nextLabelEn: 'Got it',
       statusBadge: isInstallingPlugins || (!installReady && installedPluginCount === 0)
         ? {
             busy: true,
             tone: 'amber' as const,
-            zh: `正在安装并插接技能插件 (${installedPluginCount}/3)…`,
-            en: `Installing & docking plugins (${installedPluginCount}/3)…`,
+            zh: `正在安装并插接技能插件 (${installedPluginCount}/4)…`,
+            en: `Installing & docking plugins (${installedPluginCount}/4)…`,
           }
         : {
             busy: false,
             tone: 'green' as const,
-            zh: '三大插件已插接就绪 · 自由拖拽拔插或点击展开',
-            en: 'All 3 plugins mounted · Drag to hot-plug or click to expand',
+            zh: '四个插件已插接就绪 · 自由拖拽拔插或点击展开',
+            en: 'All 4 plugins mounted · Drag to hot-plug or click to expand',
           },
     },
   ];

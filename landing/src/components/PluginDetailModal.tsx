@@ -1,3 +1,4 @@
+import { WechatPluginShowcase } from './WechatPluginShowcase';
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -562,16 +563,17 @@ export function PluginDetailModal({
   };
 
   const isGithubModal = pluginId === 'github-daily';
+  const isWechatModal = pluginId === 'wechat-summary';
 
   const modalTitle =
-    pluginId === 'casebook'
+    isWechatModal ? (lang === 'zh' ? '微信群聊总结' : 'WeChat group recap') : pluginId === 'casebook'
       ? t.colPlugins.casebookTitle
       : pluginId === 'video-digest'
         ? t.colPlugins.videoTitle
         : t.colPlugins.githubTitle;
 
   const accentColor =
-    pluginId === 'casebook' ? '#D94322' : pluginId === 'video-digest' ? '#235789' : '#9BEBA6';
+    isWechatModal ? '#174D42' : pluginId === 'casebook' ? '#D94322' : pluginId === 'video-digest' ? '#235789' : '#9BEBA6';
 
   return (
     <div
@@ -607,7 +609,7 @@ export function PluginDetailModal({
               className={`text-[11px] font-bold tracking-wide ${isGithubModal ? 'font-mono' : ''}`}
               style={{ color: accentColor }}
             >
-              {pluginId === 'casebook'
+              {isWechatModal ? (lang === 'zh' ? '插件四 · Mac 本地执行' : '04 · LOCAL MAC RUNNER') : pluginId === 'casebook'
                 ? t.casebookSection.eyebrow
                 : pluginId === 'video-digest'
                   ? t.videoSection.eyebrow
@@ -667,7 +669,9 @@ export function PluginDetailModal({
           </div>
         </div>
 
-        {!isGithubModal ? (
+        {isWechatModal ? (
+          <WechatPluginShowcase lang={lang} />
+        ) : !isGithubModal ? (
           <PluginFeatureHero id={pluginId} lang={lang} />
         ) : (
           <section className="mt-3 grid grid-cols-1 gap-4 border-b border-[#2D3B43] pb-3.5 sm:grid-cols-[152px_minmax(0,1fr)] items-center">

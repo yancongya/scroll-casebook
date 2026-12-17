@@ -1,5 +1,6 @@
 export type Lang = 'zh' | 'en';
-export type PluginId = 'casebook' | 'video-digest' | 'github-daily';
+export const WORKBENCH_PLUGINS = ['casebook', 'video-digest', 'github-daily', 'wechat-summary'] as const;
+export type PluginId = (typeof WORKBENCH_PLUGINS)[number];
 export type ScaffoldModuleId =
   | 'bili-cli'
   | 'asr'

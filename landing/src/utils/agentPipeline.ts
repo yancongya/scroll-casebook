@@ -3,6 +3,7 @@ import {
   Lang,
   PeriodPreset,
   PluginId,
+  WORKBENCH_PLUGINS,
   ScaffoldModuleId,
   VideoPreset,
 } from '../data/casebookData';
@@ -177,15 +178,16 @@ export function compileAgentPrompt(params: {
     Boolean(params.forceInstall) ||
     /(安装|部署|体检|初始化|克隆|install|setup|doctor|clone|init|github\.com)/.test(lower);
 
+  const wantsWechat = /(微信|群聊|wechat|wechat-summary)/.test(lower);
   const wantsGithub =
     /(github|pr|star|热榜|开源|上游|贡献|收件箱|雷达|commit|repo|trending|radar|inbox|activity|晨读)/.test(
       lower
     );
-  const wantsCasebook =
+  const wantsCasebook = !wantsWechat && (
     /(周报|月报|季报|年报|刷案簿|b站|历史|观看|手账|casebook|report|journal|quarterly)/.test(
       lower
     ) ||
-    (!wantsGithub && /(日报|cron|托管|daily)/.test(lower));
+    (!wantsGithub && /(日报|cron|托管|daily)/.test(lower)));
   const wantsVideo =
     /(视频|bv|字幕|语音|asr|whisper|思维导图|精读|时间轴|切片|blender|3d|复刻|建模|材质|goal|video|study|mindmap|timeline|digest)/.test(
       lower
@@ -193,12 +195,15 @@ export function compileAgentPrompt(params: {
 
   let targetPlugins: PluginId[] = [...params.currentPlugins];
   if (isInstall) {
-    targetPlugins = ['casebook', 'video-digest', 'github-daily'];
-  } else if (wantsCasebook || wantsVideo || wantsGithub) {
+    targetPlugins = [...WORKBENCH_PLUGINS];
+  } else if (wantsWechat && !wantsGithub && !wantsVideo) {
+    targetPlugins = ['wechat-summary'];
+  } else if (wantsCasebook || wantsVideo || wantsGithub || wantsWechat) {
     const picked = new Set<PluginId>(params.currentPlugins);
     if (wantsCasebook) picked.add('casebook');
     if (wantsVideo) picked.add('video-digest');
     if (wantsGithub) picked.add('github-daily');
+    if (wantsWechat) picked.add('wechat-summary');
     targetPlugins = Array.from(picked);
   } else if (targetPlugins.length === 0) {
     targetPlugins = ['casebook', 'video-digest', 'github-daily'];
@@ -252,6 +257,9 @@ export function compileAgentPrompt(params: {
     }
     if (targetPlugins.includes('video-digest')) {
       baseCliParts.push(`python3 casebook.py --profile "$PROFILE" study pipeline --preset ${effectiveVideo}${studyExtraFlags}`);
+    }
+    if (targetPlugins.includes('wechat-summary')) {
+      baseCliParts.push('python3 casebook.py local-pipeline environment plan --target mac');
     }
     if (targetPlugins.includes('github-daily')) {
       baseCliParts.push(`python3 casebook.py github daily --focus ${effectiveGithub} --state "$STATE"`);

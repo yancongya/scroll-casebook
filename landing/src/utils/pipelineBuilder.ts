@@ -86,6 +86,10 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
       );
     }
 
+    if (activePlugins.includes('wechat-summary')) {
+      commands.push('python3 casebook.py local-pipeline environment plan --target mac');
+    }
+
     if (activePlugins.includes('github-daily')) {
       const editorialFlag = scaffold.agentEditorial ? ' --editorial ./gh-editorial.json' : '';
       commands.push(
@@ -141,6 +145,10 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
           outputs: ['png', 'html', 'md', 'json'],
         };
       }
+      if (id === 'wechat-summary') {
+        return { id, execution: 'local-macos', transport: 'job-and-receipt',
+          outputs: ['png'], browserSimulation: true };
+      }
       if (id === 'github-daily') {
         return {
           id: 'github-daily',
@@ -185,6 +193,9 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
                 `[渲染器 study_render] 已输出新版研读长图与互动页 (${videoPreset === 'blender' ? 'goal_eval.png + html' : 'lesson-long.png + lesson.html'})`,
               ]
             : []),
+          ...(activePlugins.includes('wechat-summary')
+            ? ['[微信总结] 仅计划 Mac 本机任务；演示在第四插件卡内。']
+            : []),
           ...(activePlugins.includes('github-daily')
             ? [
                 `[插件: GitHub 日报 github-daily] 焦点「${githubFocus}」· 分离查询 PR 待办队列 + 52 周贡献热力 + 上游雷达`,
@@ -212,6 +223,9 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
                     : `[plugin: study] preset "${videoPreset}" · Agent prompt routing/synthesis + ASR/OCR`,
                 `[renderer] Emitted structured preset artifacts (${videoPreset === 'blender' ? 'goal_eval.png + html' : 'lesson-long.png + lesson.html'})`,
               ]
+            : []),
+          ...(activePlugins.includes('wechat-summary')
+            ? ['[WeChat recap] Mac-side planning only; open the fourth card for the demo.']
             : []),
           ...(activePlugins.includes('github-daily')
             ? [

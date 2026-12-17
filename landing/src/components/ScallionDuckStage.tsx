@@ -30,7 +30,7 @@ interface ScallionDuckStageProps {
 }
 
 const COMMANDER_QUOTES_ZH = [
-  '脚手架已通电 · 三插件共有底座就绪',
+  '脚手架已通电 · 四插件共有底座就绪',
   '白天就刷五分钟，晚上脚本准点递案卷',
   'CLI 采证 → Cron 提审 → 图表出庭',
   '电脑已关机，24h 云端哨兵继续盯梢中',

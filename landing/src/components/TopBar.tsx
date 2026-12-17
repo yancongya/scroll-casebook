@@ -56,14 +56,6 @@ export function TopBar({
 
         {/* Right: Unified Workbench Controls + Primary CTA */}
         <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
-          <a
-            href="#wechat-plugin"
-            onClick={onCloseModals}
-            className="inline-flex min-h-7 items-center rounded-md border border-[#2C6955] bg-[#E4EFE1] px-1.5 text-[11px] font-bold text-[#174D42] focus-visible:outline-2 focus-visible:outline-offset-2"
-            aria-label={lang === 'zh' ? '第四个插件：微信总结' : 'Plugin 04: WeChat recap'}
-          >
-            <span aria-hidden="true">04</span><span className="ml-1 hidden sm:inline">{lang === 'zh' ? '微信' : 'WeChat'}</span>
-          </a>
           <div
             role="group"
             aria-label="Language switch"

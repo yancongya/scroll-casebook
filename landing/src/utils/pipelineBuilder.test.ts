@@ -327,7 +327,7 @@ test('compileAgentPrompt routes install, Bilibili cron reports, and video digest
     lang: 'zh',
   });
   assert.equal(dotInstall.intent, 'install');
-  assert.deepEqual(dotInstall.targetPlugins, ['casebook', 'video-digest', 'github-daily']);
+  assert.deepEqual(dotInstall.targetPlugins, ['casebook', 'video-digest', 'github-daily', 'wechat-summary']);
   assert.equal(dotInstall.installSteps.length, 6);
   assert.match(dotInstall.wrappedCli, /casebook\.py doctor/);
 

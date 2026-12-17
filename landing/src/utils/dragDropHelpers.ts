@@ -69,24 +69,27 @@ export function getUsbCompactDimensions(side: DockSide): { width: number; height
   };
 }
 
-// All three plugins dock to the Core's left bay by default. The lane offsets
+// The three existing modules dock left; WeChat docks on the opposite rail. The offsets
 // stack them vertically (compact dongle is 142x48) so they never overlap.
 export const LEFT_DOCK_LANE_OFFSET: Record<PluginId, number> = {
   casebook: -104,
   'video-digest': 0,
   'github-daily': 104,
+  'wechat-summary': 0,
 };
 
 export const DEFAULT_PLUGIN_OFFSETS: Record<PluginId, Offset2D> = {
   casebook: { x: -381, y: LEFT_DOCK_LANE_OFFSET.casebook },
   'video-digest': { x: -381, y: LEFT_DOCK_LANE_OFFSET['video-digest'] },
   'github-daily': { x: -381, y: LEFT_DOCK_LANE_OFFSET['github-daily'] },
+  'wechat-summary': { x: 381, y: 0 },
 };
 
 export const DEFAULT_PLUGIN_DOCK_SIDES: Record<PluginId, DockSide> = {
   casebook: 'left',
   'video-digest': 'left',
   'github-daily': 'left',
+  'wechat-summary': 'right',
 };
 
 /**

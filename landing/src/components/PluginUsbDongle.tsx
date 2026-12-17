@@ -1,3 +1,4 @@
+import wechatArt from '../assets/wechat-scout.svg';
 import {
   ArrowUpRight,
   Braces,
@@ -255,9 +256,10 @@ export function PluginUsbDongle({
   const isCasebook = id === 'casebook';
   const isVideo = id === 'video-digest';
   const isGithub = id === 'github-daily';
-  const accent = isCasebook ? '#D94322' : isVideo ? '#235789' : '#1D6F42';
-  const unitCode = isCasebook ? 'UNIT-01' : isVideo ? 'UNIT-02' : 'UNIT-03';
-  const shortTitle = isCasebook
+  const isWechat = id === 'wechat-summary';
+  const accent = isCasebook ? '#D94322' : isVideo ? '#235789' : isWechat ? '#20775D' : '#1D6F42';
+  const unitCode = isCasebook ? 'UNIT-01' : isVideo ? 'UNIT-02' : isWechat ? 'UNIT-04' : 'UNIT-03';
+  const shortTitle = isWechat ? (lang === 'zh' ? '微信总结' : 'WeChat') : isCasebook
     ? lang === 'zh'
       ? 'B站日报'
       : 'Bili Daily'
@@ -268,7 +270,7 @@ export function PluginUsbDongle({
       : lang === 'zh'
         ? 'GitHub日报'
         : 'GH Daily';
-  const fullTitle = isCasebook
+  const fullTitle = isWechat ? (lang === 'zh' ? '微信群聊总结' : 'WeChat group recap') : isCasebook
     ? t.colPlugins.casebookTitle
     : isVideo
       ? t.colPlugins.videoTitle
@@ -539,6 +541,9 @@ export function PluginUsbDongle({
                     <MiniCasebookScout orientation="vertical" />
                   ) : isVideo ? (
                     <MiniStudyScanner orientation="vertical" />
+                  ) : isWechat ? (
+                    <img src={wechatArt} aria-hidden="true" alt="" draggable={false}
+                      className="pointer-events-none absolute bottom-0 right-0 h-7 max-w-[60%] object-contain opacity-80" />
                   ) : (
                     <MiniGithubScout orientation="vertical" />
                   )}
@@ -678,6 +683,9 @@ export function PluginUsbDongle({
                     <MiniCasebookScout orientation="horizontal" />
                   ) : isVideo ? (
                     <MiniStudyScanner orientation="horizontal" />
+                  ) : isWechat ? (
+                    <img src={wechatArt} aria-hidden="true" alt="" draggable={false}
+                      className="pointer-events-none absolute bottom-0 right-0 h-7 max-w-[60%] object-contain opacity-80" />
                   ) : (
                     <MiniGithubScout orientation="horizontal" />
                   )}
@@ -892,7 +900,17 @@ export function PluginUsbDongle({
                 </div>
               </div>
 
-              {isGithub ? (
+              {isWechat ? (
+                <div className="relative z-10 mt-2.5 space-y-2">
+                  <img src={wechatArt} alt="" draggable={false} className="pointer-events-none w-full max-h-32 object-contain rounded bg-[#E5EFE1]" />
+                  <p className="text-xs font-bold text-[#174D42]">{lang === 'zh' ? 'Mac 本地执行 · Dots 派单' : 'Local Mac · Dots dispatch'}</p>
+                  <p className="text-[11px] leading-snug text-[#4c5b51]">{lang === 'zh' ? '日／周／月报 · 热力图 · 模拟离线' : 'Daily, weekly & monthly · heatmaps · offline demo'}</p>
+                  <button type="button" data-card-run={id} onClick={(e) => { e.stopPropagation(); onRunPluginTask(); }}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#174D42] bg-[#174D42] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#286c59]">
+                    <Play className="h-3 w-3" />{lang === 'zh' ? '打开群报演示' : 'Open recap demo'}
+                  </button>
+                </div>
+              ) : isGithub ? (
                 landscape ? (
                   /* GITHUB DAILY: DISTINCT OBSIDIAN TERMINAL LANDSCAPE DECK */
                   <div className="relative z-10 mt-2 grid grid-cols-[minmax(0,1fr)_152px] items-stretch gap-2.5">

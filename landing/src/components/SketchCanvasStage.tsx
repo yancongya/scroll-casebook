@@ -139,12 +139,14 @@ export function SketchCanvasStage({
         casebook: 0,
         'video-digest': 0,
         'github-daily': 0,
+        'wechat-summary': 0,
       };
       // -1 = cable intact; >= 0 = frames since the cable snapped
       const cordSnapT: Record<PluginId, number> = {
         casebook: -1,
         'video-digest': -1,
         'github-daily': -1,
+        'wechat-summary': -1,
       };
       let lastPulse = stateRef.current.pulseNonce;
       let lastArtifactBurst = stateRef.current.artifactBurstNonce;
@@ -644,13 +646,14 @@ export function SketchCanvasStage({
           }
         }
 
-        // 2. Dynamic 2D Physical Plugs & Ink Conduits (3 Hot-Swappable Plugins: casebook, video-digest, github-daily)
+        // 2. Dynamic 2D Physical Plugs & Ink Conduits (four hot-swappable plugins)
         const isHorizontal =
           p.width >= 1024 && containerEl.getAttribute('data-plugin-layout') !== 'tray';
         const pluginConfigs: { id: PluginId; defaultSide: 'left' | 'right' | 'top' | 'bottom'; color: string }[] = [
           { id: 'casebook', defaultSide: 'left', color: '#D94322' },
           { id: 'video-digest', defaultSide: 'left', color: '#235789' },
           { id: 'github-daily', defaultSide: 'left', color: '#1D6F42' },
+          { id: 'wechat-summary', defaultSide: 'right', color: '#20775D' },
         ];
 
         const hubTopY = hubRect.top - cRect.top;

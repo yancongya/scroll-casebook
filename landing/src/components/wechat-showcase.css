@@ -93,3 +93,5 @@
 .wechat-inspect { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .7rem; padding: .1rem 0 .4rem; color: #415750; font: 700 .71rem/1.3 ui-monospace, monospace; }
 .wechat-inspect input { flex: 1 1 85px; max-width: 48%; accent-color: var(--wechat-green); }
 .wechat-inspect input:focus-visible { outline: 2px solid #d45535; outline-offset: 3px; }
+
+.wechat-bay--embedded { width: 100%; margin: 0; padding: 1rem 0 .25rem; border: 0; box-shadow: none; border-radius: 0; }
