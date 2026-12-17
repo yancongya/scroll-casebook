@@ -1,0 +1,292 @@
+{
+  "synthetic": true,
+  "header": {
+    "title": "【合成样稿】纸飞机工作室 · 群聊日报",
+    "date": "2025-06-01 至 2025-06-01 · 标准模式",
+    "stats": "约36条消息 · 10人参与 · 文本36条",
+    "hot_word": "导出检查单"
+  },
+  "summary": [
+    "原始文本约 1761 字，压缩提取为 1670 字，减少约 91 字。",
+    "按当前中文场景粗估，约减少 83 个输入 tokens 消耗。",
+    "以下群名、人物、消息均为虚构，仅用于展示群报交付。未连接设备或读取微信。",
+    "从少一帧的导出问题出发，大家把定位和复测步骤写进一张检查单。"
+  ],
+  "topics": [
+    {
+      "title": "工具求助",
+      "time": "09:00",
+      "summary": "导出后少了一帧",
+      "detail": "大家把动画项目缩到三秒，在导出节点查到时间区间的边界。",
+      "quotes": [
+        {
+          "name": "折纸船",
+          "avatar_name": "折纸船",
+          "content": "缩到三秒好找一点，先把帧率固定，再对照时间区间。"
+        }
+      ]
+    },
+    {
+      "title": "复盘整理",
+      "time": "12:00",
+      "summary": "把排查整理成检查单",
+      "detail": "导出前核对帧率、起止帧，再看渲染输出的最后一帧。",
+      "quotes": [
+        {
+          "name": "小画框",
+          "avatar_name": "小画框",
+          "content": "节点版本和帧率写在同一个地方，下次不用翻整个群。"
+        }
+      ]
+    }
+  ],
+  "report_meta": {
+    "message_count": 36,
+    "sender_count": 10,
+    "text_count": 36,
+    "raw_chars": 1761,
+    "compressed_chars": 1670,
+    "chars_saved": 91,
+    "estimated_tokens_saved": 83,
+    "compression_ratio": 94.8,
+    "analysis_message_count": null,
+    "is_group": true,
+    "activity_granularity": "hour",
+    "activity_chart": "bar",
+    "activity_truncated": false,
+    "activity_day_start": "04:00",
+    "analysis_mode": "standard",
+    "noise_threshold": 60,
+    "report_preset": "daily",
+    "speaker_display": "group_rank"
+  },
+  "activity": [
+    {
+      "label": "04:00",
+      "hour": "04:00",
+      "count": 1,
+      "in_range": true
+    },
+    {
+      "label": "05:00",
+      "hour": "05:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "06:00",
+      "hour": "06:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "07:00",
+      "hour": "07:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "08:00",
+      "hour": "08:00",
+      "count": 4,
+      "in_range": true
+    },
+    {
+      "label": "09:00",
+      "hour": "09:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "10:00",
+      "hour": "10:00",
+      "count": 1,
+      "in_range": true
+    },
+    {
+      "label": "11:00",
+      "hour": "11:00",
+      "count": 2,
+      "in_range": true
+    },
+    {
+      "label": "12:00",
+      "hour": "12:00",
+      "count": 3,
+      "in_range": true
+    },
+    {
+      "label": "13:00",
+      "hour": "13:00",
+      "count": 4,
+      "in_range": true
+    },
+    {
+      "label": "14:00",
+      "hour": "14:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "15:00",
+      "hour": "15:00",
+      "count": 1,
+      "in_range": true
+    },
+    {
+      "label": "16:00",
+      "hour": "16:00",
+      "count": 2,
+      "in_range": true
+    },
+    {
+      "label": "17:00",
+      "hour": "17:00",
+      "count": 3,
+      "in_range": true
+    },
+    {
+      "label": "18:00",
+      "hour": "18:00",
+      "count": 4,
+      "in_range": true
+    },
+    {
+      "label": "19:00",
+      "hour": "19:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "20:00",
+      "hour": "20:00",
+      "count": 1,
+      "in_range": true
+    },
+    {
+      "label": "21:00",
+      "hour": "21:00",
+      "count": 2,
+      "in_range": true
+    },
+    {
+      "label": "22:00",
+      "hour": "22:00",
+      "count": 3,
+      "in_range": true
+    },
+    {
+      "label": "23:00",
+      "hour": "23:00",
+      "count": 4,
+      "in_range": true
+    },
+    {
+      "label": "00:00",
+      "hour": "00:00",
+      "count": 1,
+      "in_range": true
+    },
+    {
+      "label": "01:00",
+      "hour": "01:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "02:00",
+      "hour": "02:00",
+      "count": 0,
+      "in_range": true
+    },
+    {
+      "label": "03:00",
+      "hour": "03:00",
+      "count": 0,
+      "in_range": true
+    }
+  ],
+  "top_speakers": [
+    {
+      "name": "折纸船",
+      "avatar_name": "折纸船",
+      "avatar_username": "demo-member-01",
+      "sender_type": "member",
+      "count": 7,
+      "rank": 1
+    },
+    {
+      "name": "小画框",
+      "avatar_name": "小画框",
+      "avatar_username": "demo-member-02",
+      "sender_type": "member",
+      "count": 6,
+      "rank": 2
+    },
+    {
+      "name": "豆沙包",
+      "avatar_name": "豆沙包",
+      "avatar_username": "demo-member-03",
+      "sender_type": "member",
+      "count": 6,
+      "rank": 3
+    },
+    {
+      "name": "斑马线",
+      "avatar_name": "斑马线",
+      "avatar_username": "demo-member-04",
+      "sender_type": "member",
+      "count": 4,
+      "rank": 4
+    },
+    {
+      "name": "雾蓝",
+      "avatar_name": "雾蓝",
+      "avatar_username": "demo-member-05",
+      "sender_type": "member",
+      "count": 4,
+      "rank": 5
+    },
+    {
+      "name": "半张纸",
+      "avatar_name": "半张纸",
+      "avatar_username": "demo-member-06",
+      "sender_type": "member",
+      "count": 3,
+      "rank": 6
+    },
+    {
+      "name": "云朵灯",
+      "avatar_name": "云朵灯",
+      "avatar_username": "demo-member-07",
+      "sender_type": "member",
+      "count": 2,
+      "rank": 7
+    },
+    {
+      "name": "青团",
+      "avatar_name": "青团",
+      "avatar_username": "demo-member-08",
+      "sender_type": "member",
+      "count": 2,
+      "rank": 8
+    },
+    {
+      "name": "木棉",
+      "avatar_name": "木棉",
+      "avatar_username": "demo-member-09",
+      "sender_type": "member",
+      "count": 1,
+      "rank": 9
+    },
+    {
+      "name": "薄荷",
+      "avatar_name": "薄荷",
+      "avatar_username": "demo-member-10",
+      "sender_type": "member",
+      "count": 1,
+      "rank": 10
+    }
+  ],
+  "keyword_tags": []
+}
