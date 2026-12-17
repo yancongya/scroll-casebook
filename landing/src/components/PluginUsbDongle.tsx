@@ -275,7 +275,11 @@ export function PluginUsbDongle({
       : t.colPlugins.githubTitle;
 
   const effectiveSide: DockSide = isDesktop ? dockSide : 'bottom';
-  const isVerticalCompact = isDesktop && !expanded && (effectiveSide === 'top' || effectiveSide === 'bottom');
+  // Upright USB body is shown whenever an unexpanded dongle is docked on the
+  // top/bottom edge — including the non-desktop tray (portrait/phone), where
+  // effectiveSide is forced to 'bottom'. This keeps the vertical stick look
+  // (64x126, connector on top) instead of a stretched horizontal bar.
+  const isVerticalCompact = !expanded && (effectiveSide === 'top' || effectiveSide === 'bottom');
   const compactDims = getUsbCompactDimensions(effectiveSide);
   const outerSpineOnRight = effectiveSide === 'right';
   const outerSpineOnBottom = effectiveSide === 'bottom';
@@ -395,7 +399,11 @@ export function PluginUsbDongle({
             : ''
         }`}
         style={{
-          width: isDesktop ? `${expanded ? expandedWidth : compactDims.width}px` : '100%',
+          width: isVerticalCompact
+            ? `${compactDims.width}px`
+            : isDesktop
+              ? `${expanded ? expandedWidth : compactDims.width}px`
+              : '100%',
         }}
       >
         <UsbConnectorStub
@@ -437,7 +445,7 @@ export function PluginUsbDongle({
           }}
           className={`group plugin-skill-card ${
             isGithub ? '' : 'drafting-paper'
-          } relative z-10 w-full select-none cursor-pointer transition-[transform,background-color,border-color,box-shadow] duration-200 ${hoverShiftClass} ${
+          } relative z-10 w-full select-none cursor-pointer touch-none transition-[transform,background-color,border-color,box-shadow] duration-200 ${hoverShiftClass} ${
             expanded
               ? `animate-mecha-chassis overflow-hidden rounded-xl ${landscape ? 'px-3 py-2.5' : 'px-3.5 py-3'}`
               : 'overflow-hidden rounded-[10px]'

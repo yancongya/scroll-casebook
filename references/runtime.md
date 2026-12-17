@@ -12,7 +12,8 @@ python3 scripts/steward.py --state "$STATE" snapshot --out snapshot.json
 python3 scripts/steward.py report snapshot.json --period 周 --out week.model.json
 python3 scripts/steward.py render week.model.json --out week.svg
 # PNG 默认用插画折角手账；日报的像素版仅保留为可选的 --template pixel。可用 --cover-art 指定本地封面；--avatar 和 --display-name 可选。
-# 本地美术资产可放在安装目录的 assets/bili-ticket-cover.png，不加入仓库。
+# 本地美术资产可放在安装目录的 assets/bili-ticket-cover.png；私有资产不加入仓库。
+# 仓库仅版本化公开演示用素材（assets/bili-ticket-cover.png、bili-ticket-avatar*.png/txt 与 panel/live 插画），供落地页合成日报重新生成。
 # SVG 保持无依赖图表模板；--template scrapbook 可用双栏版，--template classic 可用早期版。
 # PNG 需要 Pillow 与中文字体。
 python3 scripts/steward.py render week.model.json --out week.png

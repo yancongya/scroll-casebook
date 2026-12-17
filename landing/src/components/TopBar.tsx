@@ -35,7 +35,7 @@ export function TopBar({
 
   return (
     <header data-landing-nav className="sticky top-0 z-40 border-b border-[#1C1B18]/20 bg-[#FAF6EE]">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6">
         {/* Left: Unified Brand & Workbench Title */}
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -55,13 +55,13 @@ export function TopBar({
         </div>
 
         {/* Right: Unified Workbench Controls + Primary CTA */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
           <div
             role="group"
             aria-label="Language switch"
-            className="hidden sm:inline-flex ink-box-sm items-center rounded-md bg-[#FFFDF8] p-0.5"
+            className="inline-flex ink-box-sm items-center rounded-md bg-[#FFFDF8] p-0.5"
           >
-            <Languages className="ml-1.5 mr-1 h-3.5 w-3.5 text-[#5A554C]" />
+            <Languages className="ml-1.5 mr-1 hidden h-3.5 w-3.5 text-[#5A554C] sm:block" />
             <button
               type="button"
               onClick={() => onChangeLang('zh')}
@@ -89,7 +89,7 @@ export function TopBar({
           <div
             role="group"
             aria-label="24h simulation speed"
-            className="hidden lg:inline-flex ink-box-sm items-center rounded-md bg-[#FFFDF8] p-0.5"
+            className="inline-flex ink-box-sm items-center rounded-md bg-[#FFFDF8] p-0.5"
           >
             <button
               type="button"
@@ -100,7 +100,8 @@ export function TopBar({
                   : 'text-[#5A554C] hover:text-[#1C1B18]'
               }`}
             >
-              {t.toolbar.speed1x}
+              <span className="sm:hidden">{t.toolbar.speed1xShort}</span>
+              <span className="hidden sm:inline">{t.toolbar.speed1x}</span>
             </button>
             <button
               type="button"
@@ -111,17 +112,21 @@ export function TopBar({
                   : 'text-[#5A554C] hover:text-[#1C1B18]'
               }`}
             >
-              {t.toolbar.speed60x}
+              <span className="sm:hidden">{t.toolbar.speed60xShort}</span>
+              <span className="hidden sm:inline">{t.toolbar.speed60x}</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={onReset}
-            className="hidden lg:inline-flex ink-box-interactive items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#1C1B18] whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={t.toolbar.reset}
+            title={t.toolbar.reset}
+            className="inline-flex ink-box-interactive items-center gap-1 rounded-md bg-[#FFFDF8] px-2 py-1 text-xs font-semibold text-[#1C1B18] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>{t.toolbar.reset}</span>
+            <span className="hidden sm:inline">{t.toolbar.reset}</span>
+            <span className="sm:hidden">{t.toolbar.resetShort}</span>
           </button>
 
           <button
@@ -145,7 +150,7 @@ export function TopBar({
             rel="noreferrer noopener"
             aria-label={t.toolbar.github}
             title={t.toolbar.github}
-            className="ink-box-interactive inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+            className="ink-box-interactive hidden h-8 w-8 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322] sm:inline-flex"
           >
             <Github className="h-3.5 w-3.5" />
           </a>
@@ -155,7 +160,7 @@ export function TopBar({
             onClick={onOpenTutorial}
             aria-label={t.toolbar.guide}
             title={t.toolbar.guide}
-            className="ink-box-interactive inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322]"
+            className="ink-box-interactive hidden h-8 w-8 items-center justify-center rounded-md bg-[#FFFDF8] text-[#1C1B18] hover:border-[#D94322] hover:text-[#D94322] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94322] sm:inline-flex"
           >
             <HelpCircle className="h-3.5 w-3.5" />
           </button>

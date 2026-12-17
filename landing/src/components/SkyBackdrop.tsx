@@ -60,8 +60,8 @@ export function SkyBackdrop({ simulatedMinutes, active }: SkyBackdropProps) {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
 
-      // Shortest-arc follow: at 60x the minute jumps by 12 per tick, and a plain
-      // lerp across the 24:00 wrap would send the sun backwards.
+      // Shortest-arc follow: the fast gear can jump a chunk of minutes per tick,
+      // and a plain lerp across the 24:00 wrap would send the sun backwards.
       const targetAngle = (targetRef.current / 1440) * Math.PI * 2;
       if (smoothAngle === null) smoothAngle = targetAngle;
       const delta = Math.atan2(

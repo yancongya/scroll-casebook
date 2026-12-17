@@ -1,0 +1,1141 @@
+{
+  "schema": "media-steward/snapshot-v1",
+  "source": "bilibili",
+  "synthetic": true,
+  "as_of": "2025-06-15T00:00:00+08:00",
+  "verified_history_interval": {
+    "start": "2025-06-14T00:00:00+08:00",
+    "end_exclusive": "2025-06-15T00:00:00+08:00"
+  },
+  "coverage": "公开演示：全部为独立合成记录",
+  "items": [
+    {
+      "bvid": "BVDEMO000000",
+      "title": "旧站台地图：被铁路改写的街巷",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:03:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000001",
+      "title": "从码头搬迁读懂城市边界",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:07:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000002",
+      "title": "沿旧电车线找消失的街名",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:11:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000000",
+      "title": "旧站台地图：被铁路改写的街巷",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:15:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000001",
+      "title": "从码头搬迁读懂城市边界",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:19:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000002",
+      "title": "沿旧电车线找消失的街名",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:23:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000000",
+      "title": "旧站台地图：被铁路改写的街巷",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:27:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000001",
+      "title": "从码头搬迁读懂城市边界",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:31:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000002",
+      "title": "沿旧电车线找消失的街名",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:35:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000000",
+      "title": "旧站台地图：被铁路改写的街巷",
+      "author": "虚构地理课",
+      "viewed_at": "2025-06-14T08:39:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000010",
+      "title": "用窗光拍一道简餐",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:03:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000011",
+      "title": "午后街道的三种反光",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:07:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000012",
+      "title": "在雨棚下试拍蓝调时刻",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:11:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000010",
+      "title": "用窗光拍一道简餐",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:15:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000011",
+      "title": "午后街道的三种反光",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:19:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000012",
+      "title": "在雨棚下试拍蓝调时刻",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:23:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000010",
+      "title": "用窗光拍一道简餐",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:27:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000011",
+      "title": "午后街道的三种反光",
+      "author": "虚构走读所",
+      "viewed_at": "2025-06-14T12:31:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "title": "用色阶做一张可读的终端主题",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:03:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000019",
+      "title": "给合成预览减掉重复缓存",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:07:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000020",
+      "title": "用三张材质对照图排查灰边",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:11:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "title": "用色阶做一张可读的终端主题",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:15:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000019",
+      "title": "给合成预览减掉重复缓存",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:19:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000020",
+      "title": "用三张材质对照图排查灰边",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:23:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "title": "用色阶做一张可读的终端主题",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:27:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000019",
+      "title": "给合成预览减掉重复缓存",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:31:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000020",
+      "title": "用三张材质对照图排查灰边",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:35:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "title": "用色阶做一张可读的终端主题",
+      "author": "虚构开源工坊",
+      "viewed_at": "2025-06-14T16:39:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "title": "关卡用灯光提示下一条路",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:03:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000029",
+      "title": "比较同一段路的两种引导",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:07:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000030",
+      "title": "从计时调到回合：试做关卡节奏",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:11:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "title": "关卡用灯光提示下一条路",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:15:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000029",
+      "title": "比较同一段路的两种引导",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:19:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000030",
+      "title": "从计时调到回合：试做关卡节奏",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:23:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "title": "关卡用灯光提示下一条路",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:27:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000029",
+      "title": "比较同一段路的两种引导",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:31:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000030",
+      "title": "从计时调到回合：试做关卡节奏",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:35:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "title": "关卡用灯光提示下一条路",
+      "author": "虚构关卡笔记",
+      "viewed_at": "2025-06-14T18:39:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "title": "逐格观察实验（1）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:03:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "title": "逐格观察实验（2）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:07:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "title": "逐格观察实验（3）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:11:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "title": "三帧起跳怎样读出重量",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:15:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "title": "逐格观察实验（1）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:19:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "title": "逐格观察实验（2）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:23:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "title": "逐格观察实验（3）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:27:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "title": "三帧起跳怎样读出重量",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:31:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "title": "逐格观察实验（1）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:35:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "title": "逐格观察实验（2）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:39:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "title": "逐格观察实验（3）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:43:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "title": "三帧起跳怎样读出重量",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:47:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "title": "逐格观察实验（1）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:51:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "title": "逐格观察实验（2）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:55:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "title": "逐格观察实验（3）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T20:59:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "title": "三帧起跳怎样读出重量",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:03:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "title": "逐格观察实验（1）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:07:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "title": "逐格观察实验（2）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:11:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "title": "逐格观察实验（3）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:15:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "title": "三帧起跳怎样读出重量",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:19:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "title": "逐格观察实验（1）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:23:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "title": "逐格观察实验（2）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:27:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "title": "逐格观察实验（3）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:31:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "title": "三帧起跳怎样读出重量",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:35:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "title": "逐格观察实验（1）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:39:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "title": "逐格观察实验（2）",
+      "author": "虚构逐格社",
+      "viewed_at": "2025-06-14T21:43:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "title": "从三个镜头剪出一场雨",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:03:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "title": "两种切点怎样改变观众预期",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:07:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "title": "先修光比再对比粗剪节奏",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:11:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "title": "从三个镜头剪出一场雨",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:15:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "title": "两种切点怎样改变观众预期",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:19:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "title": "先修光比再对比粗剪节奏",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:23:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "title": "从三个镜头剪出一场雨",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:27:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "title": "两种切点怎样改变观众预期",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:31:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "title": "先修光比再对比粗剪节奏",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:35:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "title": "从三个镜头剪出一场雨",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:39:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "title": "两种切点怎样改变观众预期",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:43:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "title": "先修光比再对比粗剪节奏",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:47:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "title": "从三个镜头剪出一场雨",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:51:00+08:00"
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "title": "两种切点怎样改变观众预期",
+      "author": "虚构镜头室",
+      "viewed_at": "2025-06-14T22:55:00+08:00"
+    }
+  ],
+  "meta": [
+    {
+      "bvid": "BVDEMO000000",
+      "viewed_at": "2025-06-14T08:03:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 420,
+      "site_progress": 389
+    },
+    {
+      "bvid": "BVDEMO000001",
+      "viewed_at": "2025-06-14T08:07:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 564,
+      "site_progress": 474
+    },
+    {
+      "bvid": "BVDEMO000002",
+      "viewed_at": "2025-06-14T08:11:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 708,
+      "site_progress": 295
+    },
+    {
+      "bvid": "BVDEMO000000",
+      "viewed_at": "2025-06-14T08:15:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 420,
+      "site_progress": 309
+    },
+    {
+      "bvid": "BVDEMO000001",
+      "viewed_at": "2025-06-14T08:19:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 564,
+      "site_progress": 266
+    },
+    {
+      "bvid": "BVDEMO000002",
+      "viewed_at": "2025-06-14T08:23:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 708,
+      "site_progress": 619
+    },
+    {
+      "bvid": "BVDEMO000000",
+      "viewed_at": "2025-06-14T08:27:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 420,
+      "site_progress": 316
+    },
+    {
+      "bvid": "BVDEMO000001",
+      "viewed_at": "2025-06-14T08:31:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 564,
+      "site_progress": 121
+    },
+    {
+      "bvid": "BVDEMO000002",
+      "viewed_at": "2025-06-14T08:35:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 708,
+      "site_progress": 469
+    },
+    {
+      "bvid": "BVDEMO000000",
+      "viewed_at": "2025-06-14T08:39:00+08:00",
+      "site_tag": "人文历史",
+      "site_duration": 420,
+      "site_progress": 281
+    },
+    {
+      "bvid": "BVDEMO000010",
+      "viewed_at": "2025-06-14T12:03:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 790,
+      "site_progress": 283
+    },
+    {
+      "bvid": "BVDEMO000011",
+      "viewed_at": "2025-06-14T12:07:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 934,
+      "site_progress": 101
+    },
+    {
+      "bvid": "BVDEMO000012",
+      "viewed_at": "2025-06-14T12:11:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 1078,
+      "site_progress": 962
+    },
+    {
+      "bvid": "BVDEMO000010",
+      "viewed_at": "2025-06-14T12:15:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 790,
+      "site_progress": 567
+    },
+    {
+      "bvid": "BVDEMO000011",
+      "viewed_at": "2025-06-14T12:19:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 934,
+      "site_progress": 586
+    },
+    {
+      "bvid": "BVDEMO000012",
+      "viewed_at": "2025-06-14T12:23:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 1078,
+      "site_progress": 243
+    },
+    {
+      "bvid": "BVDEMO000010",
+      "viewed_at": "2025-06-14T12:27:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 790,
+      "site_progress": 716
+    },
+    {
+      "bvid": "BVDEMO000011",
+      "viewed_at": "2025-06-14T12:31:00+08:00",
+      "site_tag": "生活记录",
+      "site_duration": 934,
+      "site_progress": 292
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "viewed_at": "2025-06-14T16:03:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 679,
+      "site_progress": 305
+    },
+    {
+      "bvid": "BVDEMO000019",
+      "viewed_at": "2025-06-14T16:07:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 823,
+      "site_progress": 742
+    },
+    {
+      "bvid": "BVDEMO000020",
+      "viewed_at": "2025-06-14T16:11:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 967,
+      "site_progress": 166
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "viewed_at": "2025-06-14T16:15:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 679,
+      "site_progress": 639
+    },
+    {
+      "bvid": "BVDEMO000019",
+      "viewed_at": "2025-06-14T16:19:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 823,
+      "site_progress": 182
+    },
+    {
+      "bvid": "BVDEMO000020",
+      "viewed_at": "2025-06-14T16:23:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 967,
+      "site_progress": 84
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "viewed_at": "2025-06-14T16:27:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 679,
+      "site_progress": 236
+    },
+    {
+      "bvid": "BVDEMO000019",
+      "viewed_at": "2025-06-14T16:31:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 823,
+      "site_progress": 205
+    },
+    {
+      "bvid": "BVDEMO000020",
+      "viewed_at": "2025-06-14T16:35:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 967,
+      "site_progress": 77
+    },
+    {
+      "bvid": "BVDEMO000018",
+      "viewed_at": "2025-06-14T16:39:00+08:00",
+      "site_tag": "数码科技",
+      "site_duration": 679,
+      "site_progress": 144
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "viewed_at": "2025-06-14T18:03:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 642,
+      "site_progress": 518
+    },
+    {
+      "bvid": "BVDEMO000029",
+      "viewed_at": "2025-06-14T18:07:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 786,
+      "site_progress": 76
+    },
+    {
+      "bvid": "BVDEMO000030",
+      "viewed_at": "2025-06-14T18:11:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 930,
+      "site_progress": 675
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "viewed_at": "2025-06-14T18:15:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 642,
+      "site_progress": 250
+    },
+    {
+      "bvid": "BVDEMO000029",
+      "viewed_at": "2025-06-14T18:19:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 786,
+      "site_progress": 633
+    },
+    {
+      "bvid": "BVDEMO000030",
+      "viewed_at": "2025-06-14T18:23:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 930,
+      "site_progress": 651
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "viewed_at": "2025-06-14T18:27:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 642,
+      "site_progress": 338
+    },
+    {
+      "bvid": "BVDEMO000029",
+      "viewed_at": "2025-06-14T18:31:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 786,
+      "site_progress": 567
+    },
+    {
+      "bvid": "BVDEMO000030",
+      "viewed_at": "2025-06-14T18:35:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 930,
+      "site_progress": 504
+    },
+    {
+      "bvid": "BVDEMO000028",
+      "viewed_at": "2025-06-14T18:39:00+08:00",
+      "site_tag": "单机游戏",
+      "site_duration": 642,
+      "site_progress": 442
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "viewed_at": "2025-06-14T20:03:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 605,
+      "site_progress": 512
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "viewed_at": "2025-06-14T20:07:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 749,
+      "site_progress": 110
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "viewed_at": "2025-06-14T20:11:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 893,
+      "site_progress": 46
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "viewed_at": "2025-06-14T20:15:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 1037,
+      "site_progress": 1015
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "viewed_at": "2025-06-14T20:19:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 605,
+      "site_progress": 46
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "viewed_at": "2025-06-14T20:23:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 749,
+      "site_progress": 295
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "viewed_at": "2025-06-14T20:27:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 893,
+      "site_progress": 740
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "viewed_at": "2025-06-14T20:31:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 1037,
+      "site_progress": 959
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "viewed_at": "2025-06-14T20:35:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 605,
+      "site_progress": 95
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "viewed_at": "2025-06-14T20:39:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 749,
+      "site_progress": 33
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "viewed_at": "2025-06-14T20:43:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 893,
+      "site_progress": 694
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "viewed_at": "2025-06-14T20:47:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 1037,
+      "site_progress": 863
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "viewed_at": "2025-06-14T20:51:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 605,
+      "site_progress": 398
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "viewed_at": "2025-06-14T20:55:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 749,
+      "site_progress": 424
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "viewed_at": "2025-06-14T20:59:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 893,
+      "site_progress": 304
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "viewed_at": "2025-06-14T21:03:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 1037,
+      "site_progress": 136
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "viewed_at": "2025-06-14T21:07:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 605,
+      "site_progress": 555
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "viewed_at": "2025-06-14T21:11:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 749,
+      "site_progress": 274
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "viewed_at": "2025-06-14T21:15:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 893,
+      "site_progress": 34
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "viewed_at": "2025-06-14T21:19:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 1037,
+      "site_progress": 78
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "viewed_at": "2025-06-14T21:23:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 605,
+      "site_progress": 176
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "viewed_at": "2025-06-14T21:27:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 749,
+      "site_progress": 592
+    },
+    {
+      "bvid": "BVDEMO000040",
+      "viewed_at": "2025-06-14T21:31:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 893,
+      "site_progress": 348
+    },
+    {
+      "bvid": "BVDEMO000041",
+      "viewed_at": "2025-06-14T21:35:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 1037,
+      "site_progress": 734
+    },
+    {
+      "bvid": "BVDEMO000038",
+      "viewed_at": "2025-06-14T21:39:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 605,
+      "site_progress": 45
+    },
+    {
+      "bvid": "BVDEMO000039",
+      "viewed_at": "2025-06-14T21:43:00+08:00",
+      "site_tag": "动画杂谈",
+      "site_duration": 749,
+      "site_progress": 379
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "viewed_at": "2025-06-14T22:03:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 753,
+      "site_progress": 671
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "viewed_at": "2025-06-14T22:07:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 897,
+      "site_progress": 571
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "viewed_at": "2025-06-14T22:11:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 1041,
+      "site_progress": 742
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "viewed_at": "2025-06-14T22:15:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 753,
+      "site_progress": 48
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "viewed_at": "2025-06-14T22:19:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 897,
+      "site_progress": 404
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "viewed_at": "2025-06-14T22:23:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 1041,
+      "site_progress": 90
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "viewed_at": "2025-06-14T22:27:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 753,
+      "site_progress": 106
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "viewed_at": "2025-06-14T22:31:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 897,
+      "site_progress": 835
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "viewed_at": "2025-06-14T22:35:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 1041,
+      "site_progress": 968
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "viewed_at": "2025-06-14T22:39:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 753,
+      "site_progress": 157
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "viewed_at": "2025-06-14T22:43:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 897,
+      "site_progress": 113
+    },
+    {
+      "bvid": "BVDEMO000066",
+      "viewed_at": "2025-06-14T22:47:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 1041,
+      "site_progress": 518
+    },
+    {
+      "bvid": "BVDEMO000064",
+      "viewed_at": "2025-06-14T22:51:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 753,
+      "site_progress": 117
+    },
+    {
+      "bvid": "BVDEMO000065",
+      "viewed_at": "2025-06-14T22:55:00+08:00",
+      "site_tag": "影视剪辑",
+      "site_duration": 897,
+      "site_progress": 868
+    }
+  ],
+  "account_profile": {
+    "name": "示例手账",
+    "bio": "虚构账号 · 仅用于公开展示",
+    "published_videos": 24,
+    "followers": 860,
+    "as_of": "2025-06-15T00:00:00+08:00"
+  },
+  "sources": {
+    "view_history": {
+      "state": "verified",
+      "paging_crossed_start": true
+    },
+    "profile": {
+      "state": "sample"
+    },
+    "following": {
+      "state": "sample"
+    },
+    "activity": {
+      "state": "sample"
+    }
+  },
+  "daily_following": {
+    "state": "sample",
+    "observed_at": "2025-06-15T00:00:00+08:00",
+    "pages": 1,
+    "crossed_start": true,
+    "items": [
+      {
+        "bvid": "BVDEMO990001",
+        "type": "video_post",
+        "title": "用色卡比较纸张的三种白",
+        "author": "虚构材料簿",
+        "published_at": "2025-06-14T16:30:00+08:00",
+        "video_duration": 480
+      },
+      {
+        "bvid": "BVDEMO990002",
+        "type": "video_post",
+        "title": "一盏路灯的三次曝光",
+        "author": "虚构取景课",
+        "published_at": "2025-06-14T21:20:00+08:00",
+        "video_duration": 708
+      }
+    ]
+  },
+  "period_list_snapshots": [
+    {
+      "complete": true,
+      "scope": "demo-only",
+      "at": "2025-06-14T00:00:00+08:00",
+      "kind": "favorites",
+      "items": [
+        {
+          "id": "demo-f0",
+          "title": "色卡练习"
+        }
+      ]
+    },
+    {
+      "complete": true,
+      "scope": "demo-only",
+      "at": "2025-06-15T00:00:00+08:00",
+      "kind": "favorites",
+      "items": [
+        {
+          "id": "demo-f0",
+          "title": "色卡练习"
+        },
+        {
+          "id": "demo-f1",
+          "title": "旧站台路线"
+        },
+        {
+          "id": "demo-f2",
+          "title": "光比实验"
+        }
+      ]
+    },
+    {
+      "complete": true,
+      "scope": "demo-only",
+      "at": "2025-06-14T00:00:00+08:00",
+      "kind": "queue",
+      "items": [
+        {
+          "id": "demo-q0",
+          "title": "门廊试拍"
+        },
+        {
+          "id": "demo-q1",
+          "title": "取景练习"
+        }
+      ]
+    },
+    {
+      "complete": true,
+      "scope": "demo-only",
+      "at": "2025-06-15T00:00:00+08:00",
+      "kind": "queue",
+      "items": [
+        {
+          "id": "demo-q1",
+          "title": "取景练习"
+        },
+        {
+          "id": "demo-q2",
+          "title": "剪接小样"
+        }
+      ]
+    }
+  ]
+}

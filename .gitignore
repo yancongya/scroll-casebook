@@ -13,8 +13,12 @@ snapshot*.json
 # Optional local runtime
 /bin/
 
-# Only bundled, non-personal panel illustrations may be staged.
+# Only bundled, non-personal public-demo artwork may be staged.
+# Private installs keep their own assets outside Git.
 /assets/*
+!/assets/bili-ticket-cover.png
+!/assets/bili-ticket-avatar.png
+!/assets/bili-ticket-avatar-name.txt
 !/assets/panel-map.png
 !/assets/panel-tape.png
 !/assets/panel-orbit.png

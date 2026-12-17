@@ -8,6 +8,7 @@ on:
       - 'modules/**'
       - 'presets/**'
       - 'sample-data/**'
+      - 'assets/**'
       - 'tests/fixtures/**'
       - 'landing/**'
       - '.github/workflows/sync-landing-artifacts.yml'

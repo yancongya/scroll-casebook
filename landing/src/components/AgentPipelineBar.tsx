@@ -165,7 +165,7 @@ export function AgentPipelineBar({
         role="group"
         data-landing-lineup
         aria-label={lang === 'zh' ? '选择任意 CLI 或云端 Agent 角色' : 'Select CLI or Cloud Agent Character'}
-        className={`grid w-full grid-cols-3 sm:grid-cols-5 items-end justify-items-center gap-1 sm:gap-2 pb-1.5 border-b border-dashed transition-colors duration-300 ${
+        className={`grid w-full grid-cols-5 items-end justify-items-center gap-0.5 sm:gap-2 pb-1.5 border-b border-dashed transition-colors duration-300 ${
           showLineup ? 'border-[#1C1B18]/25' : 'border-transparent'
         }`}
       >

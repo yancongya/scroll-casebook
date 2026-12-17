@@ -649,8 +649,8 @@ export function SketchCanvasStage({
           p.width >= 1024 && containerEl.getAttribute('data-plugin-layout') !== 'tray';
         const pluginConfigs: { id: PluginId; defaultSide: 'left' | 'right' | 'top' | 'bottom'; color: string }[] = [
           { id: 'casebook', defaultSide: 'left', color: '#D94322' },
-          { id: 'video-digest', defaultSide: 'right', color: '#235789' },
-          { id: 'github-daily', defaultSide: 'bottom', color: '#1D6F42' },
+          { id: 'video-digest', defaultSide: 'left', color: '#235789' },
+          { id: 'github-daily', defaultSide: 'left', color: '#1D6F42' },
         ];
 
         const hubTopY = hubRect.top - cRect.top;

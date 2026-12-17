@@ -544,11 +544,16 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
 }
 
 @media (max-width: 639px) {
-  [data-landing-stage="intro"] [data-agent-bar] > [role="group"] { grid-template-columns: repeat(5,minmax(0,1fr)); }
-  [data-landing-stage="intro"] [data-landing-bot] svg { width: clamp(37px,12.2vw,64px); height: clamp(37px,12.2vw,64px); }
+  /* Agent lineup: always one row of 5, figures + labels scale to fit narrow screens. */
+  [data-landing-lineup] { grid-template-columns: repeat(5,minmax(0,1fr)); column-gap: 2px; }
+  [data-landing-bot] svg { width: clamp(34px,11vw,64px); height: clamp(34px,11vw,64px); }
   [data-landing-stage="intro"] [data-landing-lineup-ready="false"] [data-landing-loader] { transform: translateY(46px); }
-  [data-landing-stage="intro"] [data-landing-bot-label] > span:first-child { font-size: clamp(8px,2.3vw,11px); }
-  [data-landing-stage="intro"] [data-landing-bot] input { max-width: 100%; }
+  [data-landing-bot-label] > span:first-child { font-size: clamp(7px,2.05vw,11px); }
+  [data-landing-bot] input { max-width: 100%; }
+  /* Center the intro content block vertically on tall phone screens instead of
+     pinning it to the top. `safe` falls back to start if content ever exceeds
+     the viewport, so nothing gets clipped; workbench keeps its natural flow. */
+  [data-landing-stage="intro"] { justify-content: safe center; }
 }
 
 /* Plugin cartridges: global full-card paper-and-ink interactive stage. */
@@ -951,14 +956,60 @@ body:has([data-landing-stage="intro"] [data-landing-lineup-ready="true"]) [data-
     width: 100%;
     max-width: 100%;
     transform: none;
-    /* Tailwind v4 emits `translate:`, not `transform:` — clear both or the
-       -translate-x/y-1/2 centering survives and offsets the static block. */
-    translate: none;
+    /* Tailwind v4 drives -translate-x/y-1/2 through the standalone `translate:`
+       property fed by --tw-translate-x/y (NOT `transform`). The CSS minifier
+       strips `translate: none` / `translate: 0 0` as redundant initial values,
+       so reset the backing variables instead — otherwise the -50% shift
+       survives and clips the static block off the left/top edge in portrait
+       tray layout. */
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    translate: 0 0;
     margin: 0;
   }
   [data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-content: center;
     gap: 12px;
   }
+}
+
+/* Tray layout (portrait / phone): the three USB dongles plug into the Core's
+   lower edge as upright sticks. Compact dongles keep their native vertical
+   64x126 size (set inline by PluginUsbDongle) instead of stretching to fill a
+   grid cell. An expanded dongle spans the full row so its panel stays readable. */
+/* Three equal columns share the viewport width. A fixed `max-content` column
+   would be widened by the preloaded artifact tray (~490px) on each dongle,
+   blowing the grid past the viewport and clipping the left/right trays. With
+   `minmax(0, 1fr)` each column is capped at ~1/3 width; the artifact tray wraps
+   inside its column and the compact 64px dongle centers on top. */
+[data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-content: center;
+  align-items: start;
+}
+[data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] [data-plugin-cartridge] {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* Phone focus mode: once a dongle is tapped open into a card, hide the other
+   two compact dongles so the open panel owns the view cleanly. Tap the open
+   card again to collapse and bring the three-up row back. The open card spans
+   all columns and centers; keep the cartridge stretched (NOT
+   justify-items:center) so its ~490px artifact tray max-content width can't
+   re-introduce horizontal overflow. */
+[data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray] [data-plugin-cartridge]:has(
+    [data-usb-expanded="true"]
+  ) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 360px);
+}
+[data-landing-stage="workbench"][data-plugin-layout="tray"] [data-plugin-tray]:has(
+    [data-usb-expanded="true"]
+  ) [data-plugin-cartridge]:not(:has([data-usb-expanded="true"])) {
+  display: none;
 }

@@ -245,9 +245,9 @@ export function ArtifactPreviewModal({
         className="ink-box relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-[#FAF6EE]"
       >
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-2.5 border-b-[1.5px] border-[#1C1B18]/20 px-4 py-3 sm:px-5">
+        <div className="relative flex flex-wrap items-start justify-between gap-2.5 border-b-[1.5px] border-[#1C1B18]/20 px-4 py-3 sm:px-5">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-sm:pr-[124px]">
               <span
                 style={{ backgroundColor: activeItem.accentColor }}
                 className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#FFFDF8]"
@@ -271,31 +271,33 @@ export function ArtifactPreviewModal({
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 max-sm:absolute max-sm:right-4 max-sm:top-3">
             {activeItem.assetUrl &&
               (activeItem.format === 'png' || activeItem.format === 'html') && (
                 <a
                   href={activeItem.assetUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-bold text-[#1C1B18]"
+                  aria-label={lang === 'zh' ? '新窗打开' : 'Open in new window'}
+                  className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-bold text-[#1C1B18] max-sm:px-2"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  <span>{lang === 'zh' ? '新窗打开' : 'Open'}</span>
+                  <span className="max-sm:hidden">{lang === 'zh' ? '新窗打开' : 'Open'}</span>
                 </a>
               )}
 
             <button
               type="button"
               onClick={handleDownload}
-              className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#1D6F42] px-2.5 py-1.5 text-xs font-bold text-[#FFFDF8] cursor-pointer"
+              aria-label={lang === 'zh' ? '导出文件' : 'Export file'}
+              className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#1D6F42] px-2.5 py-1.5 text-xs font-bold text-[#FFFDF8] cursor-pointer max-sm:px-2"
             >
               {downloaded ? (
                 <Check className="h-3.5 w-3.5" />
               ) : (
                 <Download className="h-3.5 w-3.5" />
               )}
-              <span>
+              <span className="max-sm:hidden">
                 {downloaded
                   ? lang === 'zh'
                     ? '已导出'
@@ -312,14 +314,15 @@ export function ArtifactPreviewModal({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-bold text-[#1C1B18] cursor-pointer"
+                  aria-label={lang === 'zh' ? '复制内容' : 'Copy content'}
+                  className="ink-box-interactive inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1.5 text-xs font-bold text-[#1C1B18] cursor-pointer max-sm:px-2"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5 text-[#1D6F42]" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  <span>
+                  <span className="max-sm:hidden">
                     {copied
                       ? lang === 'zh'
                         ? '已复制'

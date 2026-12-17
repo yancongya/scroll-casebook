@@ -6,11 +6,9 @@ import {
   Cog,
   Download,
   Film,
-  Languages,
   Layers,
   Mic,
   Play,
-  RotateCcw,
   Terminal,
   TerminalSquare,
   Zap,
@@ -46,6 +44,7 @@ import {
   getUsbCompactDimensions,
   getUsbFlushDockOffset,
   isPointInDropZone,
+  LEFT_DOCK_LANE_OFFSET,
   Offset2D,
   resolveDockSide,
   SNAP_ACCEPT_GAP,
@@ -279,14 +278,14 @@ export function WorkbenchHero({
   const [customAgentName, setCustomAgentName] = useState<string>('OpenClaw');
   const [promptText, setPromptText] = useState<string>(() => getCopy(lang).deploySection.agentPrompt);
   const [workbenchOpen, setWorkbenchOpen] = useState(false);
-  // Defaults to turbo because the page now boots at 60x (see App's speedMode).
-  const [panelMode, setPanelMode] = useState<PanelMode>('turbo');
+  // Defaults to run because the page now boots at the 1x gear (see App's speedMode).
+  const [panelMode, setPanelMode] = useState<PanelMode>('run');
   /**
    * Live mirror of panelMode. The mode dial cycles off this ref instead of the
    * render closure: a burst of clicks inside one frame would otherwise all read
    * the same stale value and land on the same next mode.
    */
-  const panelModeRef = useRef<PanelMode>('turbo');
+  const panelModeRef = useRef<PanelMode>('run');
   const applyPanelMode = (mode: PanelMode) => {
     panelModeRef.current = mode;
     setPanelMode(mode);
@@ -333,6 +332,30 @@ export function WorkbenchHero({
     setPromptText(next);
   };
 
+  // Pre-generate all three plugins' artifact batches during the intro/loading phase
+  // so the data is ready in the background, but keep every card's revealed count at
+  // 0 — artifact capsules must stay hidden until the user clicks "开始任务". Each
+  // task handler resets its target to 0 and reveals 1→4 on its own timeline; a run
+  // also overwrites the preloaded batch with a timestamped fresh one.
+  const buildPreloadedArtifacts = () => {
+    const ids: PluginId[] = ['casebook', 'video-digest', 'github-daily'];
+    const batches: Partial<Record<PluginId, GeneratedArtifactBatch>> = {};
+    const revealed: Partial<Record<PluginId, number>> = {};
+    ids.forEach((id) => {
+      batches[id] = generatePluginArtifacts({
+        pluginId: id,
+        casebookPeriod,
+        videoPreset,
+        githubFocus,
+        lang,
+      });
+      revealed[id] = 0;
+    });
+    return { batches, revealed };
+  };
+  // Compute once on mount so the lazy state initializers below share one snapshot.
+  const preloadedArtifactsRef = useRef(buildPreloadedArtifacts());
+
   const [taskPhase, setTaskPhase] = useState<AgentTaskPhase>('idle');
   const [installReady, setInstallReady] = useState(false);
   const [tutorialStepIdx, setTutorialStepIdx] = useState(0);
@@ -343,8 +366,10 @@ export function WorkbenchHero({
   const [artifactBurstNonce, setArtifactBurstNonce] = useState<number>(0);
   const [artifactBatches, setArtifactBatches] = useState<
     Partial<Record<PluginId, GeneratedArtifactBatch>>
-  >({});
-  const [revealedArtifacts, setRevealedArtifacts] = useState<Partial<Record<PluginId, number>>>({});
+  >(preloadedArtifactsRef.current.batches);
+  const [revealedArtifacts, setRevealedArtifacts] = useState<Partial<Record<PluginId, number>>>(
+    preloadedArtifactsRef.current.revealed
+  );
   const [seenArtifactIds, setSeenArtifactIds] = useState<Record<string, boolean>>({});
   const [artifactPreview, setArtifactPreview] = useState<{
     pluginId: PluginId;
@@ -450,8 +475,9 @@ export function WorkbenchHero({
       setInstalledPlugins([]);
       setSpawningPlugin(null);
       setGeneratingPlugins([]);
-      setArtifactBatches({});
-      setRevealedArtifacts({});
+      const restored = buildPreloadedArtifacts();
+      setArtifactBatches(restored.batches);
+      setRevealedArtifacts(restored.revealed);
       setSeenArtifactIds({});
       setArtifactPreview(null);
       applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
@@ -486,16 +512,14 @@ export function WorkbenchHero({
         : activeAdapter.labelEn;
 
   const spawnPluginWithPop = (id: PluginId, targetList: PluginId[]) => {
-    const side: DockSide =
-      id === 'casebook' ? 'left' : id === 'video-digest' ? 'right' : 'bottom';
+    // Every plugin docks to the Core's left bay by default; a per-plugin lane
+    // offset stacks them vertically so the 142x48 dongles never overlap.
+    const side: DockSide = 'left';
     const coreHalfW = getCoreHalfWidth();
     const coreHalfH = getCoreHalfHeight();
     const coreOffY = getCoreCenterOffsetY();
     const dims = getUsbCompactDimensions(side);
-    const seedOffset =
-      side === 'bottom'
-        ? { x: 0, y: coreOffY + coreHalfH + 100 }
-        : { x: side === 'left' ? -(coreHalfW + 100) : coreHalfW + 100, y: coreOffY };
+    const seedOffset = { x: -(coreHalfW + 100), y: coreOffY + LEFT_DOCK_LANE_OFFSET[id] };
     const flush = clampOffset2D(
       getUsbFlushDockOffset(
         seedOffset,
@@ -537,34 +561,6 @@ export function WorkbenchHero({
         adapter.color
       );
     }
-  };
-
-  const handleResetMobile = () => {
-    onReset();
-    clearAgentTimers();
-    setPluginOffsets(DEFAULT_PLUGIN_OFFSETS);
-    setPluginDockSides(DEFAULT_PLUGIN_DOCK_SIDES);
-    setExpandedPlugins({ casebook: false, 'video-digest': false, 'github-daily': false });
-    setWorkbenchOpen(false);
-    setTaskPhase('idle');
-    setInstallReady(false);
-    setRevealedScaffoldCount(6);
-    setInstalledPlugins([]);
-    setStatusMessage(
-      lang === 'zh'
-        ? '请点击上方「一键安装与装配底座」或输入指令让 Agent 接管'
-        : 'Click "Install & Assemble Scaffold" above or enter a prompt'
-    );
-    setCompiledCli('');
-    setHighlightedScaffold(null);
-    setDuckBubbleText(null);
-    setGeneratingPlugins([]);
-    setArtifactBatches({});
-    setRevealedArtifacts({});
-    setSeenArtifactIds({});
-    setArtifactPreview(null);
-    applyPanelMode(speedMode === '60x' ? 'turbo' : 'run');
-    pluginPhaseStartedRef.current = false;
   };
 
   const schedulePluginInstallPhase = (initialDelayMs: number) => {
@@ -821,7 +817,7 @@ export function WorkbenchHero({
     }
   };
 
-  /** Panel mode dial: install (assembly pose, no auto-replay) → run (1x) → turbo (60x default). */
+  /** Panel mode dial: install (assembly pose, no auto-replay) → run (1x default) → turbo (60x). */
   const selectPanelMode = (mode: PanelMode) => {
     applyPanelMode(mode);
     onChangeSpeedMode(mode === 'turbo' ? '60x' : '1x');
@@ -1528,7 +1524,16 @@ export function WorkbenchHero({
             activeHalfH,
             coreOffY
           );
-          snapHot = pointerInsideCore || edgeGap <= SNAP_ACCEPT_GAP;
+          // Phone tray: cartridges sit in document flow, so the desktop renderOffset
+          // coordinate model doesn't map to screen space. Use the pointer's real
+          // distance to the Core rect instead for snap + unplug damping.
+          const pointerGap = !isDesktop
+            ? Math.hypot(
+                Math.max(rect.left - ev.clientX, 0, ev.clientX - rect.right),
+                Math.max(rect.top - ev.clientY, 0, ev.clientY - rect.bottom)
+              )
+            : 0;
+          snapHot = pointerInsideCore || (isDesktop ? edgeGap <= SNAP_ACCEPT_GAP : pointerGap <= SNAP_ACCEPT_GAP);
 
           if (tok.currentlyMounted && !cordSnappedRef.current) {
             cancelConnectHold(false);
@@ -1546,16 +1551,21 @@ export function WorkbenchHero({
               const mountedDims = getUsbCompactDimensions(mountedSide);
               const pullHalfW = tok.expanded ? tok.cardWidth / 2 : mountedDims.width / 2;
               const pullHalfH = tok.expanded ? tok.cardHeight / 2 : mountedDims.height / 2;
-              const damping = computePullDamping(
-                liveOff,
-                mountedSide,
-                coreHalfW,
-                coreHalfH,
-                coreOffY,
-                pullHalfW,
-                pullHalfH,
-                USB_PULL_UNPLUG_DISTANCE
-              );
+              const damping = isDesktop
+                ? computePullDamping(
+                    liveOff,
+                    mountedSide,
+                    coreHalfW,
+                    coreHalfH,
+                    coreOffY,
+                    pullHalfW,
+                    pullHalfH,
+                    USB_PULL_UNPLUG_DISTANCE
+                  )
+                : {
+                    exceedsDistance: pointerGap > USB_PULL_UNPLUG_DISTANCE,
+                    strainRatio: Math.min(1, pointerGap / USB_PULL_UNPLUG_DISTANCE),
+                  };
               if (damping.exceedsDistance) {
                 armCordHold(tok.id, damping.strainRatio * 0.48);
               } else {
@@ -1942,6 +1952,29 @@ export function WorkbenchHero({
         dragSession.token.id === id
     );
 
+  // Phone / portrait tray layout positions cartridges with CSS grid (no absolute
+  // renderOffset like the desktop rail), so the card本体 never followed the finger —
+  // only the p5 ghost moved, which reads as "can't drag". Apply a live translate
+  // straight from the drag delta while dragging; no transition so it tracks 1:1.
+  // On release the style clears and the grid transition eases it home.
+  const getTrayDragStyle = (id: PluginId): React.CSSProperties | undefined => {
+    if (isDesktop) return undefined;
+    if (
+      dragSession?.isDragging &&
+      dragSession.token.kind === 'plugin' &&
+      dragSession.token.id === id
+    ) {
+      return {
+        transform: `translate(${dragSession.x - dragSession.startX}px, ${
+          dragSession.y - dragSession.startY
+        }px)`,
+        transition: 'none',
+        zIndex: 30,
+      };
+    }
+    return undefined;
+  };
+
   const getPluginRenderLayout = (id: PluginId) => {
     const compactOffset =
       id === 'casebook' ? casebookPos : id === 'video-digest' ? videoPos : githubPos;
@@ -2065,70 +2098,10 @@ export function WorkbenchHero({
         )}
       </div>
 
-      {/* Mobile / Tablet Compact Header & Controls (placed above Agent bar so vertical conduit stays clear) */}
+      {/* Mobile / Tablet subtitle. Language / speed / reset controls now live in
+          the sticky TopBar so they stay pinned on narrow screens too. */}
       <div data-landing-mobile-tools className="relative z-20 flex flex-col gap-2 lg:hidden">
         <p className="text-xs text-[#5A554C]">{t.heroTitle}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Mobile language switch"
-            className="ink-box-sm inline-flex items-center rounded-md bg-[#FFFDF8] p-0.5 sm:hidden"
-          >
-            <Languages className="ml-1.5 mr-1 h-3.5 w-3.5 text-[#5A554C]" />
-            <button
-              type="button"
-              onClick={() => onChangeLang('zh')}
-              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                lang === 'zh' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
-              }`}
-            >
-              中文
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeLang('en')}
-              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                lang === 'en' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
-              }`}
-            >
-              EN
-            </button>
-          </div>
-          <div
-            role="group"
-            aria-label="Mobile speed switch"
-            className="ink-box-sm inline-flex items-center rounded-md bg-[#FFFDF8] p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => onChangeSpeedMode('1x')}
-              aria-label={t.toolbar.speed1x}
-              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                speedMode === '1x' ? 'bg-[#1C1B18] text-[#FAF6EE]' : 'text-[#5A554C]'
-              }`}
-            >
-              1x
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeSpeedMode('60x')}
-              aria-label={t.toolbar.speed60x}
-              className={`min-h-[30px] rounded px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                speedMode === '60x' ? 'bg-[#D94322] text-[#FFFDF8]' : 'text-[#5A554C]'
-              }`}
-            >
-              60x
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={handleResetMobile}
-            className="ink-box-interactive inline-flex min-h-[30px] items-center gap-1 rounded-md bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#1C1B18] cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>{t.toolbar.reset}</span>
-          </button>
-        </div>
       </div>
 
       {/* TOP HUB: Agnostic CLI / Cloud Agent Character Stage */}
@@ -2596,7 +2569,7 @@ export function WorkbenchHero({
                   transform: `translate(calc(-50% + ${casebookLayout.renderOffset.x}px), calc(-50% + ${casebookLayout.renderOffset.y}px)) scale(1)`,
                   opacity: 1,
                 }
-            : undefined
+            : getTrayDragStyle('casebook')
         }
         className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
           isDraggingPlugin('casebook')
@@ -2676,7 +2649,7 @@ export function WorkbenchHero({
                   transform: `translate(calc(-50% + ${videoLayout.renderOffset.x}px), calc(-50% + ${videoLayout.renderOffset.y}px)) scale(1)`,
                   opacity: 1,
                 }
-            : undefined
+            : getTrayDragStyle('video-digest')
         }
         className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
           isDraggingPlugin('video-digest')
@@ -2756,7 +2729,7 @@ export function WorkbenchHero({
                   transform: `translate(calc(-50% + ${githubLayout.renderOffset.x}px), calc(-50% + ${githubLayout.renderOffset.y}px)) scale(1)`,
                   opacity: 1,
                 }
-            : undefined
+            : getTrayDragStyle('github-daily')
         }
         className={`${!isDesktop ? 'animate-scaffold-draw ' : ''}lg:absolute lg:left-1/2 lg:top-1/2 ${
           isDraggingPlugin('github-daily')

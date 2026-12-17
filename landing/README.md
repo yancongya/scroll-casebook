@@ -27,3 +27,20 @@ npm run preview -- --host 127.0.0.1 --port 4417
 ```
 
 浏览器验收（另开终端，需要 Python Playwright 和 Chromium）：`python tests/check_landing.py`。可通过 `CHROMIUM_PATH` 指定本机 Chromium，通过 `CASEBOOK_SCREENSHOTS` 保存验收截图。生产静态文件在 `landing/dist/`；不需要启动 Python 服务。
+
+## 公开日报样例（合成样稿）
+
+落地页默认周期「日」展示的 B 站日报来自公开合成演示，不含真实账号、观看记录或定时任务状态；页眉保留「合成样稿」，正文保留「合成演示，不代表个人记录。」。
+
+- 输入（均随仓库版本化）：
+  - `sample-data/landing-daily-public/demo-snapshot.json`：78 条合成留痕、演示账号「示例手账」（发布 24 / 粉丝 860）、日期 2025-06-14。
+  - `sample-data/landing-daily-public/editorial-draft.json`：AI 今日小记草稿，经 `scripts/bili_editorial.py` 的 `editorial_copy` 校验后写入 `model['daily_editorial']`。
+  - `assets/bili-ticket-cover.png`、`assets/bili-ticket-avatar.png`、`assets/bili-ticket-avatar-name.txt`：公开演示封面、头像与昵称；其它 `assets/panel-*.png`、`assets/live-*.png` 为同批公开插画。私有安装目录的 `assets/` 与真实日报不进入 Git。
+- 生成（只需重新生成日报，不触碰周/月/季/年、视频研读与 GitHub 日报）：
+
+```sh
+MEDIA_STEWARD_FONT=/path/to/cjk-font.ttf python3 scripts/sync_landing_artifacts.py --only daily
+```
+
+  脚本从演示快照聚合日报，显式调用 `write_bundle(model, out, cover=…, avatar=…, label="示例手账")`，重写 `landing/public/skill-media/casebook/daily/` 下的 `report.png`、`report.html`、`report.md`、`report.json`、`slices/`，并只替换 `landing/src/data/generatedSkillBundles.ts` 中「日」这一项及其 `generatedAt`。封面、头像、昵称、快照或编辑稿任一缺失时会报出具体路径并失败，不会悄悄退回 orbit 插画。
+- 完整同步仍用 `npm run sync:artifacts`；其中「日」同样走上述公开演示流程，其它周期沿用各自的合成样本。`npm run sync:verify` 继续做全量产物校验。

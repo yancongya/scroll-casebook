@@ -29,6 +29,9 @@ export const COPY = {
     toolbar: {
       speed1x: '1x 实时巡逻',
       speed60x: '60x 昼夜加速',
+      speed1xShort: '1x',
+      speed60xShort: '60x',
+      resetShort: '重置',
       runPipeline: '手绘试跑一次',
       running: '探员采证中…',
       reset: '重置插槽',
@@ -207,9 +210,12 @@ export const COPY = {
     toolbar: {
       speed1x: '1x Live Patrol',
       speed60x: '60x Day/Night Loop',
+      speed1xShort: '1x',
+      speed60xShort: '60x',
       runPipeline: 'Run Sketch Demo',
       running: 'Agent Sampling…',
       reset: 'Reset Sockets',
+      resetShort: 'Reset',
       nightTag: 'Night-Lamp Watch Active',
       dayTag: 'Daytime Standby',
       github: 'Open GitHub Repository',

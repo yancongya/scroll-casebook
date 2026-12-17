@@ -35,6 +35,19 @@ const DEFAULT_CUSTOM_SKILL: CustomSkillConfig = {
 const LANG_KEY = 'scroll-casebook:lang-v1';
 const SOUND_KEY = 'scroll-casebook:sound-muted-v1';
 
+// Gear labels stay as '1x' / '60x' for continuity, but the real-time multiplier
+// is rescaled so the day/night cycle is obvious at a glance: the default 1x gear
+// completes a simulated day in ~24s (3600x real time), and the 60x gear runs
+// faster still (~6s per day, 14400x). We deliberately stop short of a further
+// x60 there — 0.4s/day would make the sky spin too fast to read.
+const SPEED_MULTIPLIER: Record<'1x' | '60x', number> = {
+  '1x': 3600,
+  '60x': 14400,
+};
+// Base rate is real time: 1 simulated minute per 60 real seconds. A small fixed
+// tick keeps the clock / sky interpolation smooth at both gears.
+const CLOCK_TICK_MS = 250;
+
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => {
     try {
@@ -59,7 +72,7 @@ export default function App() {
   const [scaffold, setScaffold] = useState<ScaffoldOptions>(DEFAULT_SCAFFOLD);
   const [customSkill, setCustomSkill] = useState<CustomSkillConfig>(DEFAULT_CUSTOM_SKILL);
 
-  const [speedMode, setSpeedMode] = useState<'1x' | '60x'>('60x');
+  const [speedMode, setSpeedMode] = useState<'1x' | '60x'>('1x');
   const [simulatedMinutes, setSimulatedMinutes] = useState<number>(8 * 60 + 30);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   // Sky stays hidden through the intro + assembly flow; a finished install fades it in.
@@ -118,13 +131,13 @@ export default function App() {
     }
   }, [soundMuted]);
 
-  // 24h Bot.dot simulated clock timer
+  // 24h Bot.dot simulated clock timer. At the default 1x gear (3600x real time)
+  // the clock advances one simulated day in ~24s; at 60x (14400x) in ~6s.
   useEffect(() => {
-    const intervalMs = speedMode === '60x' ? 180 : 4000;
-    const stepMinutes = speedMode === '60x' ? 12 : 1;
+    const stepMinutes = (SPEED_MULTIPLIER[speedMode] * CLOCK_TICK_MS) / 60_000;
     const timer = window.setInterval(() => {
       setSimulatedMinutes((prev) => (prev + stepMinutes) % 1440);
-    }, intervalMs);
+    }, CLOCK_TICK_MS);
     return () => window.clearInterval(timer);
   }, [speedMode]);
 
@@ -279,7 +292,7 @@ export default function App() {
     setGithubFocus('inbox');
     setScaffold(DEFAULT_SCAFFOLD);
     setCustomSkill(DEFAULT_CUSTOM_SKILL);
-    setSpeedMode('60x');
+    setSpeedMode('1x');
     setSimulatedMinutes(8 * 60 + 30);
     setIsRunning(false);
     setSkyRevealed(false);
