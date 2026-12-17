@@ -1,0 +1,24 @@
+{
+  "synthetic": true,
+  "job": {
+    "schema": "casebook-local-job/v1",
+    "plugin": "wechat-summary",
+    "binding": "public-demo-standard",
+    "period": "monthly",
+    "start": "2025-05-31T20:00:00Z",
+    "end": "2025-06-30T20:00:00Z",
+    "revision": "041585b572b79ef876e7554101fcb81889f1deb9",
+    "mode": "demo",
+    "job_id": "4d204c7203f417b5fa28e61a2344f08103ab8e1e6046981923ec9cf59acf6f75"
+  },
+  "result": {
+    "schema": "casebook-local-result/v1",
+    "job_id": "4d204c7203f417b5fa28e61a2344f08103ab8e1e6046981923ec9cf59acf6f75",
+    "status": "ready",
+    "artifact": {
+      "name": "report.png",
+      "sha256": "aa680bf623d979ae50ab46d4bcf33df90874e8e6592e4a9dae6818a9e82cee18",
+      "bytes": 244851
+    }
+  }
+}
