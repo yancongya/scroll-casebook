@@ -1,4 +1,6 @@
 """Exercise the actual fourth-plugin landing view and optional captures."""
+from hashlib import sha256
+import json
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -47,24 +49,22 @@ with sync_playwright() as playwright:
         dialog = page.get_by_role("dialog", name="微信群聊总结")
         expect(dialog).to_be_visible()
         bay = dialog.locator("#wechat-plugin")
-        image = bay.locator("figure img")
+        image = bay.locator("figure.wechat-machine-art img")
         page.wait_for_function("el => el.complete && el.naturalWidth > 0", arg=image.element_handle())
-        expect(bay.locator(".wechat-heatmap i")).to_have_count(168)
-        expect(bay.locator(".wechat-heatmap i[data-day-selected=true]")).to_have_count(24)
-        slider = bay.get_by_role("slider")
-        slider.focus()
-        slider.press("ArrowRight")
-        expect(bay.get_by_text("第 2 天", exact=False)).to_be_visible()
+        sample = bay.locator("[data-wechat-native-preview]")
+        expect(sample).to_have_attribute("src", f"{'/scroll-casebook' if base.endswith('/scroll-casebook') else ''}/skill-media/wechat/weekly/standard/report.png")
         bay.get_by_role("button", name="日报", exact=True).click()
-        expect(bay.locator(".wechat-bars i")).to_have_count(24)
+        assert "/daily/standard/report.png" in sample.get_attribute("src")
         bay.get_by_role("button", name="月报", exact=True).click()
-        expect(bay.locator(".wechat-heatmap i")).to_have_count(720)
         bay.get_by_role("button", name="全文", exact=True).click()
         expect(bay.get_by_text("阈值 0", exact=False)).to_be_visible()
+        sample_src = sample.get_attribute("src")
+        assert "/monthly/full/report.png" in sample_src
+        page.wait_for_function("el => el.complete && el.naturalWidth === 1560", arg=sample.element_handle())
         bay.get_by_role("button", name="Mac 在线", exact=False).click()
         bay.get_by_role("button", name="开始任务").click()
         expect(bay.get_by_text("等待 Mac 上线")).to_be_visible()
-        expect(bay.locator(".wechat-heatmap")).to_have_count(0)
+        expect(sample).to_have_count(0)
         expect(page.locator('[data-artifact-tray="wechat-summary"] [data-artifact-btn]')).to_have_count(0)
         bay.get_by_role("button", name="Mac 离线", exact=False).click()
         bay.get_by_role("button", name="开始任务").click()
@@ -84,19 +84,36 @@ with sync_playwright() as playwright:
         preview = page.locator('[data-artifact-dialog="wechat-summary"]')
         expect(preview).to_be_visible()
         png = preview.locator('img[alt="report.png"]')
-        page.wait_for_function("el => el.complete && el.naturalWidth === 1080", arg=png.element_handle())
-        assert '/skill-media/wechat/monthly/full/report.png' in png.get_attribute('src')
+        page.wait_for_function("el => el.complete && el.naturalWidth === 1560", arg=png.element_handle())
+        assert png.get_attribute('src') == sample_src
         with page.expect_download() as download:
             preview.get_by_role("button", name="导出文件", exact=True).click()
         assert download.value.suggested_filename == 'report.png'
-        assert Path(download.value.path()).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+        downloaded_png = Path(download.value.path()).read_bytes()
+        assert downloaded_png[:8] == b"\x89PNG\r\n\x1a\n"
+        receipt = page.request.get(base + "/skill-media/wechat/monthly/full/receipt.json").json()
+        assert sha256(downloaded_png).hexdigest() == receipt["result"]["artifact"]["sha256"]
+        expect(preview.get_by_role("tab")).to_have_count(5)
         page.keyboard.press("Escape")
         expect(preview).to_have_count(0)
-        tray.locator('[data-artifact-btn="wechat-monthly-full-html"]').click()
-        expect(preview).to_be_visible()
-        expect(preview.frame_locator('iframe').get_by_text('合成样稿', exact=False).first).to_be_visible()
-        page.keyboard.press("Escape")
-        expect(preview).to_have_count(0)
+        for suffix, name in (('md', 'summary.md'), ('draft', 'summary.json'), ('json', 'summary.enriched.json')):
+            tray.locator(f'[data-artifact-btn="wechat-monthly-full-{suffix}"]').click()
+            expect(preview).to_be_visible()
+            if suffix == 'md':
+                expect(preview.get_by_text("数据覆盖与核对方式", exact=True)).to_be_visible()
+                expect(preview.get_by_text("原消息定位", exact=True)).to_be_visible()
+            else:
+                structured = json.loads(preview.locator("pre").inner_text())
+                assert structured["synthetic"] and structured["header"]
+                assert ("report_meta" in structured) == (suffix == 'json')
+            with page.expect_download() as deliverable:
+                preview.get_by_role("button", name="导出文件", exact=True).click()
+            assert deliverable.value.suggested_filename == name
+            data = Path(deliverable.value.path()).read_bytes()
+            assert sha256(data).hexdigest() == receipt["files"][name]["sha256"]
+            assert len(data) == receipt["files"][name]["bytes"]
+            page.keyboard.press("Escape")
+            expect(preview).to_have_count(0)
         if w == 1440:
             page.locator('[data-agent-prompt-input]').fill('运行 B站观看手账、视频研读、GitHub 活动和微信总结')
             page.locator('[data-agent-run-btn]').click()

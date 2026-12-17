@@ -1,0 +1,437 @@
+{
+  "synthetic": true,
+  "header": {
+    "title": "【合成样稿】纸飞机工作室 · 群聊周报",
+    "date": "2025-06-01 至 2025-06-07 · 全文模式",
+    "stats": "约346条消息 · 10人参与 · 文本346条",
+    "hot_word": "导出检查单"
+  },
+  "summary": [
+    "以下群名、人物、消息均为虚构，仅用于展示群报交付。未连接设备或读取微信。",
+    "从少一帧的导出问题出发，大家把定位和复测步骤写进一张检查单。"
+  ],
+  "topics": [
+    {
+      "title": "工具求助",
+      "time": "09:00",
+      "summary": "导出后少了一帧",
+      "detail": "大家把动画项目缩到三秒，在导出节点查到时间区间的边界。",
+      "quotes": [
+        {
+          "name": "折纸船",
+          "avatar_name": "折纸船",
+          "content": "缩到三秒好找一点，先把帧率固定，再对照时间区间。"
+        }
+      ]
+    },
+    {
+      "title": "复盘整理",
+      "time": "12:00",
+      "summary": "把排查整理成检查单",
+      "detail": "导出前核对帧率、起止帧，再看渲染输出的最后一帧。",
+      "quotes": [
+        {
+          "name": "小画框",
+          "avatar_name": "小画框",
+          "content": "节点版本和帧率写在同一个地方，下次不用翻整个群。"
+        }
+      ]
+    },
+    {
+      "title": "补充验证",
+      "time": "16:00",
+      "summary": "拿两种帧率各试一次",
+      "detail": "先对照序列帧数量，再合成预览片，避免播放器带来的误判。",
+      "quotes": [
+        {
+          "name": "豆沙包",
+          "avatar_name": "豆沙包",
+          "content": "我把渲染改成序列帧了，逐张核对可以看到哪里开始少一帧。"
+        }
+      ]
+    },
+    {
+      "title": "群聊拾遗",
+      "time": "20:00",
+      "summary": "把排错记录做成翻页动画",
+      "detail": "先画三格分镜，下次分享会只展示最容易出错的那一步。",
+      "quotes": [
+        {
+          "name": "斑马线",
+          "avatar_name": "斑马线",
+          "content": "到了最后一格再掀开检查单，前两格留一点悬念。"
+        }
+      ]
+    }
+  ],
+  "report_meta": {
+    "message_count": 346,
+    "sender_count": 10,
+    "text_count": 346,
+    "raw_chars": 16940,
+    "compressed_chars": 17584,
+    "chars_saved": 0,
+    "estimated_tokens_saved": 0,
+    "compression_ratio": 103.8,
+    "analysis_message_count": 346,
+    "is_group": true,
+    "activity_granularity": "day",
+    "activity_chart": "dashboard",
+    "activity_heatmap": {
+      "days": [
+        "06-01",
+        "06-02",
+        "06-03",
+        "06-04",
+        "06-05",
+        "06-06",
+        "06-07"
+      ],
+      "hours": [
+        "04:00",
+        "05:00",
+        "06:00",
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00",
+        "22:00",
+        "23:00",
+        "00:00",
+        "01:00",
+        "02:00",
+        "03:00"
+      ],
+      "rows": [
+        [
+          1,
+          0,
+          0,
+          0,
+          4,
+          0,
+          1,
+          2,
+          3,
+          4,
+          0,
+          1,
+          2,
+          3,
+          4,
+          0,
+          1,
+          2,
+          3,
+          4,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          4,
+          5,
+          6,
+          0,
+          3,
+          4,
+          5,
+          6,
+          0,
+          3,
+          4,
+          5,
+          6,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          2,
+          3,
+          6,
+          0,
+          1,
+          2,
+          3,
+          6,
+          0,
+          1,
+          2,
+          3,
+          6,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          4,
+          5,
+          6,
+          2,
+          3,
+          4,
+          5,
+          6,
+          2,
+          3,
+          4,
+          5,
+          6,
+          2,
+          3,
+          4,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          2,
+          5,
+          6,
+          0,
+          1,
+          2,
+          5,
+          6,
+          0,
+          1,
+          2,
+          5,
+          6,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          5,
+          1,
+          2,
+          3,
+          4,
+          5,
+          1,
+          2,
+          3,
+          4,
+          5,
+          1,
+          2,
+          3,
+          4,
+          5,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          4,
+          5,
+          6,
+          0,
+          1,
+          4,
+          5,
+          6,
+          0,
+          1,
+          4,
+          5,
+          6,
+          0,
+          1,
+          4,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "totals": [
+        36,
+        57,
+        38,
+        66,
+        45,
+        52,
+        52
+      ]
+    },
+    "activity_truncated": false,
+    "activity_day_start": "04:00",
+    "analysis_mode": "full",
+    "noise_threshold": 0,
+    "report_preset": "weekly",
+    "speaker_display": "group_rank"
+  },
+  "activity": [
+    {
+      "label": "06-01",
+      "date": "2025-06-01",
+      "count": 36
+    },
+    {
+      "label": "06-02",
+      "date": "2025-06-02",
+      "count": 57
+    },
+    {
+      "label": "06-03",
+      "date": "2025-06-03",
+      "count": 38
+    },
+    {
+      "label": "06-04",
+      "date": "2025-06-04",
+      "count": 66
+    },
+    {
+      "label": "06-05",
+      "date": "2025-06-05",
+      "count": 45
+    },
+    {
+      "label": "06-06",
+      "date": "2025-06-06",
+      "count": 52
+    },
+    {
+      "label": "06-07",
+      "date": "2025-06-07",
+      "count": 52
+    }
+  ],
+  "top_speakers": [
+    {
+      "name": "折纸船",
+      "avatar_name": "折纸船",
+      "avatar_username": "demo-member-01",
+      "sender_type": "member",
+      "count": 66,
+      "rank": 1
+    },
+    {
+      "name": "小画框",
+      "avatar_name": "小画框",
+      "avatar_username": "demo-member-02",
+      "sender_type": "member",
+      "count": 56,
+      "rank": 2
+    },
+    {
+      "name": "豆沙包",
+      "avatar_name": "豆沙包",
+      "avatar_username": "demo-member-03",
+      "sender_type": "member",
+      "count": 49,
+      "rank": 3
+    },
+    {
+      "name": "斑马线",
+      "avatar_name": "斑马线",
+      "avatar_username": "demo-member-04",
+      "sender_type": "member",
+      "count": 39,
+      "rank": 4
+    },
+    {
+      "name": "雾蓝",
+      "avatar_name": "雾蓝",
+      "avatar_username": "demo-member-05",
+      "sender_type": "member",
+      "count": 34,
+      "rank": 5
+    },
+    {
+      "name": "半张纸",
+      "avatar_name": "半张纸",
+      "avatar_username": "demo-member-06",
+      "sender_type": "member",
+      "count": 31,
+      "rank": 6
+    },
+    {
+      "name": "云朵灯",
+      "avatar_name": "云朵灯",
+      "avatar_username": "demo-member-07",
+      "sender_type": "member",
+      "count": 24,
+      "rank": 7
+    },
+    {
+      "name": "青团",
+      "avatar_name": "青团",
+      "avatar_username": "demo-member-08",
+      "sender_type": "member",
+      "count": 20,
+      "rank": 8
+    },
+    {
+      "name": "木棉",
+      "avatar_name": "木棉",
+      "avatar_username": "demo-member-09",
+      "sender_type": "member",
+      "count": 17,
+      "rank": 9
+    },
+    {
+      "name": "薄荷",
+      "avatar_name": "薄荷",
+      "avatar_username": "demo-member-10",
+      "sender_type": "member",
+      "count": 10,
+      "rank": 10
+    }
+  ],
+  "keyword_tags": []
+}

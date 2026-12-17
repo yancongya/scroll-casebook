@@ -308,6 +308,10 @@ export function PluginUsbDongle({
             ? 'lg:absolute lg:left-0 lg:top-full lg:mt-2.5 lg:w-[216px] lg:justify-start'
             : 'lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:top-full lg:mt-2.5 lg:w-[280px] lg:justify-center';
 
+  const artifactItems = artifactBatch?.items ?? [];
+  const deliveryItems = artifactItems.filter((item) => item.stage !== 'retrieval');
+  const trayItems = isWechat ? deliveryItems : artifactItems;
+  const retrievalThreshold = isWechat ? deliveryItems.length : 4;
   const artifactTrayNode = showArtifacts ? (
     <div
       data-artifact-tray={id}
@@ -337,7 +341,7 @@ export function PluginUsbDongle({
           <span>{lang === 'zh' ? '流水线出件中…' : 'Emitting…'}</span>
         </span>
       )}
-      {(artifactBatch?.items ?? []).slice(0, revealedArtifactCount).map((item) => {
+      {trayItems.slice(0, revealedArtifactCount).map((item) => {
         const Icon = ARTIFACT_FORMAT_ICONS[item.format];
         const unseen = !seenArtifactIds[item.id];
         return (
@@ -363,7 +367,7 @@ export function PluginUsbDongle({
           </button>
         );
       })}
-      {revealedArtifactCount >= 4 &&
+      {retrievalThreshold > 0 && revealedArtifactCount >= retrievalThreshold &&
         (() => {
           const retrievalEntry = (artifactBatch?.items ?? []).find((it) => it.stage === 'retrieval');
           if (!retrievalEntry) return null;
@@ -380,7 +384,7 @@ export function PluginUsbDongle({
               className="animate-artifact-pop inline-flex items-center gap-1 rounded-full border-[1.5px] border-dashed border-[#1C1B18] bg-[#F4EEE1] px-2.5 py-1 text-[10.5px] font-extrabold text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF6EE] cursor-pointer transition-all"
             >
               <RIcon className="h-3 w-3 shrink-0" style={{ color: retrievalEntry.accentColor }} />
-              <span>{lang === 'zh' ? '阶段1 取证' : 'Stage 1 Raw'}</span>
+              <span>{isWechat ? (lang === 'zh' ? retrievalEntry.shortLabelZh : retrievalEntry.shortLabelEn) : (lang === 'zh' ? '阶段1 取证' : 'Stage 1 Raw')}</span>
             </button>
           );
         })()}

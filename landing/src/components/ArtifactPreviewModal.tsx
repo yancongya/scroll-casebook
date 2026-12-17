@@ -160,6 +160,12 @@ export function ArtifactPreviewModal({
   };
 
   const handleDownload = async () => {
+    // Download the exact bytes recorded in the demo receipt, not the formatted preview.
+    if (batch.pluginId === 'wechat-summary' && activeItem.assetUrl) {
+      const response = await fetch(publicArtifactPath(activeItem.assetUrl)).catch(() => null);
+      if (response?.ok) triggerDownload(await response.blob(), activeItem.filename);
+      return;
+    }
     if (activeItem.format === 'json') {
       triggerDownload(
         new Blob([jsonFormatted], { type: 'application/json' }),
@@ -227,7 +233,15 @@ export function ArtifactPreviewModal({
         : 'bg-[#E8F0FF]';
 
   const stageTitle =
-    activeItem.stage === 'retrieval'
+    batch.pluginId === 'wechat-summary'
+      ? activeItem.stage === 'retrieval'
+        ? (lang === 'zh' ? '刷案簿模拟调度回执' : 'Scroll Casebook demo receipt')
+        : activeItem.format === 'md'
+          ? (lang === 'zh' ? '任务交付文档 · 合成样稿' : 'Task document · synthetic sample')
+          : activeItem.filename === 'summary.json'
+            ? (lang === 'zh' ? '原 Skill 分析稿格式 · 合成样稿' : 'Upstream draft format · synthetic sample')
+            : (lang === 'zh' ? '原微信 Skill 输出 · 合成输入' : 'Upstream WeChat output · synthetic input')
+      : activeItem.stage === 'retrieval'
       ? lang === 'zh'
         ? '阶段 01 · 信息检索与取证'
         : 'Stage 01 · Retrieval & Evidence'
@@ -362,7 +376,7 @@ export function ArtifactPreviewModal({
             {retrievalItems.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#6D665B]">
-                  {lang === 'zh' ? '01·检索取证' : '01·Retrieve'}
+                  {batch.pluginId === 'wechat-summary' ? (lang === 'zh' ? '模拟回执' : 'Demo receipt') : (lang === 'zh' ? '01·检索取证' : '01·Retrieve')}
                 </span>
                 {retrievalItems.map((item) => {
                   const Icon = FORMAT_ICON[item.format];
@@ -403,7 +417,7 @@ export function ArtifactPreviewModal({
             {deliverableItems.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#6D665B]">
-                  {lang === 'zh' ? '02·交付成稿' : '02·Deliver'}
+                  {batch.pluginId === 'wechat-summary' ? (lang === 'zh' ? '原版输出' : 'Upstream output') : (lang === 'zh' ? '02·交付成稿' : '02·Deliver')}
                 </span>
                 {deliverableItems.map((item) => {
                   const Icon = FORMAT_ICON[item.format];
@@ -876,7 +890,8 @@ function MarkdownSimpleRenderer({ content }: { content: string }) {
       elements.push(
         <div
           key={i}
-          className={`grid grid-cols-3 sm:grid-cols-4 gap-2 px-2.5 py-1 text-[11px] tabular-nums ${
+          style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}
+          className={`grid gap-2 px-2.5 py-1 text-[11px] tabular-nums ${
             isHeader
               ? 'bg-[#1C1B18] font-bold text-[#FAF6EE]'
               : 'border-b border-[#1C1B18]/10'

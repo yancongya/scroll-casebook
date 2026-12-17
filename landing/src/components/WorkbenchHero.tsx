@@ -1014,7 +1014,7 @@ export function WorkbenchHero({
         if (stepCount === 3) {
           setHighlightedScaffold('render-bundle');
           setDuckBubbleText(
-            lang === 'zh' ? '正在打包 PNG / HTML / MD / JSON…' : 'Bundling PNG / HTML / MD / JSON…'
+            lang === 'zh' ? '正在打包各插件的产物…' : 'Bundling each plugin’s artifacts…'
           );
         }
         if (stepCount === 1 || stepCount === 4) {
@@ -1049,7 +1049,7 @@ export function WorkbenchHero({
       onBumpPulse();
       setStatusMessage(
         lang === 'zh'
-          ? `${agentDisplayLabel} 任务完成 · 已从插件产出 4 类文件，点卡片标签即可预览`
+          ? `${agentDisplayLabel} 任务完成 · 各插件按自身格式出件，点卡片标签可预览`
           : `${agentDisplayLabel} completed · click emitted tags on cards to preview`
       );
       setDuckBubbleText(
@@ -1058,8 +1058,8 @@ export function WorkbenchHero({
       addToast(
         lang === 'zh' ? `产物已出件 · ${agentDisplayLabel}` : `Outputs Ready · ${agentDisplayLabel}`,
         lang === 'zh'
-          ? '已在插件卡片生成 PNG / HTML / MD / JSON 图标标签，点击即可查看'
-          : 'PNG / HTML / MD / JSON tags emitted on plugin cards — click to preview',
+          ? '已在插件卡片生成对应的产物标签，点击即可查看'
+          : 'Plugin-specific artifact tags are ready to preview',
         '#1D6F42'
       );
       const clearBubbleId = window.setTimeout(() => setDuckBubbleText(null), 2400);
@@ -1083,13 +1083,13 @@ export function WorkbenchHero({
     }
     if (isWechat) onWechatStatus('running');
     const singleTaskPromptsZh: Record<PluginId, string> = {
-      'wechat-summary': '运行微信总结：Mac 本机生成合成群报',
+      'wechat-summary': '模拟微信总结：展示预生成的公开样稿',
       casebook: `运行 B站 观看手账，按「${casebookPeriod}」生成 4 件套`,
       'video-digest': `运行视频研读 (${t.colPlugins.videoPresets[videoPreset]})，抽取音视频字幕关键帧并打包`,
       'github-daily': `运行 GitHub 仓库与 PR (${t.colPlugins.githubPresets[githubFocus]}) 整理`,
     };
     const singleTaskPromptsEn: Record<PluginId, string> = {
-      'wechat-summary': 'Run WeChat recap on Mac using the synthetic demo',
+      'wechat-summary': 'Simulate WeChat recap using pre-generated public samples',
       casebook: `Run Bilibili journal (${t.periods[casebookPeriod]}) and export 4-format bundle`,
       'video-digest': `Run Video digest (${t.colPlugins.videoPresets[videoPreset]}) and capture media + study bundle`,
       'github-daily': `Run GitHub repo & PR (${t.colPlugins.githubPresets[githubFocus]}) daily brief`,
@@ -1226,8 +1226,8 @@ export function WorkbenchHero({
       addToast(
         lang === 'zh' ? `独立任务完成 · ${pluginLabel}` : `Task Ready · ${pluginLabel}`,
         lang === 'zh'
-          ? '已生成该插件的最新 Stage 1 + Stage 2 真实产物'
-          : 'Fresh Stage 1 + Stage 2 artifacts emitted for this plugin',
+          ? (isWechat ? '合成长图、文档、摘要 JSON 和模拟回执已就绪' : '该插件的产物已就绪')
+          : (isWechat ? 'Synthetic recap PNG, document, JSON and demo receipt ready' : 'Plugin artifacts ready'),
         pluginAccent
       );
       const clearBubbleTid = window.setTimeout(() => setDuckBubbleText(null), 2200);

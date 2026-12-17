@@ -1,24 +1,19 @@
 import { DEFAULT_WECHAT_OPTIONS, type WechatOptions, type WechatRunState } from '../data/wechatUi';
-import { useState } from 'react';
-import { ArrowDown, ArrowRight, Check, CloudOff, Github, Laptop, LockKeyhole, Play, Radio, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowRight, CloudOff, Github, Laptop, LockKeyhole, Play, Radio, RotateCcw } from 'lucide-react';
 import type { Lang } from '../data/casebookData';
 import artwork from '../assets/wechat-scout.svg';
 import './wechat-showcase.css';
 
 const periods = [
-  { id: 'daily', zh: '日报', en: 'Daily', dates: 1 },
-  { id: 'weekly', zh: '周报', en: 'Weekly', dates: 7 },
-  { id: 'monthly', zh: '月报', en: 'Monthly', dates: 30 },
+  { id: 'daily', zh: '日报', en: 'Daily' },
+  { id: 'weekly', zh: '周报', en: 'Weekly' },
+  { id: 'monthly', zh: '月报', en: 'Monthly' },
 ] as const;
 const modes = [
   { id: 'standard', zh: '标准', en: 'Standard', threshold: 60 },
   { id: 'deep', zh: '深度', en: 'Deep', threshold: 25 },
   { id: 'full', zh: '全文', en: 'Full', threshold: 0 },
 ] as const;
-const matrix = Array.from({ length: 30 }, (_, day) => Array.from({ length: 24 }, (_, hour) => {
-  const daylight = hour > 3 && hour < 20;
-  return daylight ? (day * 3 + hour * 7 + (day + hour) % 5) % 7 : (day + hour) % 5 === 0 ? 1 : 0;
-}));
 const UPSTREAM = 'https://github.com/yancongya/wechat-mcp-macos';
 const GUIDE = 'https://github.com/yancongya/scroll-casebook/blob/main/references/local-plugins/wechat-summary.md';
 const stages = [
@@ -40,13 +35,8 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
   const modeIndex = modes.findIndex((p) => p.id === options.mode);
   const online = options.online;
   const busy = result === 'running';
-  const [inspectDay, setInspectDay] = useState(0);
-  const rows = matrix.slice(0, periods[periodIndex].dates);
-  const totals = rows.map(row => row.reduce((a, b) => a + b, 0));
-  const max = Math.max(...totals);
-  const count = totals.reduce((a, b) => a + b, 0);
-  const trend = totals.map((n, i) => `${(4 + i * 232 / Math.max(1, totals.length - 1)).toFixed(2)},${(32 - n * 26 / max).toFixed(2)}`).join(' ');
-  const pickPeriod = (i: number) => { onOptionsChange({ ...options, period: periods[i].id }); setInspectDay(0); };
+  const nativeReportUrl = `${import.meta.env.BASE_URL}skill-media/wechat/${options.period}/${options.mode}/report.png`;
+  const pickPeriod = (i: number) => onOptionsChange({ ...options, period: periods[i].id });
   const pickMode = (i: number) => onOptionsChange({ ...options, mode: modes[i].id });
   const previewLabel = zh ? '合成演示 · 非真实聊天' : 'SYNTHETIC DEMO · NO REAL CHATS';
 
@@ -99,10 +89,10 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
           </button>
           <div className="wechat-actions">
             <button className="wechat-run" type="button" disabled={busy} onClick={onRun}><Play size={17} />{busy ? (zh ? '任务运行中…' : 'Running…') : (zh ? '开始任务' : 'Run Task')}</button>
-            <button className="wechat-reset" type="button" aria-label={zh ? '重置演示' : 'Reset demo'} disabled={busy} onClick={() => { onOptionsChange(DEFAULT_WECHAT_OPTIONS); setInspectDay(0); }}><RotateCcw size={17} /></button>
+            <button className="wechat-reset" type="button" aria-label={zh ? '重置演示' : 'Reset demo'} disabled={busy} onClick={() => onOptionsChange(DEFAULT_WECHAT_OPTIONS)}><RotateCcw size={17} /></button>
           </div>
           <p role="status" className="wechat-run-status" data-state={result}>
-            {result === 'ready' ? (zh ? '演示完成 · 关闭详情，在插件产物栏查看群报和回执。' : 'Demo complete · close details to open reports and receipt from the plug.')
+            {result === 'ready' ? (zh ? '演示完成 · 关闭详情，在插件产物栏查看长图、文档、两份 JSON 和回执。' : 'Demo complete · close details to open the PNG, Markdown, two JSON files and receipt.')
               : result === 'blocked' ? (zh ? '已阻塞 · Mac 离线，不生成零消息报告。' : 'Blocked · Mac offline. No zero-message report was created.')
                 : busy ? (zh ? '模拟获取、分析与出件中…' : 'Simulating prepare, analyze and render…')
                 : (zh ? '浏览器演示不会连接设备、读取聊天或开启定时。' : 'This demo never connects, reads chats, or schedules real work.')}
@@ -114,25 +104,11 @@ export function WechatPluginShowcase({ lang, options, status: result, onOptionsC
           {result === 'blocked' ? (
             <div className="wechat-ticket-blocked"><CloudOff size={34} /><strong>{zh ? '等待 Mac 上线' : 'Waiting for Mac'}</strong><code>device-unavailable</code></div>
           ) : (
-            <>
-              <p className="wechat-ticket-title">{zh ? '合成群 · ' + periods[periodIndex].zh : 'Sample group · ' + periods[periodIndex].en}</p>
-              <p className="wechat-stat"><strong>{count}</strong> {zh ? '条演示消息 · 04:00 换日' : 'sample messages · day starts at 04:00'}</p>
-              <div className="wechat-chart" aria-label={zh ? (periodIndex === 0 ? '每小时柱状图' : '每日趋势、日期 × 小时热力图和热度条') : (periodIndex === 0 ? 'Hourly bars' : 'Daily trend, hourly heatmap, and activity ribbon')}>
-                {periodIndex === 0 ? <div className="wechat-bars" aria-hidden="true">{rows[0].map((n, h) => <i key={h} style={{ height: `${(n + .25) * 12}%` }} />)}</div> : <>
-                  <svg viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><path d="M4 32H236" stroke="#d2dece" /><polyline points={trend} vectorEffect="non-scaling-stroke" fill="none" stroke="#20775d" strokeWidth="2" /></svg>
-                  <div className="wechat-heatmap" aria-hidden="true">{rows.flatMap((r, day) => r.map((n, h) => <i key={day * 24 + h} data-intensity={n} data-day-selected={day === inspectDay ? "true" : undefined} />))}</div>
-                  <div className="wechat-ribbon" aria-hidden="true" style={{ background: `linear-gradient(90deg, ${totals.map(n => `rgba(20,99,76,${.12 + .78 * n / max})`).join(',')})` }} />
-                </>}
-                <div className="wechat-chart-axis" aria-hidden="true"><span>04:00</span><span>12:00</span><span>20:00</span><span>03:00</span></div>
-              </div>
-              {periodIndex > 0 && <label className="wechat-inspect">
-                <span>{zh ? `第 ${inspectDay + 1} 天 · ${totals[inspectDay]} 条` : `Day ${inspectDay + 1} · ${totals[inspectDay]} messages`}</span>
-                <input type="range" min={1} max={rows.length} value={inspectDay + 1}
-                  aria-label={zh ? '查看合成样稿中的日期' : 'Inspect a demo day'}
-                  onChange={event => setInspectDay(Number(event.currentTarget.value) - 1)} />
-              </label>}
-              <p className="wechat-ticket-note"><Check size={15} />{zh ? '示例：从工具求助到复盘整理' : 'Sample note: from tool questions to a shared recap'}</p>
-            </>
+            <figure className="wechat-native-report">
+              <img data-wechat-native-preview src={nativeReportUrl}
+                alt={zh ? '原微信 Skill 渲染的合成群聊' + periods[periodIndex].zh : 'Synthetic ' + periods[periodIndex].en + ' recap rendered by the upstream WeChat Skill'} loading="lazy" />
+              <figcaption>{zh ? '合成群聊输入 · 原版 summary_img.py 渲染。运行后可在插件产物栏下载原图。' : 'Synthetic chat input, rendered by upstream summary_img.py. Run the task to download from the plugin.'}</figcaption>
+            </figure>
           )}
         </article>
       </div>

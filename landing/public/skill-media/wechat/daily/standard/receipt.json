@@ -1,5 +1,12 @@
 {
   "synthetic": true,
+  "source": {
+    "repository": "https://github.com/yancongya/wechat-mcp-macos",
+    "revision": "041585b572b79ef876e7554101fcb81889f1deb9",
+    "renderer": "summary_img.py",
+    "width": 1560,
+    "height": 2326
+  },
   "job": {
     "schema": "casebook-local-job/v1",
     "plugin": "wechat-summary",
@@ -17,8 +24,26 @@
     "status": "ready",
     "artifact": {
       "name": "report.png",
-      "sha256": "06efb2a1c9229cb16977d6fd5f029390fee9eb969c871b37f69f6fea305e4bc0",
-      "bytes": 175223
+      "sha256": "49c8f74696c71fff88987632d3f15f1586200dc93db49832be7f07757a7cd457",
+      "bytes": 1308658
+    }
+  },
+  "files": {
+    "report.png": {
+      "bytes": 1308658,
+      "sha256": "49c8f74696c71fff88987632d3f15f1586200dc93db49832be7f07757a7cd457"
+    },
+    "summary.md": {
+      "bytes": 1769,
+      "sha256": "dbe92ca25cd54bedde3ae74f8bf0992eda426ce91bd826f99ddaea11aa31ca86"
+    },
+    "summary.json": {
+      "bytes": 1083,
+      "sha256": "7b8aa80be2236948f688a997f7d3aed79c5642c4d22c6289896e5f05e698ba21"
+    },
+    "summary.enriched.json": {
+      "bytes": 6352,
+      "sha256": "52d4ddb0f96a5815b1588d08c8fe1ace1a5917cd0fb525b715db116034b6d2d3"
     }
   }
 }

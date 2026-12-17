@@ -47,7 +47,15 @@ MEDIA_STEWARD_FONT=/path/to/cjk-font.ttf python3 scripts/sync_landing_artifacts.
 
 ## 第四个插件展示：微信总结
 
-「模拟安装」后，微信总结作为第四个 U 盘插入共有脚手架。点插件可展开、插拔，打开详情后试玩群报；在窄屏上使用同一插件托盘，不是独立导航页面。独立示例按微信总结 Skill 的日 / 周 / 月、默认降噪阈值、04:00 日界线生成合成预览。日维度用小时柱状图；周月显示每日趋势、日期 × 小时热力图和羽化热度条，可切日期检查。Mac 离线时演示返回 blocked，不展示空日报。站上不读取设备、不安装、不调度；真实接入用[本机执行规范](../references/local-device-pipeline.md)。
+「模拟安装」后，微信总结作为第四个 U 盘插入共有脚手架。它复用任务与产物预览交互；日 / 周 / 月、标准 / 深度 / 全文使用隔离的合成输入，不连接个人设备。
 
-微信总结复用 U 盘的「开始任务」与逐个出件流程，支持从卡片或详情启动，并将日 / 周 / 月及标准 / 深度 / 全文预设应用到样稿。PNG、离线 HTML、Markdown、JSON 和带 SHA-256 的模拟回执均可预览或下载；真实运行只交付获准的成品。在线 / 离线是浏览器演示分支，离线不出件。
-可用 `python3 scripts/sync_wechat_demo.py --verify` 核对 9 套公开样稿（从仓库根目录运行）。
+展示按实际任务交付区分来源：
+
+- `report.png`：固定版 [原微信工作流](https://github.com/yancongya/wechat-mcp-macos/blob/041585b572b79ef876e7554101fcb81889f1deb9/scripts/chat-summary-workflow.sh#L116-L126)的增强、校验、渲染原图，刷案簿沿用其设备回传文件名。
+- `summary.md`：任务级正式文档，按历史交付保留主题、回看线索、消息量、数据覆盖和引用索引；与 PNG 共用同一份演示摘要和统计，不是上游 `render` 的默认产物。公开样稿不包含真实消息跳转。
+- `summary.json` 和 `summary.enriched.json`：分别是渲染输入分析稿、上游增强输出。
+- `receipt.json`：刷案簿模拟调度回执，单独列出，不计为微信报告。含四份文件的字节数和 SHA-256。
+
+没有独立 HTML 群报或网页自绘长图；落地页只展示可下载的真实格式。真实设备的回传范围仍遵循[本机执行规范](../references/local-device-pipeline.md)，本次没有扩大私人产物的共享范围。
+
+复核已提交样稿：在仓库根目录运行 `python3 scripts/sync_wechat_demo.py --verify`。需重建时，使用包含锁定提交的独立上游 checkout，运行 `python3 scripts/sync_wechat_demo.py --upstream /path/to/wechat-mcp-macos`。脚本只使用固定修订的代码及随仓素材、公开合成输入和空白运行目录，不读取实际聊天或头像；非 macOS 环境使用 CJK 替代字体。

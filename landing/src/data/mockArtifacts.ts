@@ -11,7 +11,7 @@ import { GENERATED_SKILL_BUNDLES } from './generatedSkillBundles';
 import { WECHAT_DEMOS } from './generatedWechatDemo';
 
 export type WechatPeriod = keyof typeof WECHAT_DEMOS;
-export type WechatMode = Exclude<keyof typeof WECHAT_DEMOS.weekly, 'chart'>;
+export type WechatMode = keyof typeof WECHAT_DEMOS.weekly;
 
 export type ArtifactFormat =
   | 'png'
@@ -133,50 +133,47 @@ export function generatePluginArtifacts(params: {
   const generatedAt = timestampStr ?? GENERATED_SKILL_BUNDLES.generatedAt;
 
   if (pluginId === 'wechat-summary') {
-    // Only the PNG is eligible for a live local handoff. The supporting formats
-    // below are public teaching examples, never retrieved from the user's Mac.
+    // Demo mirrors the task delivery; the live device contract is unchanged.
     const { wechatPeriod = 'weekly', wechatMode = 'standard' } = params;
-    const periodEntry = WECHAT_DEMOS[wechatPeriod];
-    const { html, md, report, evidence } = periodEntry[wechatMode];
-    const htmlSource = html.replace('__CHART__', periodEntry.chart);
+    const { report, draft, enriched, markdown, evidence } = WECHAT_DEMOS[wechatPeriod][wechatMode];
     const base = `/skill-media/wechat/${wechatPeriod}/${wechatMode}/`;
     const prefix = `wechat-${wechatPeriod}-${wechatMode}`;
-    const common = { htmlSource, mdSource: md, jsonPayload: report, stage: 'deliverable' as const };
+    const common = { htmlSource: '', mdSource: '', jsonPayload: enriched, stage: 'deliverable' as const };
     const items: GeneratedArtifactItem[] = [
       {
         ...common, id: `${prefix}-png`, format: 'png', filename: 'report.png',
         assetUrl: base + 'report.png', sizeLabel: fmtBytes(evidence.result.artifact.bytes),
-        shortLabelZh: '群报长图', shortLabelEn: 'Recap PNG', accentColor: '#126759',
-        summaryZh: `合成${report.title}，${report.summary.messages} 条演示消息。真实任务仅回传获准的 PNG。`,
-        summaryEn: `Synthetic ${wechatPeriod} recap · ${report.summary.messages} sample messages. Live jobs return only the approved PNG.`,
+        shortLabelZh: '原版群报长图', shortLabelEn: 'Native recap PNG', accentColor: '#126759',
+        summaryZh: `微信 Skill 原版渲染，${report.summary.messages} 条虚构消息。真实任务仅回传获准的 PNG。`,
+        summaryEn: `Original WeChat Skill render · ${report.summary.messages} fictional messages. Live jobs return only the approved PNG.`,
       },
       {
-        ...common, id: `${prefix}-html`, format: 'html', filename: 'report.html',
-        assetUrl: base + 'report.html', sizeLabel: fmtTextSize(htmlSource),
-        shortLabelZh: 'HTML 群报', shortLabelEn: 'Web recap', accentColor: '#1E5D8C',
-        summaryZh: '离线合成演示：展开查看每日消息量，浏览话题手记与群友排行。',
-        summaryEn: 'Offline demo: expand daily totals and explore fictional topics and rankings.',
+        ...common, id: `${prefix}-md`, format: 'md', filename: 'summary.md',
+        mdSource: markdown, assetUrl: base + 'summary.md', sizeLabel: fmtBytes(evidence.files['summary.md'].bytes),
+        shortLabelZh: '群报文档', shortLabelEn: 'Recap document', accentColor: '#285C43',
+        summaryZh: '按实际任务文档组织的 Markdown：主题、回看线索、消息量和引用索引。与长图同源。',
+        summaryEn: 'Task-style Markdown with topics, follow-up leads, message counts and citation index. Uses the same sample as the PNG.',
       },
       {
-        ...common, id: `${prefix}-md`, format: 'md', filename: 'report.md',
-        assetUrl: base + 'report.md', sizeLabel: fmtTextSize(md),
-        shortLabelZh: 'MD 手记', shortLabelEn: 'MD notes', accentColor: '#1D6F42',
-        summaryZh: '合成群报的文字版，包含话题、活跃群友和按 04:00 换日的消息量。',
-        summaryEn: 'Synthetic notes, rankings and message counts with a 04:00 day boundary.',
+        ...common, id: `${prefix}-draft`, format: 'json', filename: 'summary.json',
+        jsonPayload: draft, assetUrl: base + 'summary.json', sizeLabel: fmtBytes(evidence.files['summary.json'].bytes),
+        shortLabelZh: '摘要 JSON', shortLabelEn: 'Draft JSON', accentColor: '#735281',
+        summaryZh: '进入原 Skill 渲染流程前的结构化分析稿。本样例仅包含虚构输入。',
+        summaryEn: 'Structured draft provided to the original Skill before rendering. Fictional demo only.',
       },
       {
-        ...common, id: `${prefix}-json`, format: 'json', filename: 'report.json',
-        assetUrl: base + 'report.json', sizeLabel: fmtTextSize(JSON.stringify(report, null, 2)),
-        shortLabelZh: '群报 JSON', shortLabelEn: 'Recap JSON', accentColor: '#735281',
-        summaryZh: `合成样稿数据：${report.summary.days} 天 × 24 小时，降噪阈值 ${report.threshold}，不含真实聊天。`,
-        summaryEn: `Synthetic data · ${report.summary.days} days × 24 hours · threshold ${report.threshold} · no real chats.`,
+        ...common, id: `${prefix}-json`, format: 'json', filename: 'summary.enriched.json',
+        assetUrl: base + 'summary.enriched.json', sizeLabel: fmtBytes(evidence.files['summary.enriched.json'].bytes),
+        shortLabelZh: '原版增强 JSON', shortLabelEn: 'Native enriched JSON', accentColor: '#735281',
+        summaryZh: `上游增强步骤的原始输出，降噪阈值 ${report.threshold}。仅公开合成样稿提供。`,
+        summaryEn: `Unmodified upstream enrichment output · threshold ${report.threshold}. Only available for synthetic samples.`,
       },
       {
         ...common, id: `${prefix}-receipt`, stage: 'retrieval', format: 'json', filename: 'receipt.json',
         jsonPayload: evidence, assetUrl: base + 'receipt.json', sizeLabel: fmtTextSize(JSON.stringify(evidence, null, 2)),
         shortLabelZh: '模拟回执', shortLabelEn: 'Demo receipt', accentColor: '#7A5410',
-        summaryZh: '演示派单与验收回执，含本份 PNG 的字节数和 SHA-256。未连接设备。',
-        summaryEn: 'Demo job and receipt with the PNG byte count and SHA-256. No device was contacted.',
+        summaryZh: '刷案簿模拟回执，记录原版渲染器版本、四份交付文件的字节数和 SHA-256。未连接设备。',
+        summaryEn: 'Scroll Casebook demo receipt with upstream version, byte counts and SHA-256 for all four deliverables. No device was contacted.',
       },
     ];
     return { pluginId, generatedAt, wechatPeriod, wechatMode, items };
