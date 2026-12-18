@@ -91,10 +91,10 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
     }
 
     if (activePlugins.includes('github-daily')) {
-      const editorialFlag = scaffold.agentEditorial ? ' --editorial ./gh-editorial.json' : '';
       commands.push(
-        `python3 casebook.py github ${statePrefix}snapshot --out "$GH/github-snapshot.json"`,
-        `python3 casebook.py github daily --snapshot "$GH/github-snapshot.json" --focus ${githubFocus}${editorialFlag} --out "$GH/daily"`
+        `python3 casebook.py github snapshot --out "$GH/github-snapshot.json"`,
+        lang === 'zh' ? '# 宿主 Agent 按同版证据生成 $GH/editorial.json（必须先完成解读）' : '# Host agent writes $GH/editorial.json from this snapshot before rendering',
+        `python3 casebook.py github daily --snapshot "$GH/github-snapshot.json" --focus ${githubFocus} --editorial "$GH/editorial.json" --require-editorial --out "$GH/daily"`
       );
     }
   }
@@ -112,7 +112,9 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
       cronLines.push(`# study host schedule: preset=${videoPreset} (reuses bili-cli + whisper ASR + ffmpeg)`);
     }
     if (activePlugins.includes('github-daily')) {
-      cronLines.push(`# github daily cron: 08:30 CST -> focus=${githubFocus} (deliver=${scaffold.deliveryFormat})`);
+      cronLines.push(lang === 'zh'
+        ? '# GitHub 日报不使用 B 站 Cron；宿主须单独配置授权环境及私聊投递'
+        : '# GitHub Daily needs host scheduling and private delivery separate from Bilibili Cron');
     }
   }
 
@@ -151,10 +153,10 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
       }
       if (id === 'github-daily') {
         return {
-          id: 'github-daily',
+          id: 'github',
           focus: githubFocus,
-          cron: '30 8 * * *',
-          endpoints: ['user/stats', 'contributions-52w', 'pulls/queue', 'events-24h', 'trending'],
+          schedule: 'host-only',
+          endpoints: ['account/contributions', 'inbox/pr-issue-lifecycle', 'events/repo-activity', 'actions/deployments/releases', 'radar/trending'],
           outputs: ['png', 'html', 'md', 'json'],
           readOnly: true,
         };
@@ -198,7 +200,7 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
             : []),
           ...(activePlugins.includes('github-daily')
             ? [
-                `[插件: GitHub 日报 github-daily] 焦点「${githubFocus}」· 分离查询 PR 待办队列 + 52 周贡献热力 + 上游雷达`,
+                `[插件: GitHub 日报 github-daily] 焦点「${githubFocus}」· 分离查询 PR 待办队列 + 52 周贡献热力 + Feed 关注动态`,
                 `[渲染器 github_daily_render] 已输出暗色终端风 github-daily.png / github-daily.html / MD / JSON`,
               ]
             : []),
@@ -229,7 +231,7 @@ export function buildPipelineOutput(input: PipelineStateInput): PipelineBuildRes
             : []),
           ...(activePlugins.includes('github-daily')
             ? [
-                `[plugin: github-daily] focus "${githubFocus}" -> PR queue triage + 52w heatmap + upstream radar`,
+                `[plugin: github-daily] focus "${githubFocus}" -> PR queue triage + 52w heatmap + repository feed`,
                 `[renderer] Emitted dark obsidian github-daily.png / github-daily.html / MD / JSON`,
               ]
             : []),

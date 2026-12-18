@@ -27,10 +27,6 @@ SCRIPTS = ROOT / "scripts"
 LANDING_PUBLIC = ROOT / "landing" / "public"
 MEDIA_ROOT = LANDING_PUBLIC / "skill-media"
 BUNDLE_TS = ROOT / "landing" / "src" / "data" / "generatedSkillBundles.ts"
-CHROME_BIN = os.environ.get(
-    "CHROME_HEADLESS_BIN",
-    "/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell",
-)
 
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
@@ -99,7 +95,7 @@ def safe_write_bytes(path: Path, data: bytes) -> None:
 
 def safe_write_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8", newline="\n")
 
 
 def ffprobe_duration(video_path: Path) -> float:
@@ -121,30 +117,76 @@ def ffprobe_duration(video_path: Path) -> float:
     return round(float(res.stdout.strip()), 3)
 
 
+def resolve_chromium() -> str:
+    """Resolve an executable on this machine; never assume a browser cache revision."""
+    explicit = os.environ.get("CHROME_HEADLESS_BIN")
+    if explicit:
+        browser = Path(explicit).expanduser()
+        if not browser.is_file() or not os.access(browser, os.X_OK):
+            raise RuntimeError("CHROME_HEADLESS_BIN is set but does not point to an executable Chromium")
+        return str(browser.resolve())
+
+    # CI installs the browser matching landing/package-lock.json. Playwright
+    # calculates the host-specific path and its own browser-cache revision.
+    try:
+        result = subprocess.run(
+            ["node", "-e", "console.log(require('playwright').chromium.executablePath())"],
+            cwd=ROOT / "landing", capture_output=True, text=True, check=True, timeout=10,
+        )
+        browser = Path(result.stdout.strip())
+        if browser.is_file() and os.access(browser, os.X_OK):
+            return str(browser.resolve())
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+    # A developer may already have a system Chromium, including on self-hosted runners.
+    for command in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable",
+                    "chrome-headless-shell"):
+        if browser := shutil.which(command):
+            try:
+                subprocess.run([browser, "--version"], capture_output=True, check=True, timeout=8)
+                return browser
+            except (OSError, subprocess.SubprocessError):
+                # Some minimal containers include only a launcher stub.
+                continue
+    raise RuntimeError("Chromium not available. Run npm --prefix landing ci, then "
+                       "cd landing && npx --no-install playwright install chromium, "
+                       "or set CHROME_HEADLESS_BIN to an existing executable.")
+
+
 def rasterize_html_batch_with_chromium(jobs: list[dict]) -> None:
     """Render standalone HTML files into exact document-height PNGs via Node WebSocket + chrome-headless-shell."""
     if not jobs:
         return
-    if not Path(CHROME_BIN).is_file():
-        raise RuntimeError(f"Chromium headless shell not found at {CHROME_BIN}")
+    chrome_bin = resolve_chromium()
 
     node_script = r"""
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const jobs = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const chromeBin = process.argv[3];
+const userDataDir = process.argv[4];
 
 const proc = spawn(chromeBin, [
+  '--headless',
   '--no-sandbox',
+  '--disable-dev-shm-usage',
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--user-data-dir=' + userDataDir,
   '--disable-gpu',
+  '--disable-extensions',
   '--mute-audio',
   '--allow-file-access-from-files',
   '--remote-debugging-port=0',
   '--window-size=1080,1000',
   'about:blank',
 ]);
+const stopChrome = () => { if (proc.exitCode === null) proc.kill('SIGKILL'); };
+process.once('exit', stopChrome);
 
 const wsUrl = await new Promise((resolve, reject) => {
   let buf = '';
@@ -161,16 +203,25 @@ const wsUrl = await new Promise((resolve, reject) => {
     }
   };
   proc.stderr.on('data', onData);
+  proc.once('error', (err) => { clearTimeout(timer); reject(err); });
   proc.once('exit', (code) => {
     clearTimeout(timer);
-    reject(new Error(`Chromium exited early (${code})`));
+    reject(new Error(`Chromium exited early (${code}): ${buf.slice(-500)}`));
   });
 });
 
 const baseHttp = wsUrl.replace('ws://', 'http://').split('/devtools/')[0];
 const pages = await (await fetch(`${baseHttp}/json/list`)).json();
-const ws = new WebSocket(pages[0].webSocketDebuggerUrl);
-await new Promise((res) => ws.addEventListener('open', res, { once: true }));
+// Chromium can return extension background pages before the intended tab.
+const target = pages.find(p => p.type === 'page' && p.url === 'about:blank') ||
+               pages.find(p => p.type === 'page' && p.webSocketDebuggerUrl);
+if (!target || !target.webSocketDebuggerUrl) throw new Error('Chromium returned no page target');
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('Timed out connecting to Chromium page')), 15000);
+  ws.addEventListener('open', () => { clearTimeout(timer); resolve(); }, { once:true });
+  ws.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Chromium page WebSocket failed')); }, { once:true });
+});
 
 let msgId = 1;
 const call = (method, params = {}) =>
@@ -197,7 +248,7 @@ for (let i = 0; i < jobs.length; i++) {
   await call('Emulation.setDeviceMetricsOverride', {
     width,
     height: 900,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: job.scale || 1,
     mobile: false,
   });
   let loadedResolve;
@@ -212,7 +263,7 @@ for (let i = 0; i < jobs.length; i++) {
     } catch {}
   };
   ws.addEventListener('message', onLoadEv);
-  await call('Page.navigate', { url: 'file://' + job.htmlPath });
+  await call('Page.navigate', { url: pathToFileURL(job.htmlPath).href });
   await Promise.race([loadPromise, new Promise((r) => setTimeout(r, 8000))]);
   ws.removeEventListener('message', onLoadEv);
   await call('Runtime.evaluate', {
@@ -246,22 +297,41 @@ for (let i = 0; i < jobs.length; i++) {
   await call('Emulation.setDeviceMetricsOverride', {
     width,
     height: h,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: job.scale || 1,
     mobile: false,
   });
   await new Promise((r) => setTimeout(r, 150));
-  const shot = await call('Page.captureScreenshot', {
-    format: 'png',
-    captureBeyondViewport: true,
-    clip: { x: 0, y: 0, width, height: h, scale: 1 },
+  // Tile long reports so no raster exceeds Chromium's compositor texture limit.
+  const scale = job.scale || 1;
+  const probe = await call('Page.captureScreenshot', {
+    format:'png', captureBeyondViewport:true, fromSurface:true,
+    clip:{x:0,y:0,width:16,height:16,scale:1}
   });
-  fs.mkdirSync(path.dirname(job.pngPath), { recursive: true });
-  fs.writeFileSync(job.pngPath, Buffer.from(shot.data, 'base64'));
+  const nativeFactor = Buffer.from(probe.data,'base64').readUInt32BE(16) / 16;
+  const captureScale = scale / nativeFactor;
+  const tileHeight = Math.floor(10000 / scale);
+  const tiles = [];
+  for(let top=0;top<h;top+=tileHeight){
+    const height = Math.min(tileHeight,h-top);
+    const shot=await call('Page.captureScreenshot',{
+      format:'png', captureBeyondViewport:true, fromSurface:true,
+      clip:{x:0,y:top,width,height,scale:captureScale}
+    });
+    const bytes=Buffer.from(shot.data,'base64');
+    if(bytes.readUInt32BE(16)!==width*scale || bytes.readUInt32BE(20)!==height*scale)
+      throw new Error('Invalid Chromium capture dimensions');
+    const tilePath=path.join(userDataDir,'..',`tile-${i}-${top}.png`);
+    fs.writeFileSync(tilePath,bytes);
+    tiles.push({path:tilePath,y:top*scale});
+  }
+  fs.writeFileSync(path.join(userDataDir,'..',`capture-${i}.json`),JSON.stringify({
+    width:width*scale,height:h*scale,tiles
+  }));
   console.log(`[rasterize] (${i + 1}/${jobs.length}) -> ${path.basename(job.pngPath)} (${width}x${h})`);
 }
 
 ws.close();
-proc.kill('SIGKILL');
+stopChrome();
 process.exit(0);
 """
     with tempfile.TemporaryDirectory() as tmp:
@@ -270,7 +340,19 @@ process.exit(0);
         runner = tmp_dir / "render_pngs.mjs"
         jobs_file.write_text(json.dumps(jobs), encoding="utf-8")
         runner.write_text(node_script, encoding="utf-8")
-        subprocess.run(["node", str(runner), str(jobs_file), CHROME_BIN], check=True)
+        subprocess.run(["node", str(runner), str(jobs_file), chrome_bin, str(tmp_dir / "chromium-profile")],
+                       check=True, timeout=max(60, 30 * len(jobs)))
+        from PIL import Image
+        for index, job in enumerate(jobs):
+            manifest = json.loads((tmp_dir / f"capture-{index}.json").read_text())
+            target = Path(job["pngPath"])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            result = Image.new("RGB", (manifest["width"], manifest["height"]))
+            for tile in manifest["tiles"]:
+                with Image.open(tile["path"]) as frame:
+                    result.paste(frame.convert("RGB"), (0, tile["y"]))
+            result.save(target, format="PNG")
+
 
 
 # ---------------------------------------------------------------------------
@@ -1264,6 +1346,8 @@ def sync_github_assets(png_jobs: list[dict]) -> dict:
         fdir = gh_dir / focus
         fdir.mkdir(parents=True, exist_ok=True)
         out = render_github_daily.render_bundle(focus=focus, lang="zh", fixture=fixture)
+        if out["json"].get("synthetic") is not True or out["raw_snapshot"].get("synthetic") is not True:
+            raise RuntimeError("refusing to write non-synthetic GitHub input to landing")
         html_path = fdir / f"github-daily-{focus}.html"
         md_path = fdir / f"github-daily-{focus}.md"
         json_path = fdir / "github-snapshot.json"
@@ -1277,7 +1361,7 @@ def sync_github_assets(png_jobs: list[dict]) -> dict:
 
         shot_html = fdir / f".render-github-{focus}.html"
         shot_html.write_text(out["html"].replace("<body>", '<body class="static-png-export">'), encoding="utf-8")
-        png_jobs.append({"htmlPath": str(shot_html), "pngPath": str(png_path), "width": 940, "cleanup": str(shot_html)})
+        png_jobs.append({"htmlPath": str(shot_html), "pngPath": str(png_path), "width": 390, "scale": 3, "cleanup": str(shot_html)})
         results[focus] = {
             "dir": fdir,
             "html": out["html"],
@@ -1293,6 +1377,25 @@ def sync_github_assets(png_jobs: list[dict]) -> dict:
 # ---------------------------------------------------------------------------
 # 4. EMIT landing/src/data/generatedSkillBundles.ts & study delivery manifests
 # ---------------------------------------------------------------------------
+def _github_bundle_entries(github_res: dict) -> dict:
+    return {
+        focus: {
+            "pngUrl": f"/skill-media/github/{focus}/github-daily-{focus}.png",
+            "pngBytes": fmt_size(item["png"].stat().st_size),
+            "htmlUrl": f"/skill-media/github/{focus}/github-daily-{focus}.html",
+            "mdUrl": f"/skill-media/github/{focus}/github-daily-{focus}.md",
+            "jsonUrl": f"/skill-media/github/{focus}/github-snapshot.json",
+            "rawSnapshotUrl": f"/skill-media/github/{focus}/github-snapshot-raw.json",
+            "rawSnapshotBytes": fmt_size((item["dir"] / "github-snapshot-raw.json").stat().st_size),
+            "html": item["html"],
+            "md": item["md"],
+            "json": item["json"],
+            "rawSnapshot": item["raw"],
+        }
+        for focus, item in github_res.items()
+    }
+
+
 def emit_ts_bundle(casebook_res: dict, study_res: dict, github_res: dict) -> str:
     # Finalize study delivery.json manifests now that lesson-long.png exists
     for preset_id, d in study_res["deliverables"].items():
@@ -1351,22 +1454,7 @@ def emit_ts_bundle(casebook_res: dict, study_res: dict, github_res: dict) -> str
                 for preset_id, d in study_res["deliverables"].items()
             },
         },
-        "github": {
-            focus: {
-                "pngUrl": f"/skill-media/github/{focus}/github-daily-{focus}.png",
-                "pngBytes": fmt_size(item["png"].stat().st_size),
-                "htmlUrl": f"/skill-media/github/{focus}/github-daily-{focus}.html",
-                "mdUrl": f"/skill-media/github/{focus}/github-daily-{focus}.md",
-                "jsonUrl": f"/skill-media/github/{focus}/github-snapshot.json",
-                "rawSnapshotUrl": f"/skill-media/github/{focus}/github-snapshot-raw.json",
-                "rawSnapshotBytes": fmt_size((item["dir"] / "github-snapshot-raw.json").stat().st_size),
-                "html": item["html"],
-                "md": item["md"],
-                "json": item["json"],
-                "rawSnapshot": item["raw"],
-            }
-            for focus, item in github_res.items()
-        },
+        "github": _github_bundle_entries(github_res),
     }
 
     ts_header = _TS_HEADER
@@ -1505,13 +1593,43 @@ def sync_daily_only() -> int:
     return _verify_daily_outputs()
 
 
+def sync_github_only() -> int:
+    """Regenerate the public GitHub demos without touching other report media."""
+    payload = _load_generated_bundle()
+    jobs: list[dict] = []
+    try:
+        results = sync_github_assets(jobs)
+        rasterize_html_batch_with_chromium(jobs)
+    finally:
+        for job in jobs:
+            Path(job["cleanup"]).unlink(missing_ok=True)
+    entries = _github_bundle_entries(results)
+    if any(entry["json"].get("synthetic") is not True for entry in entries.values()):
+        raise RuntimeError("public GitHub entries must be synthetic")
+    payload["github"] = entries
+    ts_code = _TS_HEADER + "export const GENERATED_SKILL_BUNDLES = " + json.dumps(payload, ensure_ascii=False) + " as const;\n"
+    BUNDLE_TS.write_bytes(ts_code.encode("utf-8"))
+    for focus, item in results.items():
+        directory = item["dir"]
+        names = (f"github-daily-{focus}.html", f"github-daily-{focus}.md",
+                 "github-snapshot.json", "github-snapshot-raw.json", item["png"].name)
+        if any(not (directory / name).is_file() or (directory / name).stat().st_size == 0 for name in names):
+            raise RuntimeError(f"public GitHub sample missing or empty: {focus}")
+        with item["png"].open("rb") as png:
+            header = png.read(24)
+        if not header.startswith(b"\x89PNG\r\n\x1a\n") or int.from_bytes(header[16:20], "big") != 1170:
+            raise RuntimeError(f"unexpected public GitHub image resolution: {focus}")
+    print(f"[sync] verified {len(entries)} public GitHub demo bundles, each 390 CSS px / 1170 raster px")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync real skill pipeline artifacts to landing/")
     parser.add_argument("--verify", action="store_true", help="Verify generated artifacts & checksums")
     parser.add_argument(
         "--only",
-        choices=["daily"],
-        help="Only regenerate the public daily demo (leaves other periods, study and github outputs untouched)",
+        choices=["daily", "github"],
+        help="Only regenerate one public demo family; leaves unrelated reports untouched",
     )
     args = parser.parse_args()
 
@@ -1519,6 +1637,8 @@ def main() -> int:
         return verify_outputs()
     if args.only == "daily":
         return sync_daily_only()
+    if args.only == "github":
+        return sync_github_only()
 
     pil_available = has_pillow()
     png_jobs: list[dict] = []

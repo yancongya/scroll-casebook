@@ -1,5 +1,6 @@
 {
   "schema": "github-daily-capture/v1",
+  "synthetic": true,
   "collector": "gh api + gh search prs (read-only)",
   "captured_at": "2026-12-13T08:00:00+08:00",
   "focus": "radar",

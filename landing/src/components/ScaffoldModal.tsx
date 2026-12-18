@@ -153,24 +153,24 @@ python3 modules/study_vid2md_local.py \\
     eyebrowZh: '共有脚手架 04 · 电脑下班，探员接班',
     eyebrowEn: 'Shared Scaffold 04 · Staggered CST Wake-ups & Dedupe',
     summaryZh:
-      '共用的后台调度心脏：report_cron.py 同时支撑 B站日报（日/周/月/季/年错峰）与 GitHub 日报（08:15 晨读）的离机定时唤醒与 claim → 发送 → commit 幂等防重发。',
+      'report_cron.py 管理 B 站各周期的计划与防重发。GitHub 日报是独立只读 CLI，若需定时则由宿主配置运行及私聊投递。',
     summaryEn:
-      'Shared background scheduling heart powering both Bilibili Daily staggered periods and the 08:15 GitHub Daily morning brief via idempotent claim → send → commit delivery.',
+      'Bilibili reports have a delivery ledger and staggered schedules. GitHub Daily is a separate read-only CLI and needs host-managed scheduling and private delivery.',
     pointsZh: [
-      'B站日报按 08:30/周一11:00/月初14:00 错峰；GitHub 日报 08:15 先清 PR 队列再推晨报。',
+      'B站日报按 08:30/周一11:00/月初14:00 错峰；GitHub 日报只读生成，不处理 PR 队列。',
       '内置 plan / set / run 子命令：先 claim 锁定批次号，送达附件后再 commit 落盘状态。',
-      '所有接入该脚手架的新插件自动继承云端定时唤醒与私聊附件投递通道。',
+      '自动化各自验收，不会因插入插件而自动开启定时唤醒或投递。',
     ],
     pointsEn: [
-      'Staggers Bilibili periods (08:30 / Mon 11:00 / 1st 14:00) alongside 08:15 GitHub morning briefs.',
+      'Staggers Bilibili periods (08:30 / Mon 11:00 / 1st 14:00); GitHub Daily does not modify the PR queue.',
       'claim → send → commit lock prevents duplicate messages or silent drops during network retries.',
-      'New plugins automatically inherit staggered wake-up & DM attachment delivery.',
+      'Plugging in a workflow does not enable schedules or DMs.',
     ],
     contractLabelZh: '多插件 24h Cron 托管调度命令',
     contractLabelEn: 'Multi-Plugin 24h Cron Commands',
     snippet: `python3 scripts/report_cron.py --state "$CRON_STATE" set \\
   --periods 日 周 月 季 年 --deliver png
-python3 casebook.py github daily --focus inbox --cron "08:15 CST"
+python3 casebook.py github daily --focus inbox --snapshot "$GH/github-snapshot.json" --editorial "$GH/editorial.json" --require-editorial --out "$GH/daily"
 python3 scripts/report_cron.py --state "$CRON_STATE" run --only 季`,
   },
   {
@@ -194,7 +194,7 @@ python3 scripts/report_cron.py --state "$CRON_STATE" run --only 季`,
     ],
     pointsEn: [
       'steward.py emits sanitized media-steward/snapshot-v1 & bili-report/v1 JSON decoupled from auth.',
-      'GitHub Daily enforces github-daily/v1: separating PR triage, 52w heatmap & upstream radar.',
+      'GitHub Daily enforces github-daily/v1: separating PR triage, 52w heatmap & repository feed.',
       'PNG, HTML, MD & JSON read from one calibrated JSON source of truth.',
     ],
     contractLabelZh: '内置插件的数据结构与统计规则',

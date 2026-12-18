@@ -561,7 +561,7 @@ export function PluginDetailModal({
     const q = (override ?? githubRouteQuery).trim().toLowerCase();
     let matched: GithubFocusPreset = 'auto';
     if (/(pr|评审|待办|修改|inbox|triage)/.test(q)) matched = 'inbox';
-    else if (/(雷达|上游|基线|分支|radar|upstream)/.test(q)) matched = 'radar';
+    else if (/(feed|关注|雷达|上游|基线|分支|radar|upstream)/.test(q)) matched = 'radar';
     else if (/(热榜|推荐|精选|新项目|trending|pick)/.test(q)) matched = 'trending';
     else if (/(活动|热力|提交|commit|activity|heatmap)/.test(q)) matched = 'activity';
     handleSelectGithubCartridge(matched);
@@ -695,13 +695,13 @@ export function PluginDetailModal({
               </h3>
               <p className="text-xs leading-relaxed text-[#9BAAB2]">
                 {lang === 'zh'
-                  ? '独立查询收件箱与 PR 排队队列，对齐 52 周绿格贡献、昨日 14 条开发事件、上游分支基线，并给出热榜前五与为你挑推荐。'
-                  : 'Queries PR triage queues separately from inbox unread, charts 52-week heatmap & 24h events, tracks upstream baselines, and ranks curated picks.'}
+                  ? '收件箱和待办采用色标概览，Agent 解读当前问题与项目进展。结合贡献热图、近期上游动态、官方完整日榜与主题精选。'
+                  : 'Compact issue and project cards with agent summaries, contribution calendar, recent upstream activity, full official daily rankings and curated picks.'}
               </p>
               <p className="font-mono text-[11px] font-semibold text-[#ABC0E9] tabular-nums">
                 {lang === 'zh'
-                  ? `${GITHUB_DAILY_FIXTURE.account.handle} · PR 排队分拣 · 52 周绿格热力 · 上游基线与热榜`
-                  : `${GITHUB_DAILY_FIXTURE.account.handle} · PR Queue Triage · 52w Heatmap · Upstream Radar`}
+                  ? `${GITHUB_DAILY_FIXTURE.account.handle} · PR 排队分拣 · 52 周绿格热力 · 关注动态与热榜`
+                  : `${GITHUB_DAILY_FIXTURE.account.handle} · PR Queue Triage · 52w Heatmap · Feed · Watched Activity`}
               </p>
             </div>
           </section>
@@ -2319,8 +2319,8 @@ export function PluginDetailModal({
                     }}
                     placeholder={
                       lang === 'zh'
-                        ? '如：看需要我改的 PR / 检查上游基线 / 热榜推荐'
-                        : 'e.g. review PR blockers / upstream radar / trending'
+                        ? '如：看需要我改的 PR / 查看关注动态 / 热榜推荐'
+                        : 'e.g. review PR blockers / repository feed / trending'
                     }
                     className="flex-1 min-w-0 rounded border border-[#354249] bg-[#0B0E12] px-2.5 py-1 text-xs text-[#EAF0EB] placeholder-[#6B7A85] focus:border-[#9BEBA6] focus:outline-none"
                   />
@@ -2346,7 +2346,7 @@ export function PluginDetailModal({
                     [
                       { id: 'inbox' as GithubChapterTabId, zh: '01 收件箱与 PR', en: '01 Inbox & PRs' },
                       { id: 'activity' as GithubChapterTabId, zh: '02 昨日活动 & 52w', en: '02 24h & Heatmap' },
-                      { id: 'radar' as GithubChapterTabId, zh: '03 上游雷达', en: '03 Upstream Radar' },
+                      { id: 'radar' as GithubChapterTabId, zh: '03 Feed 关注动态', en: '03 Feed · Watched Activity' },
                       { id: 'trending' as GithubChapterTabId, zh: '04–05 热榜 & 精选', en: '04–05 Trending & Picks' },
                     ] as const
                   ).map((ch) => {
@@ -2615,7 +2615,7 @@ export function PluginDetailModal({
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div className="rounded-lg border border-[#2D3B43] bg-[#0B0E12] p-3 space-y-1.5">
                         <div className="font-mono text-[10.5px] font-bold text-[#F6CD91]">
-                          {lang === 'zh' ? '04 · 全站热榜前五' : '04 · TOP 5 TRENDING'}
+                          {lang === 'zh' ? '04 · 合成热榜样例（5 项）' : '04 · SYNTHETIC RANKING (5)'}
                         </div>
                         {GITHUB_DAILY_FIXTURE.trending.map((proj) => (
                           <div

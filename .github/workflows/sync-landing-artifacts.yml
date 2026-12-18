@@ -42,6 +42,19 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-cjk
           python3 -m pip install --upgrade pip pillow
 
+      - name: Install locked landing packages
+        working-directory: landing
+        run: npm ci
+
+      - name: Install matching Chromium and system dependencies
+        working-directory: landing
+        run: |
+          if ! npx --no-install playwright install --with-deps chromium; then
+            echo "::warning::Pinned Chromium installation failed; checking runner-provided Chromium"
+            cd ..
+            python3 -c 'from scripts.sync_landing_artifacts import resolve_chromium; print(resolve_chromium())'
+          fi
+
       - name: Regenerate landing Stage 1 + Stage 2 skill artifacts
         run: |
           npm run sync:artifacts
@@ -49,7 +62,6 @@ jobs:
 
       - name: Run landing test, lint & production build
         run: |
-          npm --prefix landing ci
           npm --prefix landing test
           npm --prefix landing run lint
           npm --prefix landing run build

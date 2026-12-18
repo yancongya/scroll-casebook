@@ -8,7 +8,7 @@
 | --- | --- |
 | B站观看手账 | 五种周期；长图、离线网页、Markdown 和 JSON |
 | 视频研读 | 预设化拆解、取证时间戳与多格式笔记 |
-| GitHub 日报 | 使用合成快照展示 PR、活动、上游和精选 |
+| GitHub 日报 | 合成快照展示四列账号 Banner、合并个人动态、Feed 与两份榜单 |
 | 微信群聊总结 | 九套公开样稿；长图、Markdown、两份摘要 JSON，模拟回执单列 |
 
 完整入口与实际运行范围见[项目 README](../README.md)。
@@ -54,7 +54,25 @@ MEDIA_STEWARD_FONT=/path/to/cjk-font.ttf python3 scripts/sync_landing_artifacts.
 ```
 
   脚本从演示快照聚合日报，显式调用 `write_bundle(model, out, cover=…, avatar=…, label="示例手账")`，重写 `landing/public/skill-media/casebook/daily/` 下的 `report.png`、`report.html`、`report.md`、`report.json`、`slices/`，并只替换 `landing/src/data/generatedSkillBundles.ts` 中「日」这一项及其 `generatedAt`。封面、头像、昵称、快照或编辑稿任一缺失时会报出具体路径并失败，不会悄悄退回 orbit 插画。
-- 完整同步仍用 `npm run sync:artifacts`；其中「日」同样走上述公开演示流程，其它周期沿用各自的合成样本。`npm run sync:verify` 继续做全量产物校验。
+- 完整同步仍用 `npm run sync:artifacts`；其中「日」同样走上述公开演示流程，其它周期沿用各自的合成样本。`npm run sync:verify` 继续做全量产物校验。完整同步中的 HTML 转 PNG 需要 Chromium。首次从干净克隆运行，先安装锁定的落地页依赖和匹配的浏览器，再从仓库根目录生成。
+
+```sh
+cd landing
+npm ci
+npx --no-install playwright install chromium
+cd ..
+npm run sync:artifacts
+npm run sync:verify
+npm --prefix landing test
+npm --prefix landing run lint
+npm --prefix landing run build
+```
+
+在 GitHub Actions 的 Ubuntu runner 上，CI 使用同一个锁定的 Playwright 包并执行 `playwright install --with-deps chromium`，在产物生成前安装浏览器和系统依赖。生成器按当前机器解析可执行路径，不依赖某台电脑的 `/ms-playwright` 缓存目录或浏览器修订号。如果浏览器下载安装失败，CI 只有在检测到可执行的系统 Chromium 时才继续，否则仍失败。也支持系统 Chromium 或显式 `CHROME_HEADLESS_BIN` 路径；显式路径无效时直接报错，不静默切换。仅执行 `--verify` 不需要启动浏览器。
+
+## GitHub 日报样例
+
+网页与 PNG 使用同一个报告模板，公开样稿只读 `presets/github-daily-fixture.json`，不访问用户账号。长图按 390 CSS 像素排版，输出宽 1170 像素。只更新 GitHub 插件的五套样稿，用 `python3 scripts/sync_landing_artifacts.py --only github`。私用 CLI 和数据边界见 [GitHub 日报](../references/github-daily.md)。
 
 ## 第四个插件展示：微信总结
 

@@ -141,8 +141,8 @@ export const AGENT_SCENARIO_PRESETS: AgentScenarioPreset[] = [
     intent: 'task',
     labelZh: '④ 提需求：GitHub 晨读与 PR',
     labelEn: '4. Prompt: GitHub Brief',
-    promptZh: '早上 08:30 整理 GitHub PR 收件箱、贡献热力图、上游雷达与热榜推荐',
-    promptEn: 'Compile my GitHub PR inbox, heatmap, upstream radar, and picks at 08:30',
+    promptZh: '早上 08:30 整理 GitHub PR 收件箱、贡献热力图、Feed 关注动态与热榜推荐',
+    promptEn: 'Compile my GitHub PR inbox, heatmap, repository feed, and picks at 08:30',
   },
 ];
 
@@ -180,7 +180,7 @@ export function compileAgentPrompt(params: {
 
   const wantsWechat = /(微信|群聊|wechat|wechat-summary)/.test(lower);
   const wantsGithub =
-    /(github|pr|star|热榜|开源|上游|贡献|收件箱|雷达|commit|repo|trending|radar|inbox|activity|晨读)/.test(
+    /(github|pr|star|热榜|开源|上游|feed|关注动态|贡献|收件箱|雷达|commit|repo|trending|radar|inbox|activity|晨读)/.test(
       lower
     );
   const wantsCasebook = !wantsWechat && (
@@ -226,7 +226,7 @@ export function compileAgentPrompt(params: {
   let detectedGithubFocus: GithubFocusPreset | null = null;
   if (wantsGithub) {
     if (/(收件箱|pr|待办|评审|inbox|triage)/.test(lower)) detectedGithubFocus = 'inbox';
-    else if (/(雷达|上游|基线|radar|upstream)/.test(lower)) detectedGithubFocus = 'radar';
+    else if (/(feed|关注动态|雷达|上游|基线|radar|upstream)/.test(lower)) detectedGithubFocus = 'radar';
     else if (/(热榜|推荐|为你挑|trending|pick)/.test(lower)) detectedGithubFocus = 'trending';
     else if (/(活动|贡献|热力|commit|activity|heatmap)/.test(lower)) detectedGithubFocus = 'activity';
     else if (/(自主|自判|auto)/.test(lower)) detectedGithubFocus = 'auto';
@@ -262,17 +262,20 @@ export function compileAgentPrompt(params: {
       baseCliParts.push('python3 casebook.py local-pipeline environment plan --target mac');
     }
     if (targetPlugins.includes('github-daily')) {
-      baseCliParts.push(`python3 casebook.py github daily --focus ${effectiveGithub} --state "$STATE"`);
+      baseCliParts.push(`python3 casebook.py github snapshot --out "$GH/github-snapshot.json"`);
+      baseCliParts.push(`python3 casebook.py github daily --focus ${effectiveGithub} --snapshot "$GH/github-snapshot.json" --editorial "$GH/editorial.json" --require-editorial --out "$GH/daily"`);
     }
   }
   const baseCli = baseCliParts.join(' && ');
+  const githubEditorialNote = !isInstall && targetPlugins.includes('github-daily')
+    ? '（GitHub 日报需在采集和渲染之间先按同版证据写入 editorial.json；非连续 shell 自动执行）' : '';
 
   const wrappedCli =
     params.agentId === 'codex'
       ? `codex exec --full-auto "${baseCli}"`
       : params.agentId === 'custom'
         ? `${runnerName} run -- "${baseCli}"`
-        : `${adapter.commandPrefix} ${baseCli}${enableCron ? ' && report_cron.py set' : ''}`;
+        : `${adapter.commandPrefix} ${baseCli}${enableCron && targetPlugins.includes('casebook') ? ' && report_cron.py set' : ''}`;
 
   const agentDisplay =
     params.agentId === 'custom' && params.customAgentName.trim()
@@ -283,7 +286,7 @@ export function compileAgentPrompt(params: {
 
   const summaryZh = isInstall
     ? `${agentDisplay} 正在校验 6 大共有脚手架与只读隔离目录`
-    : `${agentDisplay} 已编排为纯 CLI 指令${enableCron ? '（含 24h Cron 离机接班）' : ''}`;
+    : `${agentDisplay} 已编排为纯 CLI 指令${enableCron ? '（含 24h Cron 离机接班）' : ''}${githubEditorialNote}`;
   const summaryEn = isInstall
     ? `${agentDisplay} verifying all 6 shared scaffolds & isolated state`
     : `${agentDisplay} compiled prompt into pure CLI${enableCron ? ' + 24h Cron' : ''}`;

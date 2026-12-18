@@ -24,7 +24,7 @@ source: gh-cli-readonly
 - **astral-sh/uv**：派生上游并提交 PR #9821 离线缓存文档补丁，加星并记录到工具链底座。
 - **yancongya/bili-cli-fork**：向 patch branch 推送 2 次 commit，兼容失效分 P 的空 duration 回退解析。
 
-## 03 上游仓库雷达
+## 03 Feed · 关注动态
 | 仓库 | 状态 | 口径备注 |
 |---|---|---|
 | Nemo2011/bilibili-api | 领先上游 3 个提交 | 新增 WBI 签名风控退避参数 w_rid 校验，只读历史快照接口无破坏性变更，可保持当前版本。 |

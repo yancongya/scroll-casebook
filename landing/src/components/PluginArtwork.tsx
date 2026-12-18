@@ -114,7 +114,7 @@ export function OriginalPluginScene({ id }: { id: PluginId }) {
       ? 'B站日报工作流：B站 CLI 只读采样、热力日历与每日趋势核验'
       : id === 'video-digest'
         ? '视频总结工作流：胶片关键帧对齐、字幕切片与结构化笔记'
-        : 'GitHub 日报工作流：PR 待办分拣、52 周贡献热力与上游雷达';
+        : 'GitHub 日报工作流：PR 待办分拣、52 周贡献热力与Feed 关注动态';
   return <img className="plugin-original-img" src={src} alt={alt} />;
 }
 
@@ -818,8 +818,8 @@ export function PluginFeatureHero({ id, lang }: { id: PluginId; lang: Lang }) {
           ? '先提字幕和关键帧，再选时间轴、逐段精读、思维导图或 Blender 实操（也可让 Agent 看完视频自动挑），同时出网页、笔记和长图。'
           : 'Captures captions and frames first, picks one of 4 note styles (or lets Agent decide), and builds HTML, Markdown & PNG together.'
         : lang === 'zh'
-          ? '独立查询收件箱与 PR 排队队列，对齐 52 周绿格贡献、昨日 14 条开发事件、上游分支基线，并给出热榜前五与为你挑推荐。'
-          : 'Queries PR triage queues separately from inbox unread, charts 52-week heatmap & 24h events, tracks upstream baselines, and ranks curated picks.';
+          ? '收件箱和待办采用色标概览，Agent 解读当前问题与项目进展。结合贡献热图、近期上游动态、官方完整日榜与主题精选。'
+          : 'Compact issue and project cards with agent summaries, contribution calendar, recent upstream activity, full official daily rankings and curated picks.';
 
   const tags =
     id === 'casebook'
@@ -831,8 +831,8 @@ export function PluginFeatureHero({ id, lang }: { id: PluginId; lang: Lang }) {
           ? ['4 步清晰流程', '4 套写法预设', '支持本地 Blender 打分']
           : ['4-Step Flow', '4 Note Presets', 'Local Blender Gate']
         : lang === 'zh'
-          ? ['PR 排队分拣', '52 周绿格热力', '上游基线与热榜']
-          : ['PR Queue Triage', '52w Heatmap', 'Upstream Radar'];
+          ? ['PR 排队分拣', '52 周绿格热力', '关注动态与热榜']
+          : ['PR Queue Triage', '52w Heatmap', 'Feed · Watched Activity'];
 
   const kickerNo = id === 'casebook' ? '01' : id === 'video-digest' ? '02' : '03';
   const kickerText =

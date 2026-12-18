@@ -21,6 +21,7 @@ class Plugin:
 REGISTRY = (
     Plugin("report", "观看手账（日／周／月／季／年与定时投递）", "modules.daily", ("daily",), defaults_report),
     Plugin("study", "视频／图文课程总结", "modules.study", (), defaults_study),
+    Plugin("github", "GitHub 日报（只读采集、私有生成）", "modules.github_daily"),
 )
 
 

@@ -315,7 +315,7 @@ export function WorkbenchHero({
     const listZh = [
       '每天 08:30 帮我出 B 站季报 PNG，并交给 24h Cron 离机托管',
       '用 ASR 提取公开 BV 视频字幕并拆解成思维导图课件',
-      '早上 08:30 整理 GitHub PR 收件箱、贡献热力图、上游雷达与热榜推荐',
+      '早上 08:30 整理 GitHub PR 收件箱、贡献热力图、Feed 关注动态与热榜推荐',
       '安装 scroll-casebook 并校验 6 大共有脚手架',
       '每周一自动抓取历史观看手账并生成 Markdown 研读快照',
       '复刻指定 Blender 3D 资产，目标阀值 88 分并启用 Goal 机制',
@@ -323,7 +323,7 @@ export function WorkbenchHero({
     const listEn = [
       'Generate quarterly Bilibili journal PNG daily at 08:30 via 24h Cron',
       'Extract BV video captions with ASR and build a mindmap study digest',
-      'Compile my GitHub PR inbox, heatmap, upstream radar, and picks at 08:30',
+      'Compile my GitHub PR inbox, heatmap, repository feed, and picks at 08:30',
       'Install scroll-casebook and check all 6 shared scaffolds',
       'Auto-fetch weekly watch journal every Monday into Markdown snapshot',
       'Ensure local Blender tool, set target goal threshold 88 and run Goal loop',
@@ -617,7 +617,7 @@ export function WorkbenchHero({
       spawnPluginWithPop('github-daily', ['casebook', 'video-digest', 'github-daily']);
       addToast(
         lang === 'zh' ? '插件热插拔 · GitHub 日报已接入' : 'Plugin Hot-Plug · GitHub Daily Plugged',
-        lang === 'zh' ? 'PR 队列、52 周贡献热力与上游雷达已就位' : 'PR triage, 52w heatmap & radar ready',
+        lang === 'zh' ? 'PR 队列、52 周贡献热力与 Feed 关注动态已就位' : 'PR triage, 52w heatmap & feed ready',
         '#1D6F42'
       );
     }, plugin3Start);

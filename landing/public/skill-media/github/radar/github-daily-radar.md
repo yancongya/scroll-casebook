@@ -1,6 +1,6 @@
 ---
 schema: github-daily/v1
-focus: radar (上游雷达)
+focus: radar (Feed · 关注动态)
 account: @yancongya
 edition_date: 2026-12-13
 source: gh-cli-readonly
@@ -8,7 +8,7 @@ source: gh-cli-readonly
 
 # GitHub 日报 · 2026-12-13
 
-> **今日晨读 (上游雷达)**：先解 scroll-casebook #48 阻塞，再合入上游字幕修复 — scroll-casebook PR #48 收到边界审阅意见（未读通知为 0，由独立 PR 搜索兜底检出）；昨日共记录 14 条活动事件，yt-dlp 上游领先 7 个提交含 B 站 ai-zh VTT 时间轴补丁。
+> **今日晨读 (Feed · 关注动态)**：先解 scroll-casebook #48 阻塞，再合入上游字幕修复 — scroll-casebook PR #48 收到边界审阅意见（未读通知为 0，由独立 PR 搜索兜底检出）；昨日共记录 14 条活动事件，yt-dlp 上游领先 7 个提交含 B 站 ai-zh VTT 时间轴补丁。
 
 ## 账号快照 (葱鸭 (yancongya) · @yancongya)
 - 公开仓库 **42** / 粉丝 **29** / 关注 **36** / 收藏项目 **318** · 金框重点日（2026-12-13）贡献 **11** 次
@@ -24,7 +24,7 @@ source: gh-cli-readonly
 - **astral-sh/uv**：派生上游并提交 PR #9821 离线缓存文档补丁，加星并记录到工具链底座。
 - **yancongya/bili-cli-fork**：向 patch branch 推送 2 次 commit，兼容失效分 P 的空 duration 回退解析。
 
-## 03 上游仓库雷达
+## 03 Feed · 关注动态
 | 仓库 | 状态 | 口径备注 |
 |---|---|---|
 | Nemo2011/bilibili-api | 领先上游 3 个提交 | 新增 WBI 签名风控退避参数 w_rid 校验，只读历史快照接口无破坏性变更，可保持当前版本。 |

@@ -51,7 +51,7 @@ references/  /  tests/    使用与开发文档 / 自动化测试
 
 ## 插件说明
 
-工作台展示四项能力；其中两个是内置 CLI 插件，GitHub 日报当前提供演示，微信群聊总结是独立 Mac Skill 的接入范例。
+工作台展示四项能力；其中三个是内置 CLI 插件，微信群聊总结是独立 Mac Skill 的接入范例。
 
 <table>
   <tr>
@@ -72,7 +72,7 @@ references/  /  tests/    使用与开发文档 / 自动化测试
     <td width="50%" align="center">
       <a href="#github-日报"><img src="landing/src/assets/github-scout.svg" width="146" alt="手绘 GitHub 日报工作台" /></a><br />
       <strong>03 · GitHub 日报</strong><br />
-      合成演示 · 回顾 PR、活动与上游<br />
+      内置 CLI · 巡检 PR、部署与仓库进展<br />
       <a href="#github-日报">使用说明</a> · <a href="landing/public/skill-media/github/inbox/github-daily-inbox.png">晨读样稿</a>
     </td>
     <td width="50%" align="center">
@@ -104,7 +104,16 @@ python3 casebook.py study pipeline --media tutorial.mp4 --out notes
 
 ### GitHub 日报
 
-落地页可切换收件箱与 PR、昨日活动、上游雷达、热榜与精选。暗色报告、Markdown 和结构化 JSON 使用仓库里的[合成快照](presets/github-daily-fixture.json)与[渲染模板](scripts/render_github_daily.py)；演示里的统计、接入和运行提示不代表读取了你的 GitHub 账号。
+通过本机已授权的 `gh` 只读查看待办、昨日活动、贡献日历、重点仓库的构建／部署／发布、GitHub Home Feed 与官方 Trending。登录首页动态由宿主 Agent 从可见的 GitHub Home 逐页捕获，再导入私有快照；REST 接收事件不能冒充个性化首页。默认输出适合手机阅读的终端风长图；可从已有私有快照重渲染，不重新采集活动。权限不足、未核对和确认为零会分别标明。
+
+```sh
+GH="$HOME/.local/state/scroll-casebook/github"
+python3 casebook.py github snapshot --out "$GH/snapshot.json"
+# Agent 按同一快照及仓库证据编写 editorial.json
+python3 casebook.py github daily --snapshot "$GH/snapshot.json" --editorial "$GH/editorial.json" --require-editorial --out "$GH/first-run"
+```
+
+[授权、采集口径与生成指南](references/github-daily.md) · [公开合成样稿数据](presets/github-daily-fixture.json)。落地页只展示合成样稿，既不读取账号，也不启动真实定时任务。
 
 ### 微信群聊总结
 

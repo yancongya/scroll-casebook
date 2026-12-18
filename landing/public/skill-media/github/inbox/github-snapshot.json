@@ -24,30 +24,36 @@
     "action_needed": {
       "repo": "yancongya/scroll-casebook #48",
       "title": "Fix bili-history missing cid fallback · 需要我处理",
+      "url": null,
       "note": "审阅指出空 playlist_id 分支未做 None 防护，需补 single-file 回归用例并重跑 pytest。"
     },
     "waiting_upstream": [
       {
         "repo": "anthropics/claude-code-action #314",
-        "title": "feat: allow read-only tool profile manifest validation"
+        "title": "feat: allow read-only tool profile manifest validation",
+        "url": null
       },
       {
         "repo": "astral-sh/uv #9821",
-        "title": "docs(cron): clarify --offline wheel cache lockfile behavior"
+        "title": "docs(cron): clarify --offline wheel cache lockfile behavior",
+        "url": null
       }
     ],
     "outbound_prs": [
       {
         "repo": "yancongya/bili-cli-fork #19",
-        "title": "patch: preserve duration when history omits arc.duration"
+        "title": "patch: preserve duration when history omits arc.duration",
+        "url": null
       },
       {
         "repo": "oven-sh/bun #15402",
-        "title": "fix(sqlite): handle WAL checkpoint on read-only mount"
+        "title": "fix(sqlite): handle WAL checkpoint on read-only mount",
+        "url": null
       },
       {
         "repo": "Textualize/rich #3612",
-        "title": "fix(table): wide CJK cell wrapping width calculation"
+        "title": "fix(table): wide CJK cell wrapping width calculation",
+        "url": null
       }
     ]
   },
@@ -86,13 +92,15 @@
       "repo": "Nemo2011/bilibili-api",
       "status": "领先上游 3 个提交",
       "desc": "新增 WBI 签名风控退避参数 w_rid 校验，只读历史快照接口无破坏性变更，可保持当前版本。",
-      "tone": "#abc0e9"
+      "tone": "#abc0e9",
+      "url": null
     },
     {
       "repo": "yt-dlp/yt-dlp",
       "status": "领先上游 7 个提交",
       "desc": "包含 B 站多 P 合集 ai-zh 字幕 VTT 毫秒级时间轴对齐补丁，建议执行 uv tool upgrade yt-dlp。",
-      "tone": "#9beba6"
+      "tone": "#9beba6",
+      "url": null
     }
   ],
   "trending_top_5": [

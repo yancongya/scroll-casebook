@@ -6,8 +6,8 @@ import casebook
 import report_cron as c
 
 class UnifiedReport(unittest.TestCase):
-    def test_only_two_plugins_and_old_alias(self):
-        self.assertEqual(set(casebook.FEATURES),{"report","study"})
+    def test_registered_plugins_and_old_alias(self):
+        self.assertEqual(set(casebook.FEATURES),{"report","study","github"})
         with patch("modules.daily.cli",return_value=0) as entry:
             casebook.main(["report","cron","probe"])
             casebook.main(["daily","cron","probe"])

@@ -1,6 +1,6 @@
 ---
 name: scroll-casebook
-description: 接入 B 站，生成可核验的观看报告和视频／课程笔记。用于 B 站 CLI 安装与扫码接入、查看视频资料、只读提取历史/收藏/稍后再看、按自然周期分析和生成图表。不用于发帖、互动或自动发布。也用于已登记的本机外挂 Skill 的计划与回执校验，例如 Mac 微信总结接入与安装指导。
+description: 接入 B 站，生成可核验的观看报告和视频／课程笔记。用于 B 站 CLI 安装与扫码接入、查看视频资料、只读提取历史/收藏/稍后再看、按自然周期分析和生成图表。不用于发帖、互动或自动发布。也用于通过本机已授权的 gh 只读生成私有 GitHub 日报，以及已登记的本机外挂 Skill 的计划与回执校验，例如 Mac 微信总结接入与安装指导。
 ---
 
 # 刷案簿 · B 站手账 Skill
@@ -29,6 +29,7 @@ description: 接入 B 站，生成可核验的观看报告和视频／课程笔�
 
 - `python casebook.py report`：日、周、月、季、年报。定时生成、补检和去重统一走 `report cron`，原 `daily` 命令兼容。
 - `python casebook.py study`：视频／图文研读、课程预设和产物导出，不使用报告的定时投递或私有账本。
+- GitHub 日报：先运行 `python casebook.py github snapshot --out 私有新快照.json`，再依同版证据完成 Agent 分栏编辑稿，最后用 `python casebook.py github daily --snapshot 私有快照.json --editorial 私有编辑稿.json --require-editorial --out 私有新目录`。见[采集与交付规范](references/github-daily.md)。先确认本机 gh 授权；用首选 PNG 私聊交付，不推送真实报告、快照或头像；公开演示只能用合成数据。 用户要 GitHub 首页动态时，必须读取同一账号已登录的 https://github.com/ Home Feed 实际可见卡片，并点击 More 逐页扩展到用户要求的可见范围（默认至少 25 张卡片或页面结束；最多 50 条子记录，超出明确标注），不只拿首次加载。采集全部卡片、子记录（多版本、讨论、Star、推荐等）、真实显示时间、版本、链接、顺序、资料与覆盖数，在私有目录转换为 capture JSON 后使用 `scripts/github_daily_live.py import-home-feed --input 旧私有快照 --capture 首页采集.json --output 新私有快照` 并重新绑定 Agent 编辑稿。展示采用胶囊与版本/事件角标，完整原始记录保存在 JSON，Agent 分主题解释实际变化与影响；不按事件展开长列表。其他板块使用差异化紧凑组件（个人动态内合并分时排行与待办胶囊、失败告警条、官方热榜数字条、主题精选票签），Agent 解读真实变化及原因，不复制原文。无法取得登录首页时明确标注缺失，REST `refresh-feed` 仅是不同来源，绝不能冒充首页；不能只重渲染旧截图。
 - `python casebook.py local-pipeline list`：查看可接入的本机外挂 Skill，不等于已安装。用户要求微信总结、Mac 安装或跨设备调度时，先读[本机执行规范](references/local-device-pipeline.md)与[微信接入指南](references/local-plugins/wechat-summary.md)。 换电脑时用 `local-pipeline environment plan/install/check` 装配对应环境，见[迁移操作](references/local-device-pipeline.md#迁移时装配环境)。`plan` 默认仅做合成计划，不取数或建定时。
 
 研读交付按[可学习、可复做基线](references/study-delivery-baseline.md)：默认提供 Markdown（MD）和 HTML，PDF 仅按需导出，另留可复用配置与验收；不把截图当完整交付。`tested-blender` 预设须核对本地 `replication/` 中的逐章 Goal、实测回执与截图，缺证据时停在 `awaiting-release-review`，不生成 `course/`。

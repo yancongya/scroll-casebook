@@ -511,6 +511,9 @@ test('github-daily routes CLI focus presets, agent prompts, and synced obsidian 
   });
   assert.equal(pipe.activeSocketCount, 3);
   assert.match(pipe.cliCommand, /github daily .* --focus radar/);
+  assert.match(pipe.cliCommand, /github snapshot --out/);
+  assert.doesNotMatch(pipe.cliCommand, /github --state|--editorial .*gh-editorial/);
+  assert.match(pipe.cronCommand, /独立|单独/);
   assert.match(pipe.profileJson, /"gh": "\/abs\/tools\/gh"/);
 
   const compiledGh = compileAgentPrompt({
@@ -524,6 +527,13 @@ test('github-daily routes CLI focus presets, agent prompts, and synced obsidian 
     lang: 'zh',
   });
   assert.ok(compiledGh.targetPlugins.includes('github-daily'));
+  const feed = compileAgentPrompt({
+    agentId: 'codex', customAgentName: '', promptText: '查看 GitHub Feed 关注动态',
+    currentPlugins: [], currentPeriod: '季', currentVideoPreset: 'timeline',
+    currentGithubFocus: 'inbox', lang: 'zh',
+  });
+  assert.equal(feed.detectedGithubFocus, 'radar');
+
   assert.match(compiledGh.wrappedCli, /github daily --focus (inbox|activity)/);
 
   const ghBatch = generatePluginArtifacts({
