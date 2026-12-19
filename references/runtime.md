@@ -38,3 +38,5 @@ python3 scripts/steward.py render week.model.json --out week.png
 ### GitHub 日报
 
 只读账号采集与私有生成见 [GitHub 日报运行规范](github-daily.md)。定时由宿主单独配置，不复用 B 站账本。
+
+头像实时刷新及自定义 CLI 编译见[私有日报头像刷新](bili-avatar-refresh.md)。

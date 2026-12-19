@@ -1,0 +1,24 @@
+--- a/internal/model/normalize.go
++++ b/internal/model/normalize.go
+@@ -194,6 +194,7 @@
+ 		"coins":    coins,
+ 		"bcoins":   bcoins,
+ 		"sign":     String(info["sign"]),
++		"avatar":   firstString(info["face"], info["avatar"]),
+ 		"vip":      Map(info["vip"]),
+ 	}
+ }
+--- a/internal/model/normalize_test.go
++++ b/internal/model/normalize_test.go
+@@ -108,3 +108,11 @@
+ 		t.Fatalf("unexpected image message: %#v", pic)
+ 	}
+ }
++
++func TestNormalizeUserPreservesAvatar(t *testing.T) {
++    const face = "https://i0.hdslb.com/bfs/face/test.png"
++    for _, key := range []string{"face", "avatar"} {
++        got := NormalizeUser(map[string]any{key:face})["avatar"]
++        if got != face { t.Fatalf("avatar from %s = %v, want %q", key, got, face) }
++    }
++}

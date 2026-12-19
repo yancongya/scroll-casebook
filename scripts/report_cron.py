@@ -139,8 +139,14 @@ def collect_daily_context(state,query,day,now,feed_query=None):
     atomic(path,{**existing,"daily_following":dynamic})
     from bili_profile_assets import fetch_total,save_avatar
     subject=[]
+    avatar=path.with_suffix(".avatar.png")
+    refreshed=False
+    def capture_avatar(url):
+        nonlocal refreshed
+        refreshed=save_avatar(url,avatar)
+        return refreshed
     try:profile=read_current(query,now.isoformat(),Stop,fetch_total=fetch_total,
-                             save_avatar=lambda url:save_avatar(url,path.with_suffix(".avatar.png")),identify=subject.append)
+                             save_avatar=capture_avatar,identify=subject.append)
     except Stop:profile={}
     old=existing.get("account_profile") or {}
     uid=subject[0] if subject else None
@@ -149,17 +155,22 @@ def collect_daily_context(state,query,day,now,feed_query=None):
         profile=old
     if profile.get("followers") is None and (recent:=recent_followers(state,uid,day,now)):
         profile.update(followers=recent[0],followers_as_of=recent[1])
-    atomic(path,{"daily_following":dynamic,"account_profile":profile,"profile_subject":uid})
+    avatar_source=("refreshed" if refreshed else "cached" if uid and uid==existing.get("profile_subject")
+                   and existing.get("avatar_source")!="unavailable" and avatar.is_file() else "unavailable")
+    atomic(path,{"daily_following":dynamic,"account_profile":profile,"profile_subject":uid,
+                 "avatar_source":avatar_source})
 
 def profile_context(state,start,end):
     base=state/"daily-context"
     for offset in range((end-start).days-1,-1,-1):
         f=base/(str(start+dt.timedelta(days=offset))+".json")
         if not f.is_file():continue
-        account=read(f).get("account_profile") or {}
+        context=read(f)
+        account=context.get("account_profile") or {}
         avatar=f.with_suffix(".avatar.png")
-        if account.get("as_of") and (avatar.is_file() or any(account.get(k) is not None for k in ("bio","followers","published_videos"))):
-            return account,avatar
+        usable=avatar.is_file() and context.get("avatar_source")!="unavailable"
+        if account.get("as_of") and (usable or any(account.get(k) is not None for k in ("bio","followers","published_videos"))):
+            return account,avatar if usable else None
     return {},None
 
 def aggregate(state,period,day,now):
@@ -182,7 +193,8 @@ def aggregate(state,period,day,now):
     if account:v["account_profile"]=account
     missing=[k for k in ("bio","followers","published_videos") if account.get(k) is None]
     v["sources"]["profile"]={"state":"unavailable" if not account else ("partial" if missing or not (avatar and avatar.is_file()) else "sample"),
-        "missing_fields":missing,"observed_at":account.get("as_of"),"followers_observed_at":account.get("followers_as_of") or (account.get("as_of") if account.get("followers") is not None else None),"avatar_available":bool(avatar and avatar.is_file())}
+        "missing_fields":missing,"observed_at":account.get("as_of"),"followers_observed_at":account.get("followers_as_of") or (account.get("as_of") if account.get("followers") is not None else None),"avatar_available":bool(avatar and avatar.is_file()),
+        "avatar_source":(read(avatar.with_name(avatar.name.removesuffix(".avatar.png")+".json")).get("avatar_source") or "cached") if avatar else "unavailable"}
     if period=="日":
         context=state/"daily-context"/(str(day)+".json")
         feed=(read(context).get("daily_following") or {}) if context.is_file() else {}
@@ -343,7 +355,9 @@ def polish(state,job,draft,assets):
     if not dest.is_dir():raise ValueError("run the period job first")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         output=Path(tmp)/"polished"
-        render_private(model,output,assets,state/"daily-context"/(model["start"]+".avatar.png"))
+        day=dt.date.fromisoformat(model["start"])
+        _,avatar=profile_context(state,day,day+dt.timedelta(days=1))
+        render_private(model,output,assets,avatar)
         if receipt_path(state,job).exists():raise ValueError("job was claimed while rendering")
         for p in output.iterdir():p.replace(dest/p.name)
     return {"polished":True,"job":job}
